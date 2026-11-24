@@ -40,6 +40,7 @@ async function searchYouTube(query: string): Promise<SearchResult[]> {
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(8000),
       body: JSON.stringify({
         context: {
           client: {
@@ -103,6 +104,7 @@ async function getSpotifyToken() {
       "Content-Type": "application/x-www-form-urlencoded",
     },
     body: "grant_type=client_credentials",
+    signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) throw new SearchError("Spotify search failed");
 
@@ -119,8 +121,14 @@ async function searchSpotify(query: string): Promise<SearchResult[]> {
   const token = await getSpotifyToken();
   const response = await fetch(
     `https://api.spotify.com/v1/search?type=track&limit=${MAX_RESULTS}&q=${encodeURIComponent(query)}`,
-    { headers: { Authorization: `Bearer ${token}` } },
+    {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(8000),
+    },
   );
+  if (response.status === 401) {
+    spotifyToken = null;
+  }
   if (!response.ok) throw new SearchError("Spotify search failed");
 
   const data = await response.json();
@@ -161,6 +169,7 @@ async function queryX(bearer: string, xQuery: string) {
 
   return fetch(url.toString(), {
     headers: { Authorization: `Bearer ${bearer}` },
+    signal: AbortSignal.timeout(8000),
   });
 }
 
@@ -220,6 +229,7 @@ const IMDB_ID = /^tt\d+$/;
 async function searchLetterboxd(query: string): Promise<SearchResult[]> {
   const response = await fetch(
     `https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(query.toLowerCase())}.json`,
+    { signal: AbortSignal.timeout(8000) },
   );
   if (!response.ok) throw new SearchError("Film search failed");
 
@@ -247,6 +257,7 @@ async function resolveLetterboxd(imdbId: string) {
   const response = await fetch(`https://letterboxd.com/imdb/${imdbId}/`, {
     redirect: "manual",
     headers: { "User-Agent": "Mozilla/5.0 (compatible; LinkBouquet/1.0)" },
+    signal: AbortSignal.timeout(8000),
   });
   const location = response.headers.get("location");
   if (!location) return null;

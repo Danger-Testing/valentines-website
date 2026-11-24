@@ -1,19 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import Script from "next/script";
 import "./globals.css";
-import { cecilia } from "./fonts";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+import { dieGrotesk } from "./fonts";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -59,17 +48,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className={dieGrotesk.variable}>
       <head>
-        <link rel="stylesheet" href="https://use.typekit.net/rpg0yth.css" />
         <Script
           src="https://www.appdrop.com/appdrop-sdk.js"
           strategy="beforeInteractive"
         />
       </head>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} ${cecilia.variable} antialiased`}
-      >
+      <body className={`${dieGrotesk.className} antialiased`}>
         {children}
         <Analytics />
       </body>

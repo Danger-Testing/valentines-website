@@ -30,6 +30,7 @@ export interface MediaItem {
   id: string;
   type: MediaType;
   mediaId: string;
+  label?: string;
   x: number;
   y: number;
   rotation: number;

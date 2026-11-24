@@ -517,7 +517,7 @@ function parseUrl(url: string): { type: MediaType; id: string } | null {
       return null;
     if (
       !hasScheme &&
-      !parsed.hostname.includes(".") &&
+      !/\.(?:[a-z]{2,}|xn--[a-z0-9-]{2,})$/i.test(parsed.hostname) &&
       parsed.hostname !== "localhost"
     ) {
       return null;
@@ -560,6 +560,64 @@ function parseUrl(url: string): { type: MediaType; id: string } | null {
   return { type: "link", id: url };
 }
 
+const CURATED_DRAG_TYPE = "application/x-link-bouquet-item";
+const DROPPABLE_MEDIA_TYPES: readonly MediaType[] = [
+  "youtube",
+  "spotify",
+  "link",
+  "twitter",
+  "instagram",
+  "letterboxd",
+  "substack",
+];
+
+type CuratedDragPayload = {
+  type: MediaType;
+  mediaId: string;
+  label?: string;
+};
+
+function parseCuratedPayload(raw: string): CuratedDragPayload | null {
+  if (!raw) return null;
+  try {
+    const payload = JSON.parse(raw);
+    if (
+      payload &&
+      typeof payload === "object" &&
+      typeof payload.mediaId === "string" &&
+      DROPPABLE_MEDIA_TYPES.includes(payload.type)
+    ) {
+      return {
+        type: payload.type as MediaType,
+        mediaId: payload.mediaId,
+        label: typeof payload.label === "string" ? payload.label : undefined,
+      };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function readLinkDrop(
+  transfer: DataTransfer,
+  fallback: CuratedDragPayload | null,
+): CuratedDragPayload | null {
+  const curated =
+    parseCuratedPayload(transfer.getData(CURATED_DRAG_TYPE)) ??
+    parseCuratedPayload(transfer.getData("application/json")) ??
+    fallback;
+  if (curated) return curated;
+
+  const address = transfer
+    .getData("text/uri-list")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find((line) => line && !line.startsWith("#"));
+  const link = parseUrl(address || transfer.getData("text/plain"));
+  return link ? { type: link.type, mediaId: link.id } : null;
+}
+
 function Home() {
   const searchParams = useSearchParams();
 
@@ -575,6 +633,8 @@ function Home() {
   const [selectedBucket, setSelectedBucket] = useState(3);
   const [showModal, setShowModal] = useState<MediaItem | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
+  const [isDraggingOverCanvas, setIsDraggingOverCanvas] = useState(false);
+  const draggedCuratedRef = useRef<CuratedDragPayload | null>(null);
   const [scaling, setScaling] = useState<string | null>(null);
   const [scaleStart, setScaleStart] = useState({ distance: 0, itemScale: 1 });
 
@@ -690,12 +750,14 @@ function Home() {
   const copyResetTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
+  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Show toast notification
   const showToast = useCallback(
     (message: string, type: "error" | "success" = "error") => {
       setToast({ message, type });
-      setTimeout(() => setToast(null), 4000);
+      if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+      toastTimeoutRef.current = setTimeout(() => setToast(null), 4000);
     },
     [],
   );
@@ -736,6 +798,9 @@ function Home() {
     return () => {
       if (copyResetTimeoutRef.current) {
         clearTimeout(copyResetTimeoutRef.current);
+      }
+      if (toastTimeoutRef.current) {
+        clearTimeout(toastTimeoutRef.current);
       }
     };
   }, []);
@@ -854,18 +919,97 @@ function Home() {
     }
   };
 
-  const addItem = (type: MediaType, mediaId: string) => {
+  const addItem = (
+    type: MediaType,
+    mediaId: string,
+    label?: string,
+    position?: { x: number; y: number },
+  ) => {
     checkpoint();
     const newItem: MediaItem = {
       id: createId(),
       type,
       mediaId,
-      x: 30 + Math.random() * 40,
-      y: 30 + Math.random() * 40,
+      ...(label ? { label } : {}),
+      x: position ? position.x : 30 + Math.random() * 40,
+      y: position ? position.y : 30 + Math.random() * 40,
       rotation: 0,
       scale: 0.8,
     };
     setItems((prev) => [...prev, newItem]);
+  };
+
+  const canAcceptCanvasDrop = (target: EventTarget | null) => {
+    if (
+      isViewingShared ||
+      showInput ||
+      showStyle ||
+      showNoteModal ||
+      shareUrl ||
+      pendingDraft ||
+      showModal
+    ) {
+      return false;
+    }
+    if (target instanceof Element && target.closest(".curated-sidebar")) {
+      return false;
+    }
+    return Boolean(canvasRef.current);
+  };
+
+  const handleEditorDragOver = (event: React.DragEvent<HTMLDivElement>) => {
+    const hasLinkPayload =
+      Boolean(draggedCuratedRef.current) ||
+      event.dataTransfer.types.some((type) =>
+        [
+          CURATED_DRAG_TYPE,
+          "application/json",
+          "text/uri-list",
+          "text/plain",
+        ].includes(type),
+      );
+    if (!hasLinkPayload) return;
+
+    if (!canAcceptCanvasDrop(event.target)) {
+      setIsDraggingOverCanvas(false);
+      return;
+    }
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+    if (!isDraggingOverCanvas) setIsDraggingOverCanvas(true);
+  };
+
+  const handleEditorDragLeave = (event: React.DragEvent<HTMLDivElement>) => {
+    const related = event.relatedTarget as Node | null;
+    if (
+      !related ||
+      !event.currentTarget.contains(related) ||
+      (related instanceof Element && related.closest(".curated-sidebar"))
+    ) {
+      setIsDraggingOverCanvas(false);
+    }
+  };
+
+  const handleEditorDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    setIsDraggingOverCanvas(false);
+    const fallback = draggedCuratedRef.current;
+    draggedCuratedRef.current = null;
+    if (!canAcceptCanvasDrop(event.target) || !canvasRef.current) return;
+
+    const payload = readLinkDrop(event.dataTransfer, fallback);
+    if (!payload) return;
+    event.preventDefault();
+    const rect = canvasRef.current.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = Math.max(
+      5,
+      Math.min(95, ((event.clientX - rect.left) / rect.width) * 100),
+    );
+    const y = Math.max(
+      5,
+      Math.min(95, ((event.clientY - rect.top) / rect.height) * 100),
+    );
+    addItem(payload.type, payload.mediaId, payload.label, { x, y });
   };
 
   const handleUrlSubmit = (url: string): boolean => {
@@ -1263,6 +1407,9 @@ function Home() {
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseUp}
+      onDragOver={handleEditorDragOver}
+      onDragLeave={handleEditorDragLeave}
+      onDrop={handleEditorDrop}
     >
       {/* Full page background for 5.png */}
       {flowerImage === "5" && (
@@ -1279,53 +1426,24 @@ function Home() {
         </div>
       )}
       {/* Canvas area - centered, always maintains 3:4 aspect ratio */}
-      <div className="bouquet-stage absolute inset-0 flex items-center justify-center overflow-hidden p-4">
+      <div
+        className="bouquet-stage absolute inset-0 flex items-center justify-center overflow-hidden p-4"
+        onClick={(e) => {
+          if (
+            sidebarOpen &&
+            !(e.target instanceof Element && e.target.closest("button, [role='button'], a"))
+          ) {
+            setSidebarOpen(false);
+          }
+        }}
+      >
         <div
           ref={attachCanvas}
-          className="bouquet-canvas relative shrink-0"
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault();
-            if (isViewingShared) return;
-            const data = e.dataTransfer.getData("application/json");
-            if (data && canvasRef.current) {
-              let payload;
-              try {
-                payload = JSON.parse(data);
-              } catch {
-                return;
-              }
-              if (!payload || typeof payload !== "object") return;
-              const { type, mediaId } = payload;
-              if (
-                typeof mediaId !== "string" ||
-                ![
-                  "youtube",
-                  "spotify",
-                  "link",
-                  "twitter",
-                  "instagram",
-                  "letterboxd",
-                  "substack",
-                ].includes(type)
-              )
-                return;
-              checkpoint();
-              const rect = canvasRef.current.getBoundingClientRect();
-              const x = ((e.clientX - rect.left) / rect.width) * 100;
-              const y = ((e.clientY - rect.top) / rect.height) * 100;
-              const newItem: MediaItem = {
-                id: createId(),
-                type,
-                mediaId,
-                x: Math.max(5, Math.min(95, x)),
-                y: Math.max(5, Math.min(95, y)),
-                rotation: 0,
-                scale: 0.8,
-              };
-              setItems((prev) => [...prev, newItem]);
-            }
-          }}
+          className={`bouquet-canvas relative shrink-0 rounded-3xl transition-[outline-color] ${
+            isDraggingOverCanvas
+              ? "outline-2 outline-dashed outline-[#DB234F]/55 outline-offset-4"
+              : ""
+          }`}
         >
           {/* Flowers background */}
           {flowerImage !== "5" && (
@@ -1353,18 +1471,20 @@ function Home() {
           {/* Empty state prompt */}
           {!isViewingShared && items.length === 0 && (
             <div className="bouquet-welcome absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-              <div className="pointer-events-auto bg-white/90 backdrop-blur-md rounded-2xl px-6 py-5 text-center max-w-sm shadow-lg">
-                <p className="text-black/80 text-fluid-lg font-medium mb-2">
-                  A little bouquet of you
+              <div className="pointer-events-auto bg-white/75 backdrop-blur-md rounded-3xl px-4 py-6 sm:px-6 text-center max-w-[23rem] shadow-[0_12px_40px_rgba(0,0,0,0.08)]">
+                <p className="text-black/90 text-[1.125rem] sm:text-[1.25rem] font-bold tracking-[-0.015em] leading-snug text-balance mb-2">
+                  Send someone a bouquet of links.
                 </p>
-                <p className="text-black/60 text-sm leading-relaxed mb-4">
-                  A song, a film, something they’ll love.<br />
-                  Start with one link.
+                <p className="text-black/70 text-sm leading-[1.45] text-balance mx-auto max-w-[30ch] mb-5">
+                  A song, a movie, that link you keep meaning to send.
                 </p>
-                <button onClick={openLinkInput} className="min-h-11 rounded-xl bg-[#DB234F] px-5 py-3 text-sm font-medium text-white">
+                <button
+                  onClick={openLinkInput}
+                  className="min-h-11 rounded-xl bg-[#DB234F] hover:bg-[#c51e46] transition-colors px-6 py-3 text-sm font-medium text-white cursor-pointer"
+                >
                   Add your first link
                 </button>
-                <p className="hidden md:block text-black/50 text-xs mt-3">
+                <p className="hidden md:block text-black/55 text-xs mt-3.5">
                   Or paste a link anywhere on the canvas.
                 </p>
               </div>
@@ -1406,7 +1526,8 @@ function Home() {
                 <div
                   role="button"
                   tabIndex={0}
-                  aria-label={`Open ${item.type === "link" ? "website" : item.type}. Use arrow keys to move while editing.`}
+                  aria-label={`Open ${item.label || (item.type === "link" ? "website" : item.type)}${isViewingShared ? "" : ". Use arrow keys to move while editing."}`}
+                  title={item.label}
                   onKeyDown={(event) => {
                     if (event.target !== event.currentTarget) return;
                     if (event.key === "Enter" || event.key === " ") {
@@ -1619,7 +1740,7 @@ function Home() {
           type="button"
           tabIndex={-1}
           aria-label="Close panel"
-          className="fixed inset-0 z-[45] bg-black/20 backdrop-blur-sm"
+          className="fixed inset-0 z-[45] bg-black/20 backdrop-blur-sm md:hidden"
           onClick={() => { setSidebarOpen(false); setShowStyle(false); }}
         />
       )}
@@ -1642,7 +1763,8 @@ function Home() {
                 <h2 className="font-medium text-black">
                   Inspiration from our friends.
                 </h2>
-                <p className="text-xs text-black/60">Tap a link to add it.</p>
+                <p className="text-xs text-black/60 md:hidden">Tap a link to add it.</p>
+                <p className="hidden text-xs text-black/60 md:block">Drag onto your bouquet or click to add.</p>
               </div>
               <button onClick={() => setSidebarOpen(false)} aria-label="Close curated links" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/5 text-black">
                 <X aria-hidden="true" className="h-5 w-5" />
@@ -1699,16 +1821,23 @@ function Home() {
                   key={index}
                   draggable
                   onDragStart={(e) => {
-                    e.dataTransfer.setData(
-                      "application/json",
-                      JSON.stringify({
-                        type: media.type,
-                        mediaId: media.mediaId,
-                      }),
-                    );
+                    const payload: CuratedDragPayload = {
+                      type: media.type,
+                      mediaId: media.mediaId,
+                      label: media.label,
+                    };
+                    draggedCuratedRef.current = payload;
+                    const serialized = JSON.stringify(payload);
+                    e.dataTransfer.effectAllowed = "copy";
+                    e.dataTransfer.setData(CURATED_DRAG_TYPE, serialized);
+                    e.dataTransfer.setData("application/json", serialized);
+                  }}
+                  onDragEnd={() => {
+                    draggedCuratedRef.current = null;
+                    setIsDraggingOverCanvas(false);
                   }}
                   onClick={() => {
-                    addItem(media.type, media.mediaId);
+                    addItem(media.type, media.mediaId, media.label);
                     setSidebarOpen(false);
                   }}
                   className="w-full p-3 bg-white hover:bg-white/90 rounded-lg transition-colors text-left flex items-center gap-3 cursor-grab active:cursor-grabbing"
@@ -1755,6 +1884,32 @@ function Home() {
                       >
                         <path d="M250 0C111.93 0 0 111.93 0 250s111.93 250 250 250 250-111.93 250-250S388.07 0 250 0zm0 472.73C128.52 472.73 27.27 371.48 27.27 250S128.52 27.27 250 27.27 472.73 128.52 472.73 250 371.48 472.73 250 472.73z" />
                         <circle cx="250" cy="250" r="110" />
+                      </svg>
+                    </div>
+                  )}
+                  {media.type === "instagram" && (
+                    <div className="w-10 h-10 rounded flex items-center justify-center flex-shrink-0 bg-gradient-to-tr from-[#f58529] via-[#dd2a7b] to-[#8134af]">
+                      <svg
+                        className="w-5 h-5 text-white"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        viewBox="0 0 24 24"
+                      >
+                        <rect x="3" y="3" width="18" height="18" rx="5" />
+                        <circle cx="12" cy="12" r="4" />
+                        <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                      </svg>
+                    </div>
+                  )}
+                  {media.type === "twitter" && (
+                    <div className="w-10 h-10 bg-black rounded flex items-center justify-center flex-shrink-0">
+                      <svg
+                        className="w-4 h-4 text-white"
+                        fill="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z" />
                       </svg>
                     </div>
                   )}
@@ -1852,8 +2007,7 @@ function Home() {
             className={`style-panel flex-col gap-3 items-center justify-end md:justify-start ${showStyle ? "is-open flex" : "hidden md:flex"}`}
           >
             {showStyle && (
-              <div className="flex w-full items-center justify-between text-black">
-                <h2 className="font-medium">Make it yours</h2>
+              <div className="flex w-full items-center justify-end text-black">
                 <button onClick={() => setShowStyle(false)} aria-label="Close bouquet style" className="flex h-11 w-11 items-center justify-center rounded-full bg-black/5">
                   <X aria-hidden="true" className="h-5 w-5" />
                 </button>
@@ -2211,8 +2365,9 @@ function Home() {
       {/* URL Input Drawer (slides up from bottom) */}
       {showInput && (
         <AddLinkDrawer
-          onAdd={(type, mediaId) => {
-            addItem(type, mediaId);
+          isLink={(value) => parseUrl(value) !== null}
+          onAdd={(type, mediaId, label) => {
+            addItem(type, mediaId, label);
             setShowInput(false);
           }}
           onSubmitUrl={handleUrlSubmit}
