@@ -17,6 +17,9 @@ import {
   writeDraft,
   type BouquetDraft,
 } from "@/lib/drafts";
+import { listingSlug, playerOrigins, type PendingPublication } from "@/lib/danger-bouquet";
+import { useDangerPlayer } from "@/lib/use-danger-player";
+import { useBouquetPublication } from "@/lib/use-bouquet-publication";
 import { useDialogViewport } from "@/lib/use-dialog-viewport";
 import { PointerDrag } from "@/lib/pointer-gestures";
 import {
@@ -85,7 +88,11 @@ export default function HomeClient() {
 
 function HomeRoute() {
   const params = useSearchParams();
-  return <Home key={params.toString()} />;
+  const danger = useDangerPlayer();
+  if (danger.phase === "opening") return <LoadingFallback />;
+  if (danger.phase === "failed") return <div role="alert" className="p-6">The Danger player couldn’t connect. <button onClick={danger.retry}>Try again</button></div>;
+  const slug = danger.savedStateId || params.get("b");
+  return <Home key={JSON.stringify([params.toString(), slug])} slug={slug} danger={danger} />;
 }
 
 const FLOWER_OPTIONS = [
@@ -618,7 +625,8 @@ function readLinkDrop(
   return link ? { type: link.type, mediaId: link.id } : null;
 }
 
-function Home() {
+function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof useDangerPlayer> }) {
+  const publication = useBouquetPublication(danger.player, danger.viewerId);
   const searchParams = useSearchParams();
 
   const [items, setItems] = useState<MediaItem[]>([]);
@@ -639,16 +647,24 @@ function Home() {
   const [scaleStart, setScaleStart] = useState({ distance: 0, itemScale: 1 });
 
   // Supabase sharing state
+  const [ownedSave, setOwnedSave] = useState<PendingPublication | null>(null);
+  useEffect(() => {
+    if (!slug) return;
+    try {
+      const saved = localStorage.getItem("linkbouquet:owner:" + slug);
+      if (saved) setOwnedSave(JSON.parse(saved));
+    } catch { /* Link recipients can always view the saved bouquet. */ }
+  }, [slug]);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [isShareUrlCopied, setIsShareUrlCopied] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [isLoading, setIsLoading] = useState(Boolean(searchParams.get("b")));
+  const [isLoading, setIsLoading] = useState(Boolean(slug));
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
   const [savedPreviewUrl, setSavedPreviewUrl] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isViewingShared, setIsViewingShared] = useState(
-    Boolean(searchParams.get("b")) && searchParams.get("edit") !== "1",
+    Boolean(slug) && searchParams.get("edit") !== "1",
   );
   const [flowerImage, setFlowerImage] =
     useState<FlowerOption>(DEFAULT_FLOWER_IMAGE);
@@ -674,7 +690,7 @@ function Home() {
   const [pendingDraft, setPendingDraft] = useState<BouquetDraft | null>(null);
   const [draftStatus, setDraftStatus] = useState("");
   const [undoStack, setUndoStack] = useState<MediaItem[][]>([]);
-  const draftKey = `linkbouquet:draft:v1:${searchParams.get("b") || "new"}`;
+  const draftKey = `linkbouquet:draft:v1:${slug || "new"}`;
   const checkpoint = () =>
     setUndoStack((previous) => [...previous.slice(-29), items]);
 
@@ -807,7 +823,6 @@ function Home() {
 
   // Load bouquet from URL if slug parameter exists
   useEffect(() => {
-    const slug = searchParams.get("b");
     const isEditMode = searchParams.get("edit") === "1";
     if (slug) {
       let cancelled = false;
@@ -857,7 +872,7 @@ function Home() {
         cancelled = true;
       };
     }
-  }, [searchParams, retryKey]);
+  }, [slug, searchParams, retryKey]);
 
   // Handle saving bouquet to Supabase
   const handleSave = async () => {
@@ -865,6 +880,12 @@ function Home() {
     setIsSaving(true);
     setSaveError(null);
     try {
+      const legacy = isRunningInAppdropFrame();
+      if (!legacy && isGallery && publication.pending) {
+        setSaveError("Finish publishing your saved bouquet first.");
+        return;
+      }
+      const secret = crypto.randomUUID();
       const bouquetData = {
         image_url: `/${flowerImage}.png`,
         paths: [],
@@ -873,10 +894,10 @@ function Home() {
         bg_color: bgColor,
         from_name: fromName.trim() ? fromName : null,
         to_name: toName.trim() ? toName : null,
-        is_gallery: isGallery,
+        is_gallery: legacy && isGallery,
       };
 
-      const result = await saveBouquet(bouquetData);
+      const result = await saveBouquet(bouquetData, legacy ? undefined : secret);
 
       if ("error" in result) {
         setSaveError(result.error);
@@ -902,16 +923,29 @@ function Home() {
         console.info("appdrop: bouquet output save skipped", error);
       });
 
+      const platformUrl = new URL("/apps/" + listingSlug, process.env.NEXT_PUBLIC_DANGER_PLAYER_ORIGIN || playerOrigins[0]);
+      platformUrl.searchParams.set("s", result.slug);
+      const canonical = danger.player?.state?.listingSlug ? danger.player.shareUrl(result.slug) : platformUrl.href;
       setShareUrl(
         isAppdropEmbedded
           ? (appdropResult?.shareUrl ?? getAppdropBouquetUrl(result.slug))
-          : url,
+          : canonical,
       );
       setIsShareUrlCopied(false);
       setShowNoteModal(false);
       setIsSaving(false);
 
       setSavedPreviewUrl(url);
+      if (!legacy) {
+        try {
+          const intent = { slug: result.slug, secret, url: canonical, viewerId: danger.viewerId, clientMessageId: crypto.randomUUID() };
+          localStorage.setItem("linkbouquet:owner:" + result.slug, JSON.stringify(intent));
+          setOwnedSave(intent);
+          if (isGallery) publication.remember(intent);
+        } catch {
+          setToast({ type: "error", message: "Your link is saved. Browser storage is needed to publish to the gallery." });
+        }
+      }
     } catch {
       setSaveError("Your bouquet hasn’t been saved yet. Please try again.");
     } finally {
@@ -2218,8 +2252,7 @@ function Home() {
                 <span className="text-black/70 text-sm">Show in gallery</span>
               </label>
               <p className="mb-4 text-xs text-black/60">
-                Anyone with your link can open this bouquet. Turn on the gallery
-                to let people discover it, including your note.
+                Anyone with the link can open your bouquet. Show in gallery also posts the link in the Danger discussion under your account.
               </p>
               {saveError && (
                 <p role="alert" className="mb-4 text-sm text-red-800">
@@ -2248,6 +2281,17 @@ function Home() {
             </div>
           </div>
         </div>
+      )}
+
+      {ownedSave && ownedSave.slug !== publication.publishedSlug && !publication.pending && (shareUrl || isViewingShared) && (
+        <button className="fixed top-3 right-3 z-[70] rounded-lg bg-white p-3 shadow" onClick={() => publication.remember(ownedSave)}>Publish to gallery and discussion</button>
+      )}
+      {publication.pending && (!isViewingShared || publication.pending.slug === slug) && (
+        <aside role="status" className="fixed bottom-4 left-1/2 z-[70] w-max max-w-[90vw] -translate-x-1/2 rounded-xl bg-white p-4 text-sm shadow-lg">
+          {publication.error || (danger.viewerId ? "Publishing your bouquet…" : "Your bouquet is saved. Sign in to publish it.")}
+          {!danger.viewerId && <button className="ml-2 underline" onClick={() => danger.player ? void danger.player.signIn().catch(() => setToast({ type: "error", message: "Sign-in could not open. Please try again." })) : danger.retry()}> {danger.player ? "Sign in" : "Reconnect"} </button>}
+          {publication.error && danger.viewerId && <button className="ml-2 underline" onClick={() => void publication.retry()}>Retry</button>}
+        </aside>
       )}
 
       {/* Saved/share dialog for the embedded AppDrop experience */}

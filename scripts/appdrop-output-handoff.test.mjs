@@ -42,7 +42,7 @@ describe("Appdrop output handoff", () => {
 
   test("loads the Appdrop bridge before interactive code runs", () => {
     expect(layout).toContain(
-      'src="https://www.appdrop.com/appdrop-sdk.js"',
+      'script.src = "https://www.appdrop.com/appdrop-sdk.js"',
     );
     expect(layout).toContain('from "next/script"');
     expect(layout).toContain('strategy="beforeInteractive"');

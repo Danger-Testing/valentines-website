@@ -50,10 +50,13 @@ export default function RootLayout({
   return (
     <html lang="en" className={dieGrotesk.variable}>
       <head>
-        <Script
-          src="https://www.appdrop.com/appdrop-sdk.js"
-          strategy="beforeInteractive"
-        />
+        <Script id="legacy-appdrop" strategy="beforeInteractive">{`
+          if (window.parent !== window && window.name.startsWith("appdrop-world:")) {
+            const script = document.createElement("script");
+            script.src = "https://www.appdrop.com/appdrop-sdk.js";
+            document.head.appendChild(script);
+          }
+        `}</Script>
       </head>
       <body className={`${dieGrotesk.className} antialiased`}>
         {children}
