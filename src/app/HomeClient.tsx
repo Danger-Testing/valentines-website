@@ -91,7 +91,7 @@ function HomeRoute() {
   const danger = useDangerPlayer();
   if (danger.phase === "opening") return <LoadingFallback />;
   if (danger.phase === "failed") return <div role="alert" className="p-6">The Danger player couldn’t connect. <button onClick={danger.retry}>Try again</button></div>;
-  const slug = danger.savedStateId || params.get("b");
+  const slug = danger.player?.isInsideDanger ? danger.savedStateId : params.get("b");
   return <Home key={JSON.stringify([params.toString(), slug])} slug={slug} danger={danger} />;
 }
 
