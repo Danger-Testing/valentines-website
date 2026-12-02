@@ -1404,6 +1404,20 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
     }
   };
 
+  const publicationActions = (<>
+      {ownedSave && ownedSave.slug !== publication.publishedSlug && !publication.pending && (
+        <button className="rounded-lg bg-white p-3 shadow" onClick={() => publication.remember(ownedSave)}>Publish to gallery and discussion</button>
+      )}
+      {publication.pending && (!isViewingShared || publication.pending.slug === slug) && (
+        <aside role="status" className="rounded-xl bg-white p-4 text-sm shadow-lg">
+          {publication.error || (danger.viewerId ? "Publishing your bouquet…" : "Your bouquet is saved. Sign in to publish it.")}
+          {!danger.viewerId && <button className="ml-2 underline" onClick={() => danger.player ? void danger.player.signIn().catch(() => setToast({ type: "error", message: "Sign-in could not open. Please try again." })) : danger.retry()}> {danger.player ? "Sign in" : "Reconnect"} </button>}
+          {publication.error && danger.viewerId && <button className="ml-2 underline" onClick={() => void publication.retry()}>Retry</button>}
+        </aside>
+      )}
+
+  </>);
+
   if (loadError)
     return (
       <main className="min-h-screen flex items-center justify-center bg-white p-6 text-black">
@@ -2283,15 +2297,8 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
         </div>
       )}
 
-      {ownedSave && ownedSave.slug !== publication.publishedSlug && !publication.pending && (shareUrl || isViewingShared) && (
-        <button className="fixed top-3 right-3 z-[70] rounded-lg bg-white p-3 shadow" onClick={() => publication.remember(ownedSave)}>Publish to gallery and discussion</button>
-      )}
-      {publication.pending && (!isViewingShared || publication.pending.slug === slug) && (
-        <aside role="status" className="fixed bottom-4 left-1/2 z-[70] w-max max-w-[90vw] -translate-x-1/2 rounded-xl bg-white p-4 text-sm shadow-lg">
-          {publication.error || (danger.viewerId ? "Publishing your bouquet…" : "Your bouquet is saved. Sign in to publish it.")}
-          {!danger.viewerId && <button className="ml-2 underline" onClick={() => danger.player ? void danger.player.signIn().catch(() => setToast({ type: "error", message: "Sign-in could not open. Please try again." })) : danger.retry()}> {danger.player ? "Sign in" : "Reconnect"} </button>}
-          {publication.error && danger.viewerId && <button className="ml-2 underline" onClick={() => void publication.retry()}>Retry</button>}
-        </aside>
+      {!shareUrl && (ownedSave || publication.pending) && (
+        <div className="fixed bottom-4 left-1/2 z-[70] w-max max-w-[90vw] -translate-x-1/2">{publicationActions}</div>
       )}
 
       {/* Saved/share dialog for the embedded AppDrop experience */}
@@ -2335,6 +2342,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
             <p className="mb-3 text-sm text-black/60">
               Copy your bouquet link to share it anywhere.
             </p>
+            {publicationActions}
             <div className="flex gap-2">
               <input
                 type="text"

@@ -1,5 +1,9 @@
 import { afterEach, expect, test } from "bun:test";
-import { listingId, listingSlug, publishSuffix } from "../src/lib/danger-bouquet";
+import {
+  listingId,
+  listingSlug,
+  publishSuffix,
+} from "../src/lib/danger-bouquet";
 import { POST } from "../src/app/api/bouquets/publish/route";
 
 const realFetch = globalThis.fetch;
@@ -15,29 +19,50 @@ afterEach(() => {
 
 test("only the holder of the save secret and a matching signed-in comment can publish the original row", async () => {
   const secret = crypto.randomUUID();
-  const slug = "rosa-alba-" + await publishSuffix(secret);
+  const slug = "rosa-alba-" + (await publishSuffix(secret));
   const viewerId = 12;
   const clientMessageId = crypto.randomUUID();
   const playerOrigin = "https://danger-web.1001.digital";
-  let removed = true, lookups = 0, updates = 0;
+  let removed = true,
+    lookups = 0,
+    updates = 0;
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://fixture.invalid";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "fixture-server-key";
   globalThis.fetch = (async (input, init) => {
     const url = new URL(input.toString());
     if (url.origin === playerOrigin) {
-      expect(url.pathname).toBe(`/api/v1/apps/${listingId}/comments/by-client/${viewerId}/${clientMessageId}`);
+      expect(url.pathname).toBe(
+        `/api/v1/apps/${listingId}/comments/by-client/${viewerId}/${clientMessageId}`,
+      );
       lookups++;
-      return Response.json({ data: { appId: listingId, creatorId: viewerId, removedAt: removed ? "today" : null, body: `${playerOrigin}/apps/${listingSlug}?s=${slug}` } });
+      return Response.json({
+        data: {
+          appId: listingId,
+          creatorId: viewerId,
+          removedAt: removed ? "today" : null,
+          body: `${playerOrigin}/apps/${listingSlug}?s=${slug}`,
+        },
+      });
     }
     expect(init?.method).toBe("PATCH");
     expect(url.searchParams.get("slug")).toBe("eq." + slug);
-    expect(JSON.parse(String(init?.body))).toEqual({is_gallery: true});
+    expect(JSON.parse(String(init?.body))).toEqual({ is_gallery: true });
     updates++;
-    return Response.json([{slug}]);
+    return Response.json([{ slug }]);
   }) as typeof fetch;
-  const submit = (proof: string) => POST(new Request("http://fixture/api/bouquets/publish", {
-    method: "POST", body: JSON.stringify({ slug, secret: proof, viewerId, clientMessageId, playerOrigin }),
-  }));
+  const submit = (proof: string) =>
+    POST(
+      new Request("http://fixture/api/bouquets/publish", {
+        method: "POST",
+        body: JSON.stringify({
+          slug,
+          secret: proof,
+          viewerId,
+          clientMessageId,
+          playerOrigin,
+        }),
+      }),
+    );
   expect((await submit(crypto.randomUUID())).status).toBe(403);
   expect(lookups).toBe(0);
   expect((await submit(secret)).status).toBe(409);
