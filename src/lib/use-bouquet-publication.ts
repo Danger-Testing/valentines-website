@@ -98,5 +98,17 @@ export function useBouquetPublication(
   useEffect(() => {
     if (!error) void publish();
   }, [publish, error]);
-  return { pending, remember, error, publishedSlug, retry: publish };
+  async function keepUnlisted() {
+    if (!pending || viewerId) return;
+    await navigator.locks.request(storageKey, () => {
+      const raw = localStorage.getItem(storageKey);
+      const current: PendingPublication | null = raw && JSON.parse(raw);
+      if (current?.slug === pending.slug && !current.viewerId) {
+        localStorage.removeItem(storageKey);
+        setPending(null);
+        setError("");
+      }
+    });
+  }
+  return { pending, remember, error, publishedSlug, retry: publish, keepUnlisted };
 }

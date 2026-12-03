@@ -46,4 +46,4 @@ The client stores a pending publication in its browser until both writes finish.
 Existing bouquets and link recipients never receive the creator secret.
 
 The pinned SDK tarball in `vendor/` is the platform workspace's npm pack output
-for version 0.2.0. It is included so builds work before an npm registry release.
+for version 0.3.0. It is included so builds work before an npm registry release.

@@ -42,6 +42,7 @@ export function useDangerPlayer() {
       try {
         const connection = await connect({
           appId: listingId,
+          presence: false,
           parentOrigin,
           signal: lifetime.signal,
         });
