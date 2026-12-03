@@ -227,3 +227,14 @@ export async function loadBouquetPage(
     return { error: "The gallery couldn’t be loaded. Please try again." };
   }
 }
+
+export async function loadPublicBouquetPreview(slug: string) {
+  if (!/^[a-zA-Z0-9_-]{1,160}$/.test(slug)) return null;
+  if (!supabase) throw new Error("Bouquet store unavailable");
+  const { data, error } = await supabase.from("bouquets")
+    .select("from_name,to_name,image_url,bg_color,items")
+    .eq("slug", slug).eq("is_gallery", true)
+    .abortSignal(AbortSignal.timeout(3000)).maybeSingle();
+  if (error) throw new Error("Bouquet store unavailable");
+  return data;
+}

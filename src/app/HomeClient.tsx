@@ -1,5 +1,6 @@
 "use client";
 
+import { getBouquetTitle } from "@/lib/bouquet-title";
 import { useState, useRef, useCallback, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
@@ -389,16 +390,6 @@ const CURATED_BUCKETS = [
     ],
   },
 ];
-
-function getBouquetTitle(fromName: string, toName: string) {
-  const from = fromName.trim();
-  const to = toName.trim();
-
-  if (from && to) return `${from} + ${to}'s Link Bouquet`;
-  if (from) return `${from}'s Link Bouquet`;
-  if (to) return `Link Bouquet for ${to}`;
-  return "Link Bouquet";
-}
 
 function getBouquetSummary(note: string, itemCount: number) {
   const trimmedNote = note.trim();
