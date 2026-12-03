@@ -36,8 +36,7 @@ Preview routes accept public HTTP(S) pages only. DNS addresses are validated dur
 
 The registered app opens saved bouquets from the player's `?s=<slug>` link.
 Direct `?b=<slug>` and legacy Appdrop embeds still work. Standalone sign-in
-uses `NEXT_PUBLIC_DANGER_PLAYER_ORIGIN` (defaults to https://dangertesting.com).
-During rehearsal set it to https://danger-web.1001.digital.
+uses https://dangertesting.com. Gallery publication requires a comment receipt from that same origin.
 
 Set the bouquet project's **server-only** `SUPABASE_SERVICE_ROLE_KEY` in the
 hosting environment. The publish route verifies the creator's save secret and

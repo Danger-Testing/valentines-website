@@ -22,7 +22,7 @@ test("only the holder of the save secret and a matching signed-in comment can pu
   const slug = "rosa-alba-" + (await publishSuffix(secret));
   const viewerId = 12;
   const clientMessageId = crypto.randomUUID();
-  const playerOrigin = "https://danger-web.1001.digital";
+  const playerOrigin = "https://dangertesting.com";
   let removed = true,
     lookups = 0,
     updates = 0;
@@ -50,7 +50,7 @@ test("only the holder of the save secret and a matching signed-in comment can pu
     updates++;
     return Response.json([{ slug }]);
   }) as typeof fetch;
-  const submit = (proof: string) =>
+  const submit = (proof: string, origin = playerOrigin) =>
     POST(
       new Request("http://fixture/api/bouquets/publish", {
         method: "POST",
@@ -59,10 +59,11 @@ test("only the holder of the save secret and a matching signed-in comment can pu
           secret: proof,
           viewerId,
           clientMessageId,
-          playerOrigin,
+          playerOrigin: origin,
         }),
       }),
     );
+  expect((await submit(secret, "https://danger-web.1001.digital")).status).toBe(400);
   expect((await submit(crypto.randomUUID())).status).toBe(403);
   expect(lookups).toBe(0);
   expect((await submit(secret)).status).toBe(409);

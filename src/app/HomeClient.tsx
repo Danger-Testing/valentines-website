@@ -916,7 +916,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
         console.info("appdrop: bouquet output save skipped", error);
       });
 
-      const platformUrl = new URL("/apps/" + listingSlug, process.env.NEXT_PUBLIC_DANGER_PLAYER_ORIGIN || playerOrigins[0]);
+      const platformUrl = new URL("/apps/" + listingSlug, playerOrigins[0]);
       platformUrl.searchParams.set("s", result.slug);
       const canonical = danger.player?.state?.listingSlug ? danger.player.shareUrl(result.slug) : platformUrl.href;
       setShareUrl(

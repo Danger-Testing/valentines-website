@@ -36,7 +36,6 @@ export function useDangerPlayer() {
       }
       const parentOrigin =
         origin ||
-        process.env.NEXT_PUBLIC_DANGER_PLAYER_ORIGIN ||
         playerOrigins[0];
       setPhase(embedded ? "opening" : "ready");
       try {
