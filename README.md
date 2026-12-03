@@ -31,3 +31,19 @@ See [supabase/README.md](supabase/README.md) for the required deployment order a
 ## Link previews
 
 Preview routes accept public HTTP(S) pages only. DNS addresses are validated during the actual connection, every redirect is revalidated, requests time out after eight seconds, and HTML is capped at 512 KiB. Successful results are cached in a bounded in-process cache for five minutes. The Letterboxd route accepts only Letterboxd hosts.
+
+## Danger player
+
+The registered app opens saved bouquets from the player's `?s=<slug>` link.
+Direct `?b=<slug>` and legacy Appdrop embeds still work. Standalone sign-in
+uses `NEXT_PUBLIC_DANGER_PLAYER_ORIGIN` (defaults to https://dangertesting.com).
+During rehearsal set it to https://danger-web.1001.digital.
+
+Set the bouquet project's **server-only** `SUPABASE_SERVICE_ROLE_KEY` in the
+hosting environment. The publish route verifies the creator's save secret and
+the signed-in Danger discussion comment before marking the original row public.
+The client stores a pending publication in its browser until both writes finish.
+Existing bouquets and link recipients never receive the creator secret.
+
+The pinned SDK tarball in `vendor/` is the platform workspace's npm pack output
+for version 0.2.0. It is included so builds work before an npm registry release.

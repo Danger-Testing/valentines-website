@@ -1,3 +1,4 @@
+import { publishSuffix } from "./danger-bouquet";
 import { createId } from "./utils";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 
@@ -49,7 +50,7 @@ export interface BouquetData {
 }
 
 // Generate a short, readable slug for sharing using Latin flower names
-export function generateSlug(): string {
+export function generateSlug(suffix?: string): string {
   const genus = [
     "rosa",
     "tulipa",
@@ -86,13 +87,14 @@ export function generateSlug(): string {
   ];
   const g = genus[Math.floor(Math.random() * genus.length)];
   const s = species[Math.floor(Math.random() * species.length)];
-  const num = createId().replaceAll("-", "");
+  const num = suffix ?? createId().replaceAll("-", "");
   return `${g}-${s}-${num}`;
 }
 
 // Save a bouquet to Supabase
 export async function saveBouquet(
   data: BouquetData,
+  ownerSecret?: string,
 ): Promise<{ slug: string } | { error: string }> {
   if (!supabase) {
     return {
@@ -103,7 +105,7 @@ export async function saveBouquet(
 
   try {
     for (let attempt = 0; attempt < 3; attempt++) {
-      const slug = generateSlug();
+      const slug = generateSlug(ownerSecret ? await publishSuffix(ownerSecret) : undefined);
 
       const { error } = await supabase
         .from("bouquets")
