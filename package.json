@@ -13,7 +13,7 @@
     "test:fixtures": "node scripts/fixture-server.mjs"
   },
   "dependencies": {
-    "@dangertesting/sdk": "file:vendor/dangertesting-sdk-0.2.0.tgz",
+    "@dangertesting/sdk": "file:vendor/dangertesting-sdk-0.3.0.tgz",
     "@supabase/supabase-js": "^2.95.3",
     "@vercel/analytics": "^1.6.1",
     "class-variance-authority": "^0.7.1",

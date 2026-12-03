@@ -647,6 +647,8 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
     } catch { /* Link recipients can always view the saved bouquet. */ }
   }, [slug]);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
+  const [showLinkOnly, setShowLinkOnly] = useState(false);
+  const [signInError, setSignInError] = useState("");
   const [isShareUrlCopied, setIsShareUrlCopied] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(Boolean(slug));
@@ -922,6 +924,8 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
           ? (appdropResult?.shareUrl ?? getAppdropBouquetUrl(result.slug))
           : canonical,
       );
+      setShowLinkOnly(false);
+      setSignInError("");
       setIsShareUrlCopied(false);
       setShowNoteModal(false);
       setIsSaving(false);
@@ -1395,19 +1399,41 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
     }
   };
 
-  const publicationActions = (<>
-      {ownedSave && ownedSave.slug !== publication.publishedSlug && !publication.pending && (
-        <button className="rounded-lg bg-white p-3 shadow" onClick={() => publication.remember(ownedSave)}>Publish to gallery and discussion</button>
-      )}
-      {publication.pending && (!isViewingShared || publication.pending.slug === slug) && (
-        <aside role="status" className="rounded-xl bg-white p-4 text-sm shadow-lg">
-          {publication.error || (danger.viewerId ? "Publishing your bouquet…" : "Your bouquet is saved. Sign in to publish it.")}
-          {!danger.viewerId && <button className="ml-2 underline" onClick={() => danger.player ? void danger.player.signIn().catch(() => setToast({ type: "error", message: "Sign-in could not open. Please try again." })) : danger.retry()}> {danger.player ? "Sign in" : "Reconnect"} </button>}
-          {publication.error && danger.viewerId && <button className="ml-2 underline" onClick={() => void publication.retry()}>Retry</button>}
-        </aside>
-      )}
+  const publishStep = !showLinkOnly && Boolean(shareUrl && publication.pending?.url === shareUrl);
+  const recoverable = publication.pending || ownedSave;
+  function openEditor(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (!slug || !danger.player?.isInsideDanger) return;
+    event.preventDefault();
+    void danger.player.openRoot().catch(() => showToast("Could not return to the editor. Please try again.", "error"));
+  }
+  const openPublication = () => {
+    if (!recoverable) return;
+    if (!publication.pending) publication.remember(recoverable);
+    setSignInError("");
+    setShowLinkOnly(false);
+    setShareUrl(recoverable.url);
+  };
+  async function shareLinkOnly() {
+    try {
+      await publication.keepUnlisted();
+      setShowLinkOnly(true);
+    } catch {
+      setSignInError("Could not update your sharing choice. Please try again.");
+    }
+  }
 
-  </>);
+  async function signInToPublish() {
+    setSignInError("");
+    if (!danger.player) {
+      danger.retry();
+      return;
+    }
+    try {
+      await danger.player.signIn();
+    } catch {
+      setSignInError("Sign-in could not open. Please try again.");
+    }
+  }
 
   if (loadError)
     return (
@@ -1427,7 +1453,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
           >
             Try again
           </button>
-          <Link className="block underline" href="/">
+          <Link className="block underline" href="/" onClick={openEditor}>
             Create a bouquet
           </Link>
         </div>
@@ -1709,6 +1735,8 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
       {/* Header */}
       <Link
         href="/"
+        aria-label="Link Bouquet home"
+        onClick={openEditor}
         className="bouquet-logo fixed top-3 left-3 sm:top-4 sm:left-4 md:top-6 md:left-6 z-20 cursor-pointer"
       >
         <Image
@@ -2196,76 +2224,40 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
           }}
         >
           <div
-            className="dialog-panel flex flex-col bg-white/50 backdrop-blur-xl rounded-2xl shadow-xl max-w-md w-full"
+            className="dialog-panel flex flex-col bg-white/95 backdrop-blur-xl rounded-2xl shadow-xl max-w-md w-full"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="min-h-0 overflow-y-auto overscroll-contain p-6">
-              <h2 id="save-modal-title" className="sr-only">
-                Add a note to your bouquet
-              </h2>
-              {/* From / To row */}
-              <div className="flex gap-3 mb-4">
-                <input
-                  type="text"
-                  maxLength={200}
-                  value={fromName}
-                  onChange={(e) => setFromName(e.target.value)}
-                  placeholder="From"
-                  aria-label="From"
-                  className="flex-1 min-w-0 px-4 py-3 rounded-lg border-none bg-black/10 focus:outline-none font-normal"
-                />
-                <input
-                  type="text"
-                  maxLength={200}
-                  value={toName}
-                  onChange={(e) => setToName(e.target.value)}
-                  placeholder="To"
-                  aria-label="To"
-                  className="flex-1 min-w-0 px-4 py-3 rounded-lg border-none bg-black/10 focus:outline-none font-normal"
-                />
+            <div className="min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-6">
+              <h2 id="save-modal-title" className="mb-4 text-xl font-medium">Add a note</h2>
+              <div className="mb-3 grid grid-cols-2 gap-3">
+                <label className="grid gap-1 text-sm text-black/65">
+                  From
+                  <input maxLength={200} value={fromName} onChange={(e) => setFromName(e.target.value)}
+                    className="min-w-0 rounded-lg bg-black/5 px-3 py-2.5 text-base text-black" />
+                </label>
+                <label className="grid gap-1 text-sm text-black/65">
+                  To
+                  <input maxLength={200} value={toName} onChange={(e) => setToName(e.target.value)}
+                    className="min-w-0 rounded-lg bg-black/5 px-3 py-2.5 text-base text-black" />
+                </label>
               </div>
-              <textarea
-                aria-label="Personal note"
-                maxLength={10000}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Happy Valentine's Day!\nI love you like the internet!"
-                className="w-full px-4 py-3 rounded-xl border-none focus:outline-none mb-4 resize-none h-36 bg-transparent"
-              />
-              <label className="flex items-center gap-3 mb-2 cursor-pointer group">
-                <div
-                  className="relative w-12 h-7 rounded-full bg-black/10 transition-colors duration-200 ease-in-out peer-focus:ring-2 peer-focus:ring-[#DB234F]/50"
-                  style={{
-                    backgroundColor: isGallery ? "#DB234F" : "rgba(0,0,0,0.1)",
-                  }}
-                >
-                  <div
-                    className="absolute top-0.5 left-0.5 w-6 h-6 bg-white rounded-full shadow-md transition-transform duration-200 ease-in-out"
-                    style={{
-                      transform: isGallery
-                        ? "translateX(20px)"
-                        : "translateX(0)",
-                    }}
-                  />
-                </div>
-                <input
-                  type="checkbox"
-                  checked={isGallery}
-                  onChange={(e) => setIsGallery(e.target.checked)}
-                  className="sr-only peer"
-                />
-                <span className="text-black/70 text-sm">Show in gallery</span>
+              <textarea aria-label="Personal note" maxLength={10000} value={note}
+                onChange={(e) => setNote(e.target.value)} rows={2}
+                className="block min-h-20 w-full resize-y rounded-lg bg-black/5 px-3 py-2.5 text-base leading-snug" />
+              <label className="mt-3 flex min-h-11 cursor-pointer items-center justify-between border-t border-black/10 pt-2">
+                <span>Show in gallery</span>
+                <input type="checkbox" checked={isGallery} onChange={(e) => setIsGallery(e.target.checked)} className="peer sr-only" />
+                <span aria-hidden="true" className="flex h-6 w-10 items-center rounded-full bg-black/20 p-0.5 transition-colors peer-checked:bg-[#DB234F] peer-focus-visible:outline-2">
+                  <span className={`h-5 w-5 rounded-full bg-white shadow transition-transform ${isGallery ? "translate-x-4" : ""}`} />
+                </span>
               </label>
-              <p className="mb-4 text-xs text-black/60">
-                Anyone with the link can open your bouquet. Show in gallery also posts the link in the Danger discussion under your account.
-              </p>
               {saveError && (
                 <p role="alert" className="mb-4 text-sm text-red-800">
                   {saveError}
                 </p>
               )}
             </div>
-            <div className="flex shrink-0 gap-3 p-6 pt-0">
+            <div className="flex shrink-0 gap-3 px-5 pb-5 sm:px-6 sm:pb-6">
               <button
                 type="button"
                 disabled={isSaving}
@@ -2288,12 +2280,13 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
         </div>
       )}
 
-      {!shareUrl && (ownedSave || publication.pending) && (
-        <div className="fixed bottom-4 left-1/2 z-[70] w-max max-w-[90vw] -translate-x-1/2">{publicationActions}</div>
+      {!shareUrl && recoverable && recoverable.slug !== publication.publishedSlug && (!slug || recoverable.slug === slug) && (
+        <button className="fixed bottom-4 left-1/2 z-[70] max-w-[90vw] -translate-x-1/2 rounded-lg bg-white px-4 py-3 shadow" onClick={openPublication}>
+          Publish bouquet
+        </button>
       )}
 
-      {/* Saved/share dialog for the embedded AppDrop experience */}
-      {shareUrl && !isViewingShared && (
+      {shareUrl && (
         <div
           role="dialog"
           tabIndex={-1}
@@ -2306,34 +2299,37 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
             className="dialog-panel overflow-y-auto w-full max-w-md rounded-2xl bg-white/90 p-6 shadow-xl backdrop-blur-xl"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="mb-4 flex items-start justify-between gap-4">
-              <div>
-                <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-[#DB234F] text-white">
-                  <Check aria-hidden="true" className="h-5 w-5" />
-                </div>
-                <h2
-                  id="share-modal-title"
-                  className="text-xl font-medium text-black"
-                >
-                  {isRunningInAppdropFrame()
-                    ? "Saved and ready to share in chat"
-                    : "Your bouquet is ready"}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShareUrl(null)}
-                aria-label="Close share dialog"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/5 text-xl text-black/60 transition-colors hover:bg-black/10 hover:text-black focus:outline-none focus:ring-2 focus:ring-black/20"
-              >
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 id="share-modal-title" className="text-2xl font-medium leading-tight text-black">
+                {publishStep ? "Publish your bouquet" : isRunningInAppdropFrame() ? "Saved and ready to share in chat" : "Your bouquet is ready"}
+              </h2>
+              <button type="button" onClick={() => setShareUrl(null)} aria-label="Close share dialog"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/5 text-black/60 hover:bg-black/10">
                 <X aria-hidden="true" className="h-5 w-5" />
               </button>
             </div>
-
-            <p className="mb-3 text-sm text-black/60">
-              Copy your bouquet link to share it anywhere.
-            </p>
-            {publicationActions}
+            {publishStep ? (
+              <div className="grid gap-4">
+                <p role="status" className="text-base leading-snug text-black/65">
+                  {publication.error || signInError || (danger.viewerId ? "Publishing your bouquet…" : "Sign in to add your bouquet to the gallery and discussion.")}
+                </p>
+                {!danger.viewerId ? (
+                  <div className="grid gap-2">
+                    <button className="rounded-lg bg-[#DB234F] px-4 py-3 font-medium text-white" onClick={signInToPublish}>
+                      {danger.player ? "Sign in with Danger" : "Reconnect to Danger"}
+                    </button>
+                    <button className="rounded-lg bg-black/5 px-4 py-3" onClick={shareLinkOnly}>
+                      Just share the link
+                    </button>
+                  </div>
+                ) : publication.error && (
+                  <div className="grid gap-2">
+                    <button className="rounded-lg bg-[#DB234F] px-4 py-3 text-white" onClick={() => void publication.retry()}>Retry publication</button>
+                    <button className="rounded-lg bg-black/5 px-4 py-3" onClick={() => setShowLinkOnly(true)}>Share the link</button>
+                  </div>
+                )}
+              </div>
+            ) : (<>
             <div className="flex gap-2">
               <input
                 type="text"
@@ -2401,6 +2397,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
             <span className="sr-only" aria-live="polite">
               {isShareUrlCopied ? "Bouquet link copied to clipboard" : ""}
             </span>
+            </>)}
           </div>
         </div>
       )}
