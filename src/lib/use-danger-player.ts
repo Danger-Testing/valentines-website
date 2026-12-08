@@ -7,6 +7,8 @@ import {
 } from "@dangertesting/sdk";
 import { listingId, playerOrigins } from "./danger-bouquet";
 
+import { appSavesEnabled } from "./app-saves-mode";
+
 export type Player = DangerEmbed | DangerStandalone;
 
 export function useDangerPlayer() {
@@ -26,18 +28,21 @@ export function useDangerPlayer() {
       // Resolve the hosting mode after hydration, before restoring an editor draft.
       await Promise.resolve();
       if (lifetime.signal.aborted) return;
+      const allowedOrigins = appSavesEnabled
+        ? [process.env.NEXT_PUBLIC_DANGER_PLAYER_ORIGIN]
+        : playerOrigins;
       if (
         embedded &&
         (window.name.startsWith("appdrop-world:") ||
-          !playerOrigins.includes(origin ?? ""))
+          !allowedOrigins.includes(origin ?? ""))
       ) {
-        setPhase("ready");
+        setPhase(appSavesEnabled ? "failed" : "ready");
         return;
       }
       const parentOrigin =
         origin ||
-        playerOrigins[0];
-      setPhase(embedded ? "opening" : "ready");
+        allowedOrigins[0];
+      setPhase(embedded || appSavesEnabled ? "opening" : "ready");
       try {
         const connection = await connect({
           appId: listingId,
@@ -58,7 +63,7 @@ export function useDangerPlayer() {
           }
         });
       } catch {
-        if (!lifetime.signal.aborted && embedded) setPhase("failed");
+        if (!lifetime.signal.aborted && (embedded || appSavesEnabled)) setPhase("failed");
       }
     }
     void open();

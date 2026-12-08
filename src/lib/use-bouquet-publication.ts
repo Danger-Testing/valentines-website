@@ -1,9 +1,10 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PendingPublication } from "./danger-bouquet";
+import { appSavesEnabled } from "./app-saves-mode";
 import type { Player } from "./use-danger-player";
 
-const storageKey = "linkbouquet:pending-publication:v1";
+const storageKey = appSavesEnabled ? "linkbouquet:app-saves:publication:v1" : "linkbouquet:pending-publication:v1";
 
 export function useBouquetPublication(
   player: Player | null,
@@ -62,6 +63,21 @@ export function useBouquetPublication(
           );
           return;
         }
+        if (appSavesEnabled) {
+          const save = await player.appSaves.open(saved.slug);
+          const intent = { ...saved, viewerId };
+          localStorage.setItem(storageKey, JSON.stringify(intent));
+          setPending(intent);
+          if ((await save.read()).permissions.claim) await save.claim();
+          await player.postComment(intent.url, intent.clientMessageId);
+          await save.setSharing({ audience: "public", publicRole: "viewer",
+            commentReceiptId: intent.clientMessageId });
+          setPublishedSlug(intent.slug);
+          localStorage.removeItem(storageKey);
+          setPending(null);
+          setError("");
+          return;
+        }
         const ready = await fetch("/api/bouquets/publish", {
           method: "HEAD",
           cache: "no-store",
@@ -96,14 +112,14 @@ export function useBouquetPublication(
     }
   }, [player, viewerId, pending]);
   useEffect(() => {
-    if (!error) void publish();
+    if (!appSavesEnabled && !error) void publish();
   }, [publish, error]);
   async function keepUnlisted() {
-    if (!pending || viewerId) return;
+    if (!pending || (!appSavesEnabled && viewerId)) return;
     await navigator.locks.request(storageKey, () => {
       const raw = localStorage.getItem(storageKey);
       const current: PendingPublication | null = raw && JSON.parse(raw);
-      if (current?.slug === pending.slug && !current.viewerId) {
+      if (current?.slug === pending.slug && (!current.viewerId || (appSavesEnabled && current.viewerId === viewerId))) {
         localStorage.removeItem(storageKey);
         setPending(null);
         setError("");

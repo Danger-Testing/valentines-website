@@ -1,5 +1,10 @@
 "use client";
 
+import type { AppSaveHandle, AppSaveSnapshot } from "@dangertesting/sdk";
+import { appSavesEnabled } from "@/lib/app-saves-mode";
+import { openBouquet, readArrangement, saveArrangement, setArtwork } from "@/lib/app-save-bouquet";
+import { BouquetLibrary } from "@/components/BouquetLibrary";
+import { BouquetSaveControls } from "@/components/BouquetSaveControls";
 import { getBouquetTitle } from "@/lib/bouquet-title";
 import { useState, useRef, useCallback, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
@@ -92,7 +97,7 @@ function HomeRoute() {
   const danger = useDangerPlayer();
   if (danger.phase === "opening") return <LoadingFallback />;
   if (danger.phase === "failed") return <div role="alert" className="p-6">The Danger player couldn’t connect. <button onClick={danger.retry}>Try again</button></div>;
-  const slug = danger.player?.isInsideDanger ? danger.savedStateId : params.get("b");
+  const slug = appSavesEnabled ? (params.get("save") || params.get("b") || danger.savedStateId || params.get("s")) : (danger.player?.isInsideDanger ? danger.savedStateId : params.get("b"));
   return <Home key={JSON.stringify([params.toString(), slug])} slug={slug} danger={danger} />;
 }
 
@@ -637,7 +642,11 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
   const [scaling, setScaling] = useState<string | null>(null);
   const [scaleStart, setScaleStart] = useState({ distance: 0, itemScale: 1 });
 
-  // Supabase sharing state
+  const [activeSave, setActiveSave] = useState<AppSaveHandle | null>(null);
+  const [saveSnapshot, setSaveSnapshot] = useState<AppSaveSnapshot | null>(null);
+  const [includeArtwork, setIncludeArtwork] = useState(false);
+  const createRequest = useRef<string | null>(null);
+  const writeVersion = useRef<number | null>(null);
   const [ownedSave, setOwnedSave] = useState<PendingPublication | null>(null);
   useEffect(() => {
     if (!slug) return;
@@ -816,10 +825,23 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
 
   // Load bouquet from URL if slug parameter exists
   useEffect(() => {
-    const isEditMode = searchParams.get("edit") === "1";
+    let isEditMode = searchParams.get("edit") === "1";
     if (slug) {
       let cancelled = false;
-      loadBouquet(slug)
+      const load = async () => {
+        if (!appSavesEnabled) return loadBouquet(slug);
+        if (!danger.player) throw new Error("Cannot connect to App Saves.");
+        const opened = await openBouquet(danger.player, slug, danger.savedStateId === slug);
+        if (!cancelled) {
+          setActiveSave(opened.save);
+          setSaveSnapshot(opened.snapshot);
+          isEditMode &&= opened.snapshot.permissions.edit;
+          writeVersion.current = opened.snapshot.version;
+          setIncludeArtwork(opened.snapshot.sharing.exposePreview === true);
+        }
+        return opened.data;
+      };
+      load()
         .then((result) => {
           if (cancelled) return;
           if ("error" in result) {
@@ -865,9 +887,28 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
         cancelled = true;
       };
     }
-  }, [slug, searchParams, retryKey]);
+  }, [slug, searchParams, retryKey, danger.player, danger.savedStateId]);
 
-  // Handle saving bouquet to Supabase
+  useEffect(() => {
+    if (!activeSave || !isViewingShared) return;
+    return activeSave.subscribe((snapshot) => {
+      if (!snapshot) {
+        setLoadError("This bouquet is no longer available. Try reopening the link.");
+        return;
+      }
+      const updated = readArrangement(snapshot);
+      setLoadError(null);
+      setSaveSnapshot(snapshot);
+      writeVersion.current = snapshot.version;
+      setItems(updated.items);
+      setSavedNote(updated.note || null);
+      setSavedFromName(updated.from_name || null);
+      setSavedToName(updated.to_name || null);
+      setBgColor(updated.bg_color || "#ffffff");
+      setFlowerImage(FLOWER_OPTIONS.find((opt) => updated.image_url === `/${opt}.png`) || "flowers");
+    });
+  }, [activeSave, isViewingShared]);
+
   const handleSave = async () => {
     if (isSaving || items.length === 0) return;
     setIsSaving(true);
@@ -881,14 +922,49 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
       const secret = crypto.randomUUID();
       const bouquetData = {
         image_url: `/${flowerImage}.png`,
-        paths: [],
-        items: items,
+        paths: appSavesEnabled && saveSnapshot ? readArrangement(saveSnapshot).paths : [],
+        items,
         note: note.trim() ? note : null,
         bg_color: bgColor,
         from_name: fromName.trim() ? fromName : null,
         to_name: toName.trim() ? toName : null,
         is_gallery: legacy && isGallery,
       };
+
+      if (appSavesEnabled) {
+        if (!danger.player?.appSaves.supported) throw new Error("App Saves is unavailable.");
+        createRequest.current ??= crypto.randomUUID();
+        const previous = activeSave && writeVersion.current !== null
+          ? { save: activeSave, version: writeVersion.current } : null;
+        const save = await saveArrangement(danger.player, bouquetData, createRequest.current, previous);
+        setActiveSave(save);
+        const snapshot = await save.read();
+        writeVersion.current = snapshot.version;
+        setSaveSnapshot(snapshot);
+        await setArtwork(save, bouquetData);
+        const audience = snapshot.sharing.audience === "public" ? "public" : "unlisted";
+        const share = await save.setSharing({
+          audience, linkRole: "viewer", publicRole: "viewer",
+          showOnProfile: snapshot.sharing.showOnProfile, exposePreview: includeArtwork,
+        });
+        if (!share.url) throw new Error("The share link could not be created.");
+        const shared = await save.read();
+        writeVersion.current = shared.version;
+        setSaveSnapshot(shared);
+        setShareUrl(share.url);
+        setSavedPreviewUrl(share.url);
+        setSaveError(null);
+        setShowNoteModal(false);
+        setIsShareUrlCopied(false);
+        if (isGallery) {
+          const intent = { slug: save.id, secret: "", url: danger.player.shareUrl("save." + save.id),
+            viewerId: danger.viewerId, clientMessageId: crypto.randomUUID() };
+          setOwnedSave(intent);
+          publication.remember(intent);
+          setShareUrl(intent.url);
+        }
+        return;
+      }
 
       const result = await saveBouquet(bouquetData, legacy ? undefined : secret);
 
@@ -941,8 +1017,8 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
           setToast({ type: "error", message: "Your link is saved. Browser storage is needed to publish to the gallery." });
         }
       }
-    } catch {
-      setSaveError("Your bouquet hasn’t been saved yet. Please try again.");
+    } catch (error) {
+      setSaveError(error instanceof Error && appSavesEnabled ? error.message : "Your bouquet hasn’t been saved yet. Please try again.");
     } finally {
       setIsSaving(false);
     }
@@ -1400,7 +1476,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
   };
 
   const publishStep = !showLinkOnly && Boolean(shareUrl && publication.pending?.url === shareUrl);
-  const recoverable = publication.pending || ownedSave;
+  const recoverable = publication.pending || (appSavesEnabled ? null : ownedSave);
   function openEditor(event: React.MouseEvent<HTMLAnchorElement>) {
     if (!slug || !danger.player?.isInsideDanger) return;
     event.preventDefault();
@@ -1415,6 +1491,13 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
   };
   async function shareLinkOnly() {
     try {
+      if (appSavesEnabled && publication.pending && danger.player) {
+        const save = await danger.player.appSaves.open(publication.pending.slug);
+        const sharing = await save.setSharing({ audience: "unlisted", linkRole: "viewer" });
+        if (!sharing.url) throw new Error("Missing share link");
+        setShareUrl(sharing.url);
+        setSavedPreviewUrl(sharing.url);
+      }
       await publication.keepUnlisted();
       setShowLinkOnly(true);
     } catch {
@@ -1800,6 +1883,27 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
             )}
           </div>
         </div>
+      )}
+
+      {appSavesEnabled && !isViewingShared && !showNoteModal && !shareUrl && danger.player && (
+        <BouquetLibrary key={danger.viewerId ?? "guest"} player={danger.player} viewerId={danger.viewerId} />
+      )}
+      {appSavesEnabled && activeSave && saveSnapshot && danger.player && (isViewingShared || shareUrl) && (
+        <BouquetSaveControls save={activeSave} snapshot={saveSnapshot} player={danger.player}
+          viewerId={danger.viewerId} publishing={Boolean(publication.pending)} legacyProof={ownedSave?.secret}
+          onPublish={() => {
+            if (!danger.player) return;
+            const intent = { slug: activeSave.id, secret: "", url: danger.player.shareUrl("save." + activeSave.id),
+              viewerId: danger.viewerId, clientMessageId: crypto.randomUUID() };
+            publication.remember(intent);
+            setOwnedSave(intent);
+            setShareUrl(intent.url);
+            setShowLinkOnly(false);
+          }}
+          onChange={(next) => {
+            setSaveSnapshot(next);
+            writeVersion.current = next.version;
+          }} />
       )}
 
       {(sidebarOpen || showStyle) && (
@@ -2251,6 +2355,12 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
                   <span className={`h-5 w-5 rounded-full bg-white shadow transition-transform ${isGallery ? "translate-x-4" : ""}`} />
                 </span>
               </label>
+              {appSavesEnabled && (
+                <label className="flex items-center gap-2 py-2 text-sm text-black/65">
+                  <input type="checkbox" checked={includeArtwork} onChange={(e) => setIncludeArtwork(e.target.checked)} />
+                  Show artwork in link previews. Other services may keep a copy.
+                </label>
+              )}
               {saveError && (
                 <p role="alert" className="mb-4 text-sm text-red-800">
                   {saveError}
@@ -2280,7 +2390,8 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
         </div>
       )}
 
-      {!shareUrl && recoverable && recoverable.slug !== publication.publishedSlug && (!slug || recoverable.slug === slug) && (
+      {!shareUrl && recoverable && recoverable.slug !== publication.publishedSlug &&
+          (!slug || recoverable.slug === slug || recoverable.slug === activeSave?.id) && (
         <button className="fixed bottom-4 left-1/2 z-[70] max-w-[90vw] -translate-x-1/2 rounded-lg bg-white px-4 py-3 shadow" onClick={openPublication}>
           Publish bouquet
         </button>
@@ -2311,7 +2422,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
             {publishStep ? (
               <div className="grid gap-4">
                 <p role="status" className="text-base leading-snug text-black/65">
-                  {publication.error || signInError || (danger.viewerId ? "Publishing your bouquet…" : "Sign in to add your bouquet to the gallery and discussion.")}
+                  {publication.error || signInError || (appSavesEnabled && danger.viewerId ? "Attach this save to your account and post its link in the app discussion to publish it." : danger.viewerId ? "Publishing your bouquet…" : "Sign in to add your bouquet to the gallery and discussion.")}
                 </p>
                 {!danger.viewerId ? (
                   <div className="grid gap-2">
@@ -2322,10 +2433,14 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
                       Just share the link
                     </button>
                   </div>
+                ) : appSavesEnabled && !publication.error ? (
+                  <button className="rounded-lg bg-[#DB234F] px-4 py-3 text-white" onClick={() => void publication.retry()}>
+                    Claim and publish bouquet
+                  </button>
                 ) : publication.error && (
                   <div className="grid gap-2">
                     <button className="rounded-lg bg-[#DB234F] px-4 py-3 text-white" onClick={() => void publication.retry()}>Retry publication</button>
-                    <button className="rounded-lg bg-black/5 px-4 py-3" onClick={() => setShowLinkOnly(true)}>Share the link</button>
+                    <button className="rounded-lg bg-black/5 px-4 py-3" onClick={appSavesEnabled ? shareLinkOnly : () => setShowLinkOnly(true)}>Share the link</button>
                   </div>
                 )}
               </div>

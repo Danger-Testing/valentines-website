@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { appSavesEnabled } from "@/lib/app-saves-mode";
+import { useDangerPlayer, type Player } from "@/lib/use-danger-player";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   loadBouquetPage,
@@ -99,7 +101,7 @@ function PreviewTile({
       }}
     >
       <Link
-        href={`/?b=${bouquet.slug}`}
+        href={`/?${appSavesEnabled ? "save" : "b"}=${encodeURIComponent(bouquet.slug)}`}
         aria-label={`Open bouquet ${bouquet.slug}`}
         className="absolute inset-0 block overflow-hidden border border-black/[0.12] bg-white shadow-[0_5px_16px_rgba(0,0,0,0.07)] transition-[box-shadow,filter] duration-200 group-hover:z-50 group-hover:shadow-[0_9px_26px_rgba(0,0,0,0.16)] focus-visible:z-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-black"
       >
@@ -129,6 +131,35 @@ function PreviewTile({
 }
 
 export default function GalleryClient() {
+  return appSavesEnabled ? <AppSavesGallery /> : <Gallery />;
+}
+
+function AppSavesGallery() {
+  const { player, phase, retry } = useDangerPlayer();
+  if (phase === "failed" || (player && !player.appSaves.supported)) return (
+    <main role="alert">App Saves could not connect. <button onClick={retry}>Try again</button></main>
+  );
+  if (!player) return <LoadingFallback />;
+  return <Gallery player={player} />;
+}
+
+async function galleryPage(player?: Player, cursor?: string, offset = 0) {
+  if (!player) return { ...await loadBouquetPage(offset), nextCursor: null };
+  try {
+    const page = await player.appSaves.listPublic({ kind: "bouquet", cursor });
+    return {
+      bouquets: page.items.map((item) => ({
+        slug: "save." + item.id, image_url: item.previewUrl, items: [], created_at: item.updatedAt,
+      })),
+      hasMore: page.nextCursor !== null, nextCursor: page.nextCursor,
+    };
+  } catch {
+    return { error: "The gallery couldn’t be loaded. Please try again.", nextCursor: null };
+  }
+}
+
+function Gallery({ player }: { player?: Player }) {
+  const cursor = useRef<string | null>(null);
   const [bouquets, setBouquets] = useState<PublicBouquet[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -143,8 +174,9 @@ export default function GalleryClient() {
 
   useEffect(() => {
     let cancelled = false;
-    loadBouquetPage().then((result) => {
+    galleryPage(player).then((result) => {
       if (cancelled) return;
+      cursor.current = result.nextCursor;
       if ("error" in result) setError(result.error);
       else {
         setBouquets(result.bouquets);
@@ -155,7 +187,7 @@ export default function GalleryClient() {
     return () => {
       cancelled = true;
     };
-  }, [retryKey]);
+  }, [retryKey, player]);
 
   useEffect(() => {
     const element = canvasRef.current;
@@ -265,9 +297,10 @@ export default function GalleryClient() {
     if (loadingMore) return;
     setLoadingMore(true);
     setError(null);
-    const result = await loadBouquetPage(bouquets.length);
+    const result = await galleryPage(player, cursor.current ?? undefined, bouquets.length);
     if ("error" in result) setError(result.error);
     else {
+      cursor.current = result.nextCursor;
       setBouquets((previous) => [...previous, ...result.bouquets]);
       setHasMore(result.hasMore);
     }

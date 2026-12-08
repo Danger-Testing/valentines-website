@@ -1,0 +1,28 @@
+log_format bouquet_safe '$status $request_method $uri';
+server {
+    access_log /var/log/nginx/access.log bouquet_safe;
+    listen 8080;
+    server_name _;
+    root /usr/share/nginx/html;
+    location = /health {
+        access_log off;
+        return 200 "ok";
+    }
+    location = / {
+        if ($arg_b ~ "^[a-zA-Z0-9._-]{1,200}$") {
+            return 302 ${DANGER_PLAYER_ORIGIN}/apps/link-bouquet-6a8990710eca?s=$arg_b;
+        }
+        try_files /index.html =404;
+    }
+    location ~ ^/api/(og|search|letterboxd)$ {
+        proxy_set_header Host $proxy_host;
+        proxy_set_header Cookie "";
+        proxy_set_header Authorization "";
+        proxy_pass http://${BOUQUET_COMPANION};
+    }
+    location / {
+        try_files $uri $uri/ =404;
+    }
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    add_header Content-Security-Policy "frame-ancestors 'self' ${DANGER_PLAYER_ORIGIN}" always;
+}

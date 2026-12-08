@@ -1,0 +1,85 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import type { AppSaveCard } from "@dangertesting/sdk";
+import { publishSuffix } from "@/lib/danger-bouquet";
+import type { Player } from "@/lib/use-danger-player";
+
+type LegacyOwner = { slug: string; secret: string };
+
+async function readLegacyOwners() {
+  const owners: LegacyOwner[] = [];
+  for (const key of Object.keys(localStorage)) {
+    if (!key.startsWith("linkbouquet:owner:")) continue;
+    try {
+      const row = JSON.parse(localStorage.getItem(key) || "null");
+      const slug = key.slice("linkbouquet:owner:".length);
+      if (row?.slug === slug && typeof row.secret === "string" &&
+          slug.endsWith("-" + await publishSuffix(row.secret))) {
+        owners.push({ slug, secret: row.secret });
+      }
+    } catch { /* An incomplete draft has no ownership proof. */ }
+  }
+  return owners;
+}
+
+export function BouquetLibrary({ player, viewerId }: { player: Player; viewerId: number | null }) {
+  const [legacy, setLegacy] = useState<LegacyOwner[]>([]);
+  const [cards, setCards] = useState<AppSaveCard[]>([]);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function load(after?: string) {
+    setBusy(true);
+    setError("");
+    try {
+      if (!after) setLegacy(await readLegacyOwners());
+      const page = await player.appSaves.listMine({ cursor: after });
+      setCards((old) => after ? [...old, ...page.items] : page.items);
+      setCursor(page.nextCursor);
+    } catch {
+      setError("Could not load your bouquets.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function claimLegacy(row: LegacyOwner) {
+    setBusy(true);
+    setError("");
+    try {
+      if (!viewerId) {
+        await player.signIn();
+        return;
+      }
+      await player.appSaves.claim(row.slug, { proof: row.secret });
+      localStorage.removeItem("linkbouquet:owner:" + row.slug);
+      await load();
+    } catch {
+      setError("Could not claim this bouquet. Check your account and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <details className="fixed top-3 right-3 z-40 max-h-[60vh] overflow-auto rounded-xl bg-white p-3 text-sm text-black shadow"
+      onToggle={(event) => { if (event.currentTarget.open) void load(); }}>
+      <summary className="cursor-pointer">My bouquets</summary>
+      <ul className="mt-2 grid gap-2">
+        {cards.map((card) => <li key={card.id}><Link href={{ pathname: "/", query: { save: card.id } }}>{card.title}</Link></li>)}
+      </ul>
+      {legacy.length > 0 && <section>
+        <h2 className="mt-2">Earlier bouquets on this device</h2>
+        <ul>{legacy.map((row) => <li key={row.slug}>
+          <button type="button" disabled={busy} onClick={() => void claimLegacy(row)}>
+            {viewerId ? "Claim" : "Sign in to claim"} {row.slug}
+          </button>
+        </li>)}</ul>
+      </section>}
+      {busy && <p role="status">Loading…</p>}
+      {!busy && !error && !cards.length && !legacy.length && <p>Your saved bouquets will appear here.</p>}
+      {error && <button onClick={() => void load(cursor ?? undefined)}>{error} Retry</button>}
+      {cursor && !busy && !error && <button onClick={() => void load(cursor)}>More bouquets</button>}
+    </details>
+  );
+}

@@ -45,4 +45,38 @@ The client stores a pending publication in its browser until both writes finish.
 Existing bouquets and link recipients never receive the creator secret.
 
 The pinned SDK tarball in `vendor/` is the platform workspace's npm pack output
-for version 0.3.0. It is included so builds work before an npm registry release.
+for the version pinned in package.json. It is included so builds work before an npm registry release.
+
+## App Saves staging pilot
+
+The staging site uses Danger for bouquet state, same-device guest recovery, account claims, sharing, the public gallery, artwork, and action receipts. It serves the editor and gallery as static files. The companion provides the three existing metadata and search routes. Spotify and X search read `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, and `X_API_BEARER_TOKEN` from the companion environment. The site and companion require no Supabase credentials.
+
+Build the site and companion from the repository root:
+
+```sh
+npm ci
+NEXT_PUBLIC_DANGER_PLAYER_ORIGIN=http://127.0.0.1:4342 npm run build:staging
+npm run build:companion
+```
+
+The static output is in `staging/site/out`. Use the `site` and `companion` targets in `staging/Dockerfile` for deployment. Supply the same exact `DANGER_PLAYER_ORIGIN` as a site build argument and runtime environment variable. At runtime, `BOUQUET_COMPANION` resolves to the companion's host and port. Register the static origin and publish `staging/app-saves.json` for the Link Bouquet listing. The site forwards legacy `?b=<slug>` links to the player's `?s=<slug>` route so crawlers and visitors use Danger's current sharing policy.
+
+For a migration rehearsal, export the synthetic Supabase rows and run the platform importer from the local or staging API checkout:
+
+```sh
+bun staging/export-fixtures.ts --gallery-count 52 > /tmp/bouquet-fixtures.json
+# From the Danger platform apps/api directory
+node ace app-saves:import 6a899071-0eca-4a3b-aaa9-c9138abfb782 /tmp/bouquet-fixtures.json
+```
+
+Use `--input <file>` for another local fixture file in the same row format. Tag rows from the legacy creator-secret flow with `ownerProofFormat: "creator-secret-sha256-128"` to import the digest already present in the slug. Untagged rows retain viewer access through their aliases. Owners can explicitly claim earlier bouquets from My bouquets on a device with the original browser storage. The importer can rerun against the same fixture set.
+
+Exercise the registered listing, direct site and crawler responses with a disposable verified account, Mailpit and Playwright installed:
+
+```sh
+BOUQUET_PAGINATED=1 BOUQUET_PLAYER_ORIGIN=http://127.0.0.1:4342 \
+BOUQUET_APP_ORIGIN=http://localhost:4362 MAILPIT_ORIGIN=http://127.0.0.1:51325 \
+BOUQUET_TEST_EMAIL=sam@example.test node staging/smoke.mjs
+```
+
+Set `PLAYWRIGHT_MODULE` to an installed Playwright module path and `CHROME_CHANNEL=chrome` to use system Chrome. The pagination check uses the extra gallery fixtures. The browser check creates guest bouquets, claims them on explicit confirmation, publishes one through a discussion comment and withdraws its gallery and profile access.

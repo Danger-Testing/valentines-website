@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "kinds": {
+    "bouquet": {
+      "allowCopy": false,
+      "gallery": "discussion-receipt",
+      "actions": {
+        "send-thanks": {
+          "role": "viewer",
+          "once": "participant",
+          "notify": {
+            "recipients": ["owner"],
+            "text": "Someone thanked you for your bouquet.",
+            "view": "bouquet"
+          }
+        }
+      }
+    }
+  }
+}
