@@ -151,8 +151,23 @@ try {
   const popup = standalone.waitForEvent("page");
   await directPage.getByRole("button", { name: "Sign in to keep this bouquet" }).click();
   await (await popup).getByRole("button", { name: "Connect", exact: true }).click();
+  await directPage.locator("button").filter({ hasText: "Save to my account" }).waitFor({ state: "attached" });
+  if (!(await directPage.getByText("My bouquet", { exact: true }).evaluate((summary) => summary.parentElement.open))) {
+    await directPage.getByText("My bouquet", { exact: true }).click();
+  }
   await directPage.getByRole("button", { name: "Save to my account" }).click();
   await directPage.getByText("Saved to your Danger account.", { exact: true }).waitFor();
+  stage = "standalone first-party sharing";
+  const windowOpened = standalone.waitForEvent("page");
+  await directPage.getByRole("button", { name: "Manage sharing" }).click();
+  const settings = await windowOpened;
+  assert.equal(new URL(settings.url()).origin, player);
+  await settings.getByLabel("Who can open this save?").selectOption("public");
+  await settings.getByRole("button", { name: "Save sharing" }).click();
+  await settings.getByText("Sharing settings saved.", { exact: true }).waitFor();
+  await settings.getByRole("button", { name: "Done" }).click();
+  // Public visibility alone leaves gallery publication as a separate user action.
+  await directPage.getByRole("button", { name: "Publish to gallery" }).waitFor();
   await directPage.getByRole("button", { name: "Make private" }).click();
   await directPage.getByText("Bouquet is private.", { exact: true }).waitFor();
   assert(!(await guest.request.get(artwork)).ok());
@@ -177,6 +192,21 @@ try {
   await oldRecipient.getByText("An unlisted note.", { exact: true }).waitFor();
   await oldRecipient.getByText("Bouquet actions", { exact: true }).click();
   assert.equal(await oldRecipient.getByRole("button", { name: "Claim this bouquet" }).count(), 0);
+  if (process.env.BOUQUET_LIVE_MEDIA === "1") {
+    stage = "live media search and selection";
+    const media = await enter(reader, root);
+    await media.getByText("Add your first link", { exact: true }).click();
+    await media.getByRole("button", { name: "Search Letterboxd" }).click();
+    const response = reader.waitForResponse((response) =>
+      new URL(response.url()).pathname === "/api/search" && new URL(response.url()).searchParams.get("q") === "flower");
+    await media.getByRole("textbox", { name: "Search or paste a link" }).fill("flower");
+    const result = await response;
+    assert(result.ok());
+    const { results } = await result.json();
+    assert(results.length > 0);
+    await media.getByRole("button", { name: results[0].title, exact: false }).first().click();
+    await media.getByRole("button", { name: "Save and share your bouquet" }).waitFor();
+  }
   assert(!seen.some((url) => /supabase|upstash|\/api\/bouquets\/publish/.test(url)), "storage traffic uses App Saves");
   console.log("Passed embedded and standalone guest saves, claims, gallery publication, profile, share artwork, withdrawal, and legacy links.");
 } catch (error) {
