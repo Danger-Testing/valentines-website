@@ -10,7 +10,11 @@ const config = {
   trailingSlash: true,
   images: { unoptimized: true },
   turbopack: { root: fileURLToPath(new URL("../../", import.meta.url)) },
-  env: { NEXT_PUBLIC_DANGER_APP_SAVES: "1" },
+  env: {
+    NEXT_PUBLIC_DANGER_APP_SAVES: "1",
+    NEXT_PUBLIC_SUPABASE_URL: "",
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: "",
+  },
 };
 
 export default config;

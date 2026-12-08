@@ -75,6 +75,12 @@ try {
   stage = "explicitly claim and publish";
   await signIn(owner);
   await enter(page, shared);
+  const account = await (await owner.request.get(player + "/api/account")).json();
+  if (!account.user.handle || /^user_[a-f0-9]{20}$/.test(account.user.handle)) {
+    await page.getByRole("textbox", { name: "Profile handle" }).fill("bouquet_pilot_" + Date.now().toString(36));
+    await page.getByRole("button", { name: "Save handle" }).click();
+    await page.getByRole("button", { name: "Save handle" }).waitFor({ state: "hidden" });
+  }
   await frame.getByText("My bouquet", { exact: true }).click();
   await frame.getByRole("button", { name: "Save to my account" }).click();
   await frame.getByText("Saved to your Danger account.", { exact: true }).waitFor();
