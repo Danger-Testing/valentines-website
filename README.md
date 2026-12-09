@@ -59,7 +59,7 @@ NEXT_PUBLIC_DANGER_PLAYER_ORIGIN=http://127.0.0.1:4342 npm run build:staging
 npm run build:companion
 ```
 
-The static output is in `staging/site/out`. Use the `site` and `companion` targets in `staging/Dockerfile` for deployment. Supply the same exact `DANGER_PLAYER_ORIGIN` as a site build argument and runtime environment variable. At runtime, `BOUQUET_COMPANION` resolves to the companion's host and port. Register the static origin and publish `staging/app-saves.json` for the Link Bouquet listing. The site forwards legacy `?b=<slug>` links to the player's `?s=<slug>` route so crawlers and visitors use Danger's current sharing policy.
+The static output is in `staging/site/out`. Use the `site` and `companion` targets in `staging/Dockerfile` for deployment. Supply the same exact `DANGER_PLAYER_ORIGIN` as a site build argument and runtime environment variable. At runtime, `BOUQUET_COMPANION` resolves to the companion's host and port. Register the static origin and publish `staging/app-saves.json` for the Link Bouquet listing. The site forwards legacy `?b=<slug>` links to the player's `?s=<slug>` route so crawlers and visitors use Danger's current sharing policy. New unlisted links keep the access grant in the URL fragment. Share the complete SDK-returned link. Its query can identify preview artwork when the owner enables that option.
 
 For a migration rehearsal, export the synthetic Supabase rows and run the platform importer from the local or staging API checkout:
 

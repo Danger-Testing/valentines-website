@@ -12,8 +12,12 @@ const owner = await browser.newContext();
 const guest = await browser.newContext();
 const standalone = await browser.newContext();
 const seen = [];
+const grants = [];
 for (const ctx of [owner, guest, standalone]) {
-  ctx.on("request", (req) => seen.push(new URL(req.url()).origin + new URL(req.url()).pathname));
+  ctx.on("request", (req) => {
+    const url = new URL(req.url());
+    seen.push(url.origin + url.pathname + url.search);
+  });
 }
 const name = "Bouquet " + Date.now();
 async function enter(page, url) {
@@ -54,13 +58,20 @@ async function createBouquet(frame, name, preview = false) {
   await frame.getByRole("button", { name: "Save & Share ⚘", exact: true }).click();
   return frame.getByLabel("Bouquet share link").inputValue();
 }
+function readShare(url) {
+  const grant = new URLSearchParams(url.hash.slice(1)).get("grant");
+  assert(grant && !url.search.includes(grant), "unlisted grant belongs in the URL fragment");
+  grants.push(grant);
+  return url;
+}
 let stage = "open editor";
 const page = await owner.newPage();
 const reader = await guest.newPage();
 try {
   const frame = await enter(page, root);
   const shared = await createBouquet(frame, name);
-  assert.equal(new URL(shared).origin, player);
+  const parsed = readShare(new URL(shared));
+  assert.equal(parsed.origin, player);
   const direct = await guest.request.get(shared);
   assert(!direct.headers()["location"]);
   assert(!(await direct.text()).includes('property="og:title" content="' + name));
@@ -89,7 +100,7 @@ try {
   await frame.getByRole("button", { name: "Publish bouquet", exact: true }).click();
   await frame.getByRole("button", { name: "Claim and publish bouquet" }).click();
   const published = await frame.getByLabel("Bouquet share link").inputValue();
-  assert.notEqual(published, shared);
+  assert(published !== shared && !new URL(published).hash, "published link omits the private grant");
   await enter(page, published);
   await frame.getByText("My bouquet", { exact: true }).click();
   await frame.getByRole("button", { name: "Show on my profile" }).click();
@@ -101,7 +112,7 @@ try {
   await profile.goto(profileUrl);
   const featured = profile.getByRole("link", { name: new RegExp(name) });
   await featured.waitFor();
-  assert.equal(new URL(await featured.getAttribute("href"), player).href, published);
+  assert(new URL(await featured.getAttribute("href"), player).href === published);
   stage = "public artwork and gallery";
   const publicCard = await (await guest.request.get(published)).text();
   assert(publicCard.includes('property="og:title" content="' + name));
@@ -142,6 +153,18 @@ try {
   await directPage.goto(origin);
   const localName = name + " standalone";
   const localLink = await createBouquet(directPage, localName, true);
+  const optedInUrl = readShare(new URL(localLink));
+  assert(optedInUrl.searchParams.get("s").includes(".p-"), "opted-in art has a preview-only reference");
+  const directReader = await guest.newPage();
+  const standaloneUrl = new URL(origin);
+  standaloneUrl.searchParams.set("s", optedInUrl.searchParams.get("s"));
+  await directReader.goto(standaloneUrl.href);
+  await directReader.getByRole("heading", { name: "Your bouquet couldn’t be opened" }).waitFor();
+  standaloneUrl.hash = optedInUrl.hash;
+  await directReader.goto(standaloneUrl.href);
+  await directReader.reload();
+  await directReader.getByText("A note from the staging smoke test.", { exact: true }).waitFor();
+  await directReader.getByText("Bouquet actions", { exact: true }).waitFor();
   const optedIn = await (await guest.request.get(localLink)).text();
   assert(optedIn.includes('property="og:title" content="' + localName));
   const artwork = optedIn.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
@@ -214,13 +237,13 @@ try {
     await media.getByRole("button", { name: "Save and share your bouquet" }).waitFor();
   }
   assert(!seen.some((url) => /supabase|upstash|\/api\/bouquets\/publish/.test(url)), "storage traffic uses App Saves");
+  assert(grants.every((grant) => seen.every((request) => !request.includes(grant))), "HTTP URLs must omit save access grants");
   console.log("Passed embedded and standalone guest saves, claims, gallery publication, profile, share artwork, withdrawal, and legacy links.");
 } catch (error) {
   console.error("Failed at " + stage);
-  for (const ctx of [owner, guest, standalone]) for (const p of ctx.pages()) {
-    for (const f of p.frames()) console.error(new URL(f.url()).pathname, (await f.locator("body").innerText().catch(() => "")).slice(-300));
-  }
-  throw error;
+  // Browser errors can include the navigation URL and its grant. Keep diagnostics local to the failed step.
+  const reason = error instanceof Error ? error.message.split("\n")[0] : "Unable to complete step";
+  throw new Error(reason.replace(/https?:\/\/[^\s]+/g, "[URL]").replace(/(?:grant|access_token)=[^\s&]+/gi, "[grant]"));
 } finally {
   await browser.close();
 }
