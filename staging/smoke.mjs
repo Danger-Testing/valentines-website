@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import sharp from "sharp";
 import { setTimeout as delay } from "node:timers/promises";
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -13,6 +14,7 @@ const guest = await browser.newContext();
 const standalone = await browser.newContext();
 const seen = [];
 const grants = [];
+const evidence = {};
 for (const ctx of [owner, guest, standalone]) {
   ctx.on("request", (req) => {
     const url = new URL(req.url());
@@ -124,10 +126,23 @@ try {
   assert(publicCard.includes('property="og:title" content="' + name));
   const image = publicCard.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
   assert(image);
-  assert.match((await guest.request.get(image)).headers()["content-type"], /^image\//);
+  const publicArtwork = await guest.request.get(image);
+  assert.match(publicArtwork.headers()["content-type"], /^image\//);
+  const metadata = await sharp(await publicArtwork.body()).metadata();
+  assert(metadata.width === 800 && metadata.height === 800);
+  evidence.publicArtwork = { width: metadata.width, height: metadata.height, format: metadata.format };
   await reader.goto(origin + "/gallery/");
   const tiles = reader.getByRole("link", { name: /Open bouquet/ });
   await tiles.first().waitFor();
+  const publishedTile = reader.getByRole("link", { name: "Open bouquet " + new URL(published).searchParams.get("s"), exact: true });
+  async function loadRemainingGallery() {
+    const more = reader.getByRole("button", { name: "Load more" });
+    while (await more.isVisible()) {
+      const current = await tiles.count();
+      await more.click();
+      await reader.waitForFunction((n) => document.querySelectorAll('a[aria-label^="Open bouquet"]').length > n, current);
+    }
+  }
   if (process.env.BOUQUET_PAGINATED === "1") {
     const before = await tiles.count();
     let fail = true;
@@ -142,18 +157,30 @@ try {
     await reader.getByText("More bouquets couldn’t be loaded. Try again below.").waitFor();
     await reader.getByRole("button", { name: "Load more" }).click();
     await reader.waitForFunction((n) => document.querySelectorAll('a[aria-label^="Open bouquet"]').length > n, before);
-    assert.equal(new Set(await tiles.evaluateAll((links) => links.map((link) => link.href))).size, await tiles.count());
-    await tiles.last().focus();
-    await tiles.last().press("Enter");
-    await reader.getByText("Bouquet actions", { exact: true }).waitFor();
+    const total = await tiles.count();
+    assert.equal(new Set(await tiles.evaluateAll((links) => links.map((link) => link.href))).size, total);
+    evidence.gallery = { beforeRetry: before, afterRetry: total };
   }
+  await loadRemainingGallery();
+  assert.equal(await publishedTile.count(), 1);
+  await publishedTile.focus();
+  await publishedTile.press("Enter");
+  await reader.getByText("Bouquet actions", { exact: true }).waitFor();
   stage = "withdraw publication";
   await frame.getByRole("button", { name: "Make private" }).click();
   await frame.getByText("Bouquet is private.", { exact: true }).waitFor();
   assert(!(await (await guest.request.get(published)).text()).includes('property="og:title" content="' + name));
-  assert(!(await guest.request.get(image)).ok(), "withdrawn artwork must be unavailable");
+  const withdrawn = await guest.request.get(image);
+  assert(!withdrawn.ok(), "withdrawn artwork must be unavailable");
+  evidence.withdrawnArtworkStatus = withdrawn.status();
   const profileData = await (await guest.request.get(player + "/api/v1/users/" + user.id + "/app-saves")).json();
-  assert(!profileData.data.some((card) => card.title.startsWith(name)));
+  evidence.withdrawnProfileCards = profileData.data.filter((card) => card.title.startsWith(name)).length;
+  assert.equal(evidence.withdrawnProfileCards, 0);
+  await reader.goto(origin + "/gallery/");
+  await tiles.first().waitFor();
+  await loadRemainingGallery();
+  evidence.withdrawnGalleryTiles = await publishedTile.count();
+  assert.equal(evidence.withdrawnGalleryTiles, 0);
   stage = "standalone artwork, device recovery, and explicit claim";
   const directPage = await standalone.newPage();
   await directPage.goto(origin);
@@ -255,6 +282,8 @@ try {
   }
   assert(!seen.some((url) => /supabase|upstash|\/api\/bouquets\/publish/.test(url)), "storage traffic uses App Saves");
   assert(grants.every((grant) => seen.every((request) => !request.includes(grant))), "HTTP URLs must omit save access grants");
+  console.log(JSON.stringify({ ...evidence, fragmentGrantsChecked: grants.length,
+    browserRequestsChecked: seen.length, requestsContainingGrants: 0, externalStorageRequests: 0 }));
   console.log("Passed embedded and standalone guest saves, claims, gallery publication, profile, share artwork, withdrawal, and legacy links.");
 } catch (error) {
   console.error("Failed at " + stage);
