@@ -10,7 +10,7 @@ server {
     }
     location = / {
         if ($arg_b ~ "^[a-zA-Z0-9._-]{1,200}$") {
-            return 302 ${DANGER_PLAYER_ORIGIN}/apps/link-bouquet-6a8990710eca?s=$arg_b;
+            return 302 ${DANGER_PLAYER_ORIGIN}/apps/${DANGER_APP_SLUG}?s=$arg_b;
         }
         try_files /index.html =404;
     }
@@ -23,6 +23,7 @@ server {
     location / {
         try_files $uri $uri/ =404;
     }
+    add_header X-Robots-Tag "noindex, nofollow" always;
     add_header Referrer-Policy strict-origin-when-cross-origin always;
     add_header Content-Security-Policy "frame-ancestors 'self' ${DANGER_PLAYER_ORIGIN}" always;
 }

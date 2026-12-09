@@ -7,6 +7,9 @@ COPY . .
 
 FROM deps AS site-build
 ARG DANGER_PLAYER_ORIGIN
+ARG NEXT_PUBLIC_DANGER_APP_ID
+ARG DANGER_APP_SLUG=link-bouquet-6a8990710eca
+ENV NEXT_PUBLIC_DANGER_APP_SLUG=$DANGER_APP_SLUG
 ENV NEXT_PUBLIC_DANGER_PLAYER_ORIGIN=$DANGER_PLAYER_ORIGIN
 RUN npm run build:staging
 
@@ -21,8 +24,10 @@ USER node
 CMD ["node", "staging/companion/server.js"]
 
 FROM nginx:stable-alpine AS site
+ARG DANGER_APP_SLUG=link-bouquet-6a8990710eca
+ENV DANGER_APP_SLUG=$DANGER_APP_SLUG
 COPY --from=site-build /app/staging/site/out/ /usr/share/nginx/html/
 COPY staging/site/nginx.conf.template /etc/nginx/templates/default.conf.template
 ENV BOUQUET_COMPANION=bouquet-companion:3000
-ENV NGINX_ENVSUBST_FILTER="^(DANGER_PLAYER_ORIGIN|BOUQUET_COMPANION)$"
+ENV NGINX_ENVSUBST_FILTER="^(DANGER_PLAYER_ORIGIN|DANGER_APP_SLUG|BOUQUET_COMPANION)$"
 EXPOSE 8080
