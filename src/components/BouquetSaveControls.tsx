@@ -35,20 +35,12 @@ export function BouquetSaveControls({ save, snapshot, player, viewerId, publishi
       <fieldset disabled={busy} className="mt-2 grid gap-2 text-left">
         {snapshot.role === "owner" ? <>
           <button type="button" onClick={() => void run(() => save.manageSharing(), "")}>Manage sharing</button>
-          {viewerId ? <>
-            {snapshot.permissions.claim && (
-              <button type="button" onClick={() => void run(() => save.claim(), "Saved to your Danger account.")}>Save to my account</button>
-            )}
-            {snapshot.sharing.audience === "public" && (
-              <button type="button" onClick={() => void run(
-                () => save.setSharing({ audience: "public", showOnProfile: !snapshot.sharing.showOnProfile }),
-                snapshot.sharing.showOnProfile ? "Removed from profile." : "Added to profile.",
-              )}>{snapshot.sharing.showOnProfile ? "Remove from profile" : "Show on my profile"}</button>
-            )}
-          </> : <button type="button" onClick={() => void run(() => player.signIn(), "Sign in, then choose Save to my account.")}>Sign in to keep this bouquet</button>}
+          {viewerId ? snapshot.permissions.claim && (
+            <button type="button" onClick={() => void run(() => save.claim(), "Saved to your Danger account.")}>Save to my account</button>
+          ) : <button type="button" onClick={() => void run(() => player.signIn(), "Sign in, then choose Save to my account.")}>Sign in to keep this bouquet</button>}
           {!snapshot.sharing.inGallery && <button type="button" onClick={onPublish}>Publish to gallery</button>}
           {snapshot.sharing.audience !== "private" && <button type="button" onClick={() => void run(
-            () => save.setSharing({ audience: "private", showOnProfile: false, exposePreview: false }),
+            () => save.setSharing({ audience: "private", exposePreview: false }),
             "Bouquet is private.",
           )}>Make private</button>}
         </> : (<>

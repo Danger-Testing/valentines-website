@@ -110,9 +110,6 @@ try {
     "published preview uses the new canonical link");
   await enter(page, published);
   await frame.getByText("My bouquet", { exact: true }).click();
-  stage = "feature a published save";
-  await frame.getByRole("button", { name: "Show on my profile" }).click();
-  await frame.getByText("Added to profile.", { exact: true }).waitFor();
   stage = "public Danger profile";
   const { user } = await (await owner.request.get(player + "/api/account")).json();
   const profile = await guest.newPage();
@@ -235,8 +232,8 @@ try {
   await directPage.getByRole("button", { name: "Manage sharing" }).click();
   const settings = await windowOpened;
   assert.equal(new URL(settings.url()).origin, player);
-  await settings.getByLabel("Who can open this save?").selectOption("public");
-  await settings.getByRole("button", { name: "Save sharing" }).click();
+  await settings.getByRole("radio", { name: "Everyone" }).check();
+  await settings.getByRole("button", { name: "Save changes" }).click();
   await settings.getByText("Sharing settings saved.", { exact: true }).waitFor();
   await settings.getByRole("button", { name: "Done" }).click();
   // Public visibility alone leaves gallery publication as a separate user action.

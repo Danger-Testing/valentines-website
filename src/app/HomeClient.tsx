@@ -945,7 +945,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
         const audience = snapshot.sharing.audience === "public" ? "public" : "unlisted";
         const share = await save.setSharing({
           audience, linkRole: "viewer", publicRole: "viewer",
-          showOnProfile: snapshot.sharing.showOnProfile, exposePreview: includeArtwork,
+          exposePreview: includeArtwork,
         });
         if (!share.url) throw new Error("The share link could not be created.");
         const shared = await save.read();
