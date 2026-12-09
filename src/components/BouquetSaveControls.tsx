@@ -40,7 +40,7 @@ export function BouquetSaveControls({ save, snapshot, player, viewerId, publishi
           ) : <button type="button" onClick={() => void run(() => player.signIn(), "Sign in, then choose Save to my account.")}>Sign in to keep this bouquet</button>}
           {!snapshot.sharing.inGallery && <button type="button" onClick={onPublish}>Publish to gallery</button>}
           {snapshot.sharing.audience !== "private" && <button type="button" onClick={() => void run(
-            () => save.setSharing({ audience: "private", exposePreview: false }),
+            () => save.setSharing({ audience: "private" }),
             "Bouquet is private.",
           )}>Make private</button>}
         </> : (<>

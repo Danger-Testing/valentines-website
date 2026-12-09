@@ -644,7 +644,6 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
 
   const [activeSave, setActiveSave] = useState<AppSaveHandle | null>(null);
   const [saveSnapshot, setSaveSnapshot] = useState<AppSaveSnapshot | null>(null);
-  const [includeArtwork, setIncludeArtwork] = useState(false);
   const createRequest = useRef<string | null>(null);
   const writeVersion = useRef<number | null>(null);
   const [ownedSave, setOwnedSave] = useState<PendingPublication | null>(null);
@@ -837,7 +836,6 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
           setSaveSnapshot(opened.snapshot);
           isEditMode &&= opened.snapshot.permissions.edit;
           writeVersion.current = opened.snapshot.version;
-          setIncludeArtwork(opened.snapshot.sharing.exposePreview === true);
         }
         return opened.data;
       };
@@ -945,7 +943,6 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
         const audience = snapshot.sharing.audience === "public" ? "public" : "unlisted";
         const share = await save.setSharing({
           audience, linkRole: "viewer", publicRole: "viewer",
-          exposePreview: includeArtwork,
         });
         if (!share.url) throw new Error("The share link could not be created.");
         const shared = await save.read();
@@ -2355,12 +2352,6 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
                   <span className={`h-5 w-5 rounded-full bg-white shadow transition-transform ${isGallery ? "translate-x-4" : ""}`} />
                 </span>
               </label>
-              {appSavesEnabled && (
-                <label className="flex items-center gap-2 py-2 text-sm text-black/65">
-                  <input type="checkbox" checked={includeArtwork} onChange={(e) => setIncludeArtwork(e.target.checked)} />
-                  Show artwork in link previews. Other services may keep a copy.
-                </label>
-              )}
               {saveError && (
                 <p role="alert" className="mb-4 text-sm text-red-800">
                   {saveError}

@@ -48,7 +48,7 @@ async function signIn(context) {
   }
   throw new Error("Could not establish the test account session.");
 }
-async function createBouquet(frame, name, preview = false) {
+async function createBouquet(frame, name) {
   await frame.getByText("Add your first link", { exact: true }).click();
   const field = frame.getByRole("dialog").locator('input');
   await field.fill("https://example.org/roses");
@@ -57,7 +57,7 @@ async function createBouquet(frame, name, preview = false) {
   await frame.getByRole("textbox", { name: "From", exact: true }).fill(name);
   await frame.getByRole("textbox", { name: "To", exact: true }).fill("Sam");
   await frame.getByLabel("Personal note").fill("A note from the staging smoke test.");
-  if (preview) await frame.getByLabel("Show artwork in link previews", { exact: false }).check();
+  assert.equal(await frame.getByLabel("Show artwork in link previews", { exact: false }).count(), 0);
   await frame.getByRole("button", { name: "Save & Share ⚘", exact: true }).click();
   return frame.getByLabel("Bouquet share link").inputValue();
 }
@@ -77,7 +77,7 @@ try {
   assert.equal(parsed.origin, player);
   const direct = await guest.request.get(shared);
   assert(!direct.headers()["location"]);
-  assert(!(await direct.text()).includes('property="og:title" content="' + name));
+  assert((await direct.text()).includes('property="og:title" content="' + name));
   const recipient = await enter(reader, shared);
   await recipient.getByText("A note from the staging smoke test.", { exact: true }).waitFor();
   await recipient.getByText("Bouquet actions", { exact: true }).click();
@@ -182,7 +182,7 @@ try {
   const directPage = await standalone.newPage();
   await directPage.goto(origin);
   const localName = name + " standalone";
-  const localLink = await createBouquet(directPage, localName, true);
+  const localLink = await createBouquet(directPage, localName);
   await standalone.grantPermissions(["clipboard-read", "clipboard-write"], { origin });
   await directPage.getByRole("button", { name: "Copy", exact: true }).click();
   await directPage.getByRole("button", { name: "Copied", exact: true }).waitFor();
@@ -194,21 +194,21 @@ try {
   const previewPage = await openedPreview;
   await previewPage.frameLocator('iframe[title="Link Bouquet"]').getByText("A note from the staging smoke test.", { exact: true }).waitFor();
   await previewPage.close();
-  const optedInUrl = readShare(new URL(localLink));
-  assert(optedInUrl.searchParams.get("s").includes(".p-"), "opted-in art has a preview-only reference");
+  const sharedUrl = readShare(new URL(localLink));
+  assert(sharedUrl.searchParams.get("s").includes(".p-"), "unlisted art has a preview-only reference");
   const directReader = await guest.newPage();
   const standaloneUrl = new URL(origin);
-  standaloneUrl.searchParams.set("s", optedInUrl.searchParams.get("s"));
+  standaloneUrl.searchParams.set("s", sharedUrl.searchParams.get("s"));
   await directReader.goto(standaloneUrl.href);
   await directReader.getByRole("heading", { name: "Your bouquet couldn’t be opened" }).waitFor();
-  standaloneUrl.hash = optedInUrl.hash;
+  standaloneUrl.hash = sharedUrl.hash;
   await directReader.goto(standaloneUrl.href);
   await directReader.reload();
   await directReader.getByText("A note from the staging smoke test.", { exact: true }).waitFor();
   await directReader.getByText("Bouquet actions", { exact: true }).waitFor();
-  const optedIn = await (await guest.request.get(localLink)).text();
-  assert(optedIn.includes('property="og:title" content="' + localName));
-  const artwork = optedIn.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+  const sharedPage = await (await guest.request.get(localLink)).text();
+  assert(sharedPage.includes('property="og:title" content="' + localName));
+  const artwork = sharedPage.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
   assert(artwork);
   assert.match((await guest.request.get(artwork)).headers()["content-type"], /^image\//);
   await directPage.goto(origin);
