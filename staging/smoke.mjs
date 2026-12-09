@@ -153,6 +153,17 @@ try {
   await directPage.goto(origin);
   const localName = name + " standalone";
   const localLink = await createBouquet(directPage, localName, true);
+  await standalone.grantPermissions(["clipboard-read", "clipboard-write"], { origin });
+  await directPage.getByRole("button", { name: "Copy", exact: true }).click();
+  await directPage.getByRole("button", { name: "Copied", exact: true }).waitFor();
+  assert((await directPage.evaluate(() => navigator.clipboard.readText())) === localLink, "clipboard retains the share fragment");
+  assert((await directPage.getByRole("link", { name: "Preview", exact: true }).getAttribute("href")) === localLink,
+    "preview retains the share fragment");
+  const openedPreview = standalone.waitForEvent("page");
+  await directPage.getByRole("link", { name: "Preview", exact: true }).click();
+  const previewPage = await openedPreview;
+  await previewPage.frameLocator('iframe[title="Link Bouquet"]').getByText("A note from the staging smoke test.", { exact: true }).waitFor();
+  await previewPage.close();
   const optedInUrl = readShare(new URL(localLink));
   assert(optedInUrl.searchParams.get("s").includes(".p-"), "opted-in art has a preview-only reference");
   const directReader = await guest.newPage();
