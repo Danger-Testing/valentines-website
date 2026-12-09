@@ -49,6 +49,8 @@ for the version pinned in package.json. It is included so builds work before an 
 
 ## App Saves staging pilot
 
+**Platform dependency.** Running this pilot requires the App Saves API and player support from [Danger-Testing/platform#114](https://github.com/Danger-Testing/platform/pull/114). Deploy the platform change and register this app’s manifest before enabling the pilot.
+
 The staging site uses Danger for bouquet state, same-device guest recovery, account claims, sharing, the public gallery, artwork, and action receipts. It serves the editor and gallery as static files. The companion provides the three existing metadata and search routes. Spotify and X search read `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, and `X_API_BEARER_TOKEN` from the companion environment. The site and companion require no Supabase credentials.
 
 Build the site and companion from the repository root:
