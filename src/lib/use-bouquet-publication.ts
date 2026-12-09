@@ -68,7 +68,12 @@ export function useBouquetPublication(
           const intent = { ...saved, viewerId };
           localStorage.setItem(storageKey, JSON.stringify(intent));
           setPending(intent);
-          if ((await save.read()).permissions.claim) await save.claim();
+          const snapshot = await save.read();
+          if (snapshot.permissions.claim) await save.claim();
+          if (snapshot.sharing.audience !== "public") {
+            // Confirm the audience before posting a link in the global discussion.
+            await save.setSharing({ audience: "public", publicRole: "viewer" });
+          }
           await player.postComment(intent.url, intent.clientMessageId);
           await save.setSharing({ audience: "public", publicRole: "viewer",
             commentReceiptId: intent.clientMessageId });
