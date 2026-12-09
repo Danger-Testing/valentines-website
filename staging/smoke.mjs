@@ -21,7 +21,8 @@ for (const ctx of [owner, guest, standalone]) {
 }
 const name = "Bouquet " + Date.now();
 async function enter(page, url) {
-  await page.goto(url);
+  if (page.url() === url) await page.reload();
+  else await page.goto(url);
   const frame = page.frameLocator('iframe[title="Link Bouquet"]');
   return frame;
 }
@@ -95,14 +96,19 @@ try {
   await frame.getByText("My bouquet", { exact: true }).click();
   await frame.getByRole("button", { name: "Save to my account" }).click();
   await frame.getByText("Saved to your Danger account.", { exact: true }).waitFor();
+  stage = "restore pending gallery publication";
   await frame.getByRole("button", { name: "Publish to gallery" }).click();
   await enter(page, shared);
   await frame.getByRole("button", { name: "Publish bouquet", exact: true }).click();
+  stage = "publish discussion receipt";
   await frame.getByRole("button", { name: "Claim and publish bouquet" }).click();
   const published = await frame.getByLabel("Bouquet share link").inputValue();
   assert(published !== shared && !new URL(published).hash, "published link omits the private grant");
+  assert((await frame.getByRole("link", { name: "Preview", exact: true }).getAttribute("href")) === published,
+    "published preview uses the new canonical link");
   await enter(page, published);
   await frame.getByText("My bouquet", { exact: true }).click();
+  stage = "feature a published save";
   await frame.getByRole("button", { name: "Show on my profile" }).click();
   await frame.getByText("Added to profile.", { exact: true }).waitFor();
   stage = "public Danger profile";

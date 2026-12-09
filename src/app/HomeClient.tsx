@@ -2499,7 +2499,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
               </button>
               <a
                 className="rounded-lg bg-black/5 px-4 py-3"
-                href={savedPreviewUrl || shareUrl}
+                href={appSavesEnabled ? shareUrl : savedPreviewUrl || shareUrl}
                 target="_blank"
                 rel="noopener noreferrer"
               >
