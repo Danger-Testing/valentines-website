@@ -54,7 +54,7 @@ export function InstagramEmbed({
   );
 }
 
-// YouTube embed component
+// YouTube requires an identifying referrer. Send only the hosted app origin.
 export function YouTubeEmbed({
   mediaId,
   isModal,
@@ -66,6 +66,7 @@ export function YouTubeEmbed({
     return (
       <iframe
         title="Media player"
+        referrerPolicy="strict-origin"
         src={`https://www.youtube.com/embed/${mediaId}?autoplay=1&playsinline=1`}
         width="560"
         height="315"
@@ -81,6 +82,7 @@ export function YouTubeEmbed({
     <div className="w-[280px] h-[158px] bg-black rounded-xl overflow-hidden shadow-lg">
       <iframe
         title="Media player"
+        referrerPolicy="strict-origin"
         src={`https://www.youtube.com/embed/${mediaId}?playsinline=1`}
         width="280"
         height="158"
