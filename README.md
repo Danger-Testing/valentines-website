@@ -1,6 +1,6 @@
 # Link Bouquet
 
-Link Bouquet is a static React app. Danger App Saves stores bouquets, artwork, ownership, sharing, gallery publication and thank-you receipts. Unfinished edits stay in the browser. Cards for websites, Substack and Letterboxd use `danger.linkPreviews.resolve(url)`. The add-link drawer searches X, Spotify, YouTube and Letterboxd through Danger Functions. The provider's own search and direct URL entry are available throughout. Builds using SDK 0.6 retain the external search flow.
+Link Bouquet is a static React app. Danger App Saves stores bouquets, artwork, ownership, sharing, gallery publication and thank-you receipts. Unfinished edits stay in the browser. Cards for websites, Substack and Letterboxd use `danger.linkPreviews.resolve(url)`. Signed-in users can search X and Spotify inside the add-link drawer through Danger Functions. YouTube and Letterboxd searches open on the provider’s site, where guests can copy a link back into the bouquet. The provider's own search and direct URL entry are available throughout. Builds using SDK 0.6 retain the external search flow.
 
 ## Development
 
@@ -10,16 +10,14 @@ Run `npm test` (requires Bun), `npm run typecheck` and `npm run lint`. Run `npm 
 
 ## Search functions
 
-The project registers four server entries in `danger.json`. Use a Functions-capable CLI and SDK to build the pilot. The corresponding platform changeset targets SDK 0.7. After its npm release, update the SDK lockfiles before publishing Link Bouquet. For a local rehearsal before publication, build and pack `packages/sdk` in the matching platform checkout, then install that tarball here with `npm install --no-save --package-lock=false /path/to/sdk.tgz` and run the normal build. Keep provider credentials in Danger. `VITE_*` settings are public.
+The project registers two server entries in `danger.json`. Use a Functions-capable CLI and SDK to build the pilot. The corresponding platform changeset targets SDK 0.7. After its npm release, update the SDK lockfiles before publishing Link Bouquet. For a local rehearsal before publication, build and pack `packages/sdk` in the matching platform checkout, then install that tarball here with `npm install --no-save --package-lock=false /path/to/sdk.tgz` and run the normal build. Keep provider credentials in Danger. `VITE_*` settings are public.
 
 | Function | Danger secret names | Caller |
 | --- | --- | --- |
 | `searchX` | `X_API_BEARER_TOKEN` | Signed-in |
 | `searchSpotify` | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Signed-in |
-| `searchYouTube` | `YOUTUBE_API_KEY` with YouTube Data API v3 enabled | Signed-in |
-| `searchLetterboxd` | None | Guest or signed-in |
 
-Set each credential on its own function through Studio or `danger secrets set <function> <name>` with the value on stdin. The default scope is draft. Add `--live` for the published app. Spotify uses the client credentials flow. Letterboxd searches IMDb suggestions and resolves the selected IMDb ID to the canonical Letterboxd film URL.
+Set each credential on its own function through Studio or `danger secrets set <function> <name>` with the value on stdin. The default scope is draft. Add `--live` for the published app. Spotify uses the client credentials flow.
 
 ## Danger preview
 

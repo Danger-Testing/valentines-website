@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Player } from "@/lib/use-danger-player";
-import { ProviderResults } from "./ProviderResults";
+import { ProviderResults, type SearchFunction } from "./ProviderResults";
 import { ArrowUpRight, Link2, Search } from "lucide-react";
 import {
   LetterboxdIcon,
@@ -16,6 +16,7 @@ type Source = {
   label: string;
   iconColor: string;
   icon: ReactNode;
+  searchFunction?: SearchFunction;
   externalSearch: (query: string) => string;
 };
 
@@ -31,6 +32,7 @@ const SOURCES: Record<SearchSource, Source> = {
   spotify: {
     id: "spotify",
     label: "Spotify",
+    searchFunction: "searchSpotify",
     iconColor: "text-[#15803d]",
     icon: <SpotifyIcon className="size-4" />,
     externalSearch: (query) =>
@@ -39,6 +41,7 @@ const SOURCES: Record<SearchSource, Source> = {
   twitter: {
     id: "twitter",
     label: "X",
+    searchFunction: "searchX",
     iconColor: "text-black",
     icon: <XIcon className="size-4" />,
     externalSearch: (query) =>
@@ -73,6 +76,7 @@ export function AddLinkDrawer({
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const source = SOURCES[sourceId];
+  const inlineSearch = player && "functions" in player ? source.searchFunction : undefined;
   const trimmed = query.trim();
   // An incomplete HTTP address still stays in link mode for validation.
   const isUrl = /^https?:\/\//i.test(trimmed) || isLink(trimmed);
@@ -88,7 +92,7 @@ export function AddLinkDrawer({
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!isUrl) {
-      if (externalSearchUrl && !(player && "functions" in player)) window.open(externalSearchUrl, "_blank", "noopener,noreferrer");
+      if (externalSearchUrl && !inlineSearch) window.open(externalSearchUrl, "_blank", "noopener,noreferrer");
     } else if (onSubmitUrl(trimmed)) {
       inputRef.current?.blur();
     } else {
@@ -196,9 +200,15 @@ export function AddLinkDrawer({
             </p>
           )}
 
-          {externalSearchUrl && <ProviderResults key={[sourceId, trimmed, viewerId].join(":")} player={player}
-            name={{ youtube: "searchYouTube", spotify: "searchSpotify", twitter: "searchX", letterboxd: "searchLetterboxd" }[sourceId]}
-            query={trimmed} onAdd={onSubmitUrl} />}
+          {externalSearchUrl && inlineSearch && (
+            <ProviderResults
+              key={[sourceId, trimmed, viewerId].join(":")}
+              player={player}
+              name={inlineSearch}
+              query={trimmed}
+              onAdd={onSubmitUrl}
+            />
+          )}
           {externalSearchUrl && (
             <div className="rounded-lg bg-white p-3 text-sm text-black ring-1 ring-black/5">
               <a
