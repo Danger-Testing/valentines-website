@@ -4,12 +4,11 @@ import type { Player } from "@/lib/use-danger-player";
 export type SearchFunction = "searchYouTube" | "searchSpotify" | "searchX" | "searchLetterboxd";
 
 type Result = { title: string; subtitle?: string; url?: string; resolve?: string };
-type Functions = { call<T>(name: string, input: unknown): Promise<T> };
 
 export function ProviderResults({ player, name, query, onAdd }: {
   player: Player | null; name: SearchFunction; query: string; onAdd: (url: string) => boolean;
 }) {
-  const functions = (player as (Player & { functions?: Functions }) | null)?.functions;
+  const functions = player?.functions;
   const [results, setResults] = useState<Result[]>([]);
   const [message, setMessage] = useState("");
   const [signIn, setSignIn] = useState(false);

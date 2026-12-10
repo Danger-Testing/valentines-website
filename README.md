@@ -1,6 +1,6 @@
 # Link Bouquet
 
-Link Bouquet is a static React app. Danger App Saves stores bouquets, artwork, ownership, sharing, gallery publication and thank-you receipts. Unfinished edits stay in the browser. Cards for websites, Substack and Letterboxd use `danger.linkPreviews.resolve(url)`. The add-link drawer searches X, Spotify, YouTube and Letterboxd through Danger Functions. The provider's own search and direct URL entry are available throughout. Builds using SDK 0.6 retain the external search flow.
+Link Bouquet is a static React app. Danger App Saves stores bouquets, artwork, ownership, sharing, gallery publication and thank-you receipts. Unfinished edits stay in the browser. Cards for websites, Substack and Letterboxd use `danger.linkPreviews.resolve(url)`. The add-link drawer searches X, Spotify, YouTube and Letterboxd through Danger Functions. The provider's own search and direct URL entry are available throughout.
 
 ## Development
 
@@ -10,7 +10,7 @@ Run `npm test` (requires Bun), `npm run typecheck` and `npm run lint`. Run `npm 
 
 ## Search functions
 
-The project registers four server entries in `danger.json`. Use a Functions-capable CLI and SDK to build the pilot. The corresponding platform changeset targets SDK 0.7. After its npm release, update the SDK lockfiles before publishing Link Bouquet. For a local rehearsal before publication, build and pack `packages/sdk` in the matching platform checkout, then install that tarball here with `npm install --no-save --package-lock=false /path/to/sdk.tgz` and run the normal build. Keep provider credentials in Danger. `VITE_*` settings are public.
+The project registers four server entries in `danger.json`. Build with SDK 0.7.0 and deploy with Danger CLI 0.2.0 or later. Keep provider credentials in Danger. `VITE_*` settings are public.
 
 | Function | Danger secret names | Caller |
 | --- | --- | --- |
