@@ -1257,9 +1257,11 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
   const publishStep = !showLinkOnly && Boolean(shareUrl && publication.pending?.url === shareUrl);
   const recoverable = publication.pending;
   function openEditor(event: React.MouseEvent<HTMLAnchorElement>) {
-    if (!slug || !danger.player?.isInsideDanger) return;
+    if (!danger.savedStateId || !danger.player?.isInsideDanger) return;
     event.preventDefault();
-    void danger.player.openRoot().catch(() => showToast("Could not return to the editor. Please try again.", "error"));
+    void danger.player.openRoot().then(() => {
+      if (location.search || location.hash) location.replace("/");
+    }).catch(() => showToast("Could not return to the editor. Please try again.", "error"));
   }
   const openPublication = () => {
     if (!recoverable) return;

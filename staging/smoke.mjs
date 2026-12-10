@@ -86,6 +86,17 @@ try {
   stage = "recover guest save";
   await enter(page, shared);
   await frame.getByText("My bouquet", { exact: true }).waitFor();
+  stage = "switch saves from the embedded library";
+  await frame.getByRole("link", { name: "Link Bouquet home" }).click();
+  await frame.getByText("My bouquets", { exact: true }).waitFor();
+  const resume = frame.getByRole("button", { name: "Resume draft" });
+  if (await resume.isVisible()) await resume.click();
+  await frame.getByText("My bouquets", { exact: true }).click();
+  await frame.getByRole("link", { name: new RegExp(name) }).click();
+  await frame.getByText("A note from the staging smoke test.", { exact: true }).waitFor();
+  await frame.getByText("My bouquet", { exact: true }).waitFor();
+  await frame.getByRole("link", { name: "Link Bouquet home" }).click();
+  await frame.getByText("My bouquets", { exact: true }).waitFor();
   stage = "explicitly claim and publish";
   await signIn(owner);
   await enter(page, shared);

@@ -17,18 +17,8 @@ export function useDangerPlayer() {
   useEffect(() => {
     const lifetime = new AbortController();
     async function open() {
-      const embedded = window.parent !== window;
-      const origin =
-        embedded && document.referrer
-          ? new URL(document.referrer).origin
-          : undefined;
-      // Resolve the hosting mode after hydration, before restoring an editor draft.
-      await Promise.resolve();
-      if (lifetime.signal.aborted) return;
-      if (embedded && origin !== playerOrigin) {
-        setPhase("failed");
-        return;
-      }
+      // Internal frame navigations can have an empty or same-app referrer.
+      // The SDK verifies the parent window and its configured origin during the handshake.
       setPhase("opening");
       try {
         const connection = await connect({
