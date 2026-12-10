@@ -1,6 +1,3 @@
-"use client";
-
-import Link from "next/link";
 import { useState } from "react";
 import type { AppSaveCard } from "@dangertesting/sdk";
 import { publishSuffix } from "@/lib/danger-bouquet";
@@ -66,7 +63,7 @@ export function BouquetLibrary({ player, viewerId }: { player: Player; viewerId:
       onToggle={(event) => { if (event.currentTarget.open) void load(); }}>
       <summary className="cursor-pointer">My bouquets</summary>
       <ul className="mt-2 grid gap-2">
-        {cards.map((card) => <li key={card.id}><Link href={{ pathname: "/", query: { save: card.id } }}>{card.title}</Link></li>)}
+        {cards.map((card) => <li key={card.id}><a href={"/?save=" + encodeURIComponent(card.id)}>{card.title}</a></li>)}
       </ul>
       {legacy.length > 0 && <section>
         <h2 className="mt-2">Earlier bouquets on this device</h2>

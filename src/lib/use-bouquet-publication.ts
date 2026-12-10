@@ -1,4 +1,3 @@
-"use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PendingPublication } from "./danger-bouquet";
 import type { Player } from "./use-danger-player";

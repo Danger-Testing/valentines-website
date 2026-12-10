@@ -1,4 +1,3 @@
-"use client";
 import { useState } from "react";
 import type { AppSaveHandle, AppSaveSnapshot } from "@dangertesting/sdk";
 import type { Player } from "@/lib/use-danger-player";

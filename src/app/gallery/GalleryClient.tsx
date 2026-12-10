@@ -1,6 +1,3 @@
-"use client";
-
-import Link from "next/link";
 import type { AppSaveCard } from "@dangertesting/sdk";
 import { useDangerPlayer, type Player } from "@/lib/use-danger-player";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -71,8 +68,8 @@ function PreviewTile({
         transform: `translate(-50%, -50%) rotate(${point.rotation}deg)`,
       }}
     >
-      <Link
-        href={{ pathname: "/", query: { save: "save." + bouquet.id } }}
+      <a
+        href={"/?save=" + encodeURIComponent("save." + bouquet.id)}
         aria-label={`Open ${bouquet.title || "bouquet"}`}
         className="absolute inset-0 block overflow-hidden border border-black/[0.12] bg-white shadow-[0_5px_16px_rgba(0,0,0,0.07)] transition-[box-shadow,filter] duration-200 group-hover:z-50 group-hover:shadow-[0_9px_26px_rgba(0,0,0,0.16)] focus-visible:z-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-black"
       >
@@ -83,7 +80,7 @@ function PreviewTile({
           loading="lazy"
           decoding="async"
         />
-      </Link>
+      </a>
     </div>
   );
 }
@@ -330,20 +327,20 @@ function Gallery({ player }: { player: Player }) {
                 Try again
               </button>
             )}
-            <Link href="/" className="block underline text-sm">
+            <a href="/" className="block underline text-sm">
               Create a bouquet
-            </Link>
+            </a>
           </div>
         </div>
       )}
 
       <div className="pointer-events-none absolute left-5 top-5 z-10 flex items-center gap-3 text-[11px] tracking-[0.16em] text-black/45 uppercase">
-        <Link
+        <a
           href="/"
           className="pointer-events-auto text-black/70 transition-colors hover:text-black"
         >
           Link Bouquet
-        </Link>
+        </a>
         <span aria-hidden="true">·</span>
         <span>{bouquets.length === 1 ? "1 bouquet loaded" : `${bouquets.length.toLocaleString()} bouquets loaded`}</span>
       </div>

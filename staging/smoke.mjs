@@ -265,21 +265,6 @@ try {
   await oldRecipient.getByText("An unlisted note.", { exact: true }).waitFor();
   await oldRecipient.getByText("Bouquet actions", { exact: true }).click();
   assert.equal(await oldRecipient.getByRole("button", { name: "Claim this bouquet" }).count(), 0);
-  if (process.env.BOUQUET_LIVE_MEDIA === "1") {
-    stage = "live media search and selection";
-    const media = await enter(reader, root);
-    await media.getByText("Add your first link", { exact: true }).click();
-    await media.getByRole("button", { name: "Search Letterboxd" }).click();
-    const response = reader.waitForResponse((response) =>
-      new URL(response.url()).pathname === "/api/search" && new URL(response.url()).searchParams.get("q") === "flower");
-    await media.getByRole("textbox", { name: "Search or paste a link" }).fill("flower");
-    const result = await response;
-    assert(result.ok());
-    const { results } = await result.json();
-    assert(results.length > 0);
-    await media.getByRole("button", { name: results[0].title, exact: false }).first().click();
-    await media.getByRole("button", { name: "Save and share your bouquet" }).waitFor();
-  }
   assert(!seen.some((url) => /supabase|upstash|\/api\/bouquets\/publish/.test(url)), "storage traffic uses App Saves");
   assert(grants.every((grant) => seen.every((request) => !request.includes(grant))), "HTTP URLs must omit save access grants");
   console.log(JSON.stringify({ ...evidence, fragmentGrantsChecked: grants.length,

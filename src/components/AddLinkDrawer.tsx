@@ -1,10 +1,5 @@
-/* eslint-disable @next/next/no-img-element */
-"use client";
-
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, Link2, Search } from "lucide-react";
-import type { MediaType } from "@/lib/bouquet";
-import type { SearchResult, SearchSource } from "@/lib/search";
 import {
   LetterboxdIcon,
   SpotifyIcon,
@@ -12,12 +7,14 @@ import {
   YouTubeIcon,
 } from "./icons";
 
+type SearchSource = "youtube" | "spotify" | "twitter" | "letterboxd";
+
 type Source = {
   id: SearchSource;
   label: string;
   iconColor: string;
   icon: ReactNode;
-  externalSearch?: (query: string) => string;
+  externalSearch: (query: string) => string;
 };
 
 const SOURCES: Record<SearchSource, Source> = {
@@ -55,35 +52,18 @@ const SOURCES: Record<SearchSource, Source> = {
   },
 };
 
-// Result thumbnails keep each service's shape: poster, video frame, avatar, cover
-const THUMBNAIL_STYLE: Partial<Record<MediaType, string>> = {
-  letterboxd: "w-8 h-12 rounded",
-  youtube: "w-16 h-9 rounded",
-  twitter: "w-10 h-10 rounded-full",
-};
-
-type Found = { key: string; results: SearchResult[]; error: string | null };
-
-// The same field accepts links and searches the selected service.
 export function AddLinkDrawer({
   isLink,
-  onAdd,
   onSubmitUrl,
-  onError,
   onClose,
 }: {
   isLink: (value: string) => boolean;
-  onAdd: (type: MediaType, mediaId: string, label: string) => void;
   onSubmitUrl: (url: string) => boolean;
-  onError: (message: string) => void;
   onClose: () => void;
 }) {
   const [query, setQuery] = useState("");
   const [sourceId, setSourceId] = useState<SearchSource>("youtube");
-  const [found, setFound] = useState<Found | null>(null);
   const [inputError, setInputError] = useState<string | null>(null);
-  const [isAdding, setIsAdding] = useState(false);
-  const drawerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -91,14 +71,7 @@ export function AddLinkDrawer({
   const trimmed = query.trim();
   // An incomplete HTTP address still stays in link mode for validation.
   const isUrl = /^https?:\/\//i.test(trimmed) || isLink(trimmed);
-  const searchKey =
-    !isUrl && trimmed.length >= 2 ? `${sourceId}:${trimmed}` : null;
-  // Results only count while they match what is typed right now
-  const current = found?.key === searchKey ? found : null;
-  const externalSearchUrl =
-    current && (current.error || current.results.length === 0)
-      ? source.externalSearch?.(trimmed)
-      : undefined;
+  const externalSearchUrl = trimmed && !isUrl ? source.externalSearch(trimmed) : null;
 
   useEffect(() => {
     // Keep validation beside the field visible in a short keyboard viewport.
@@ -107,63 +80,10 @@ export function AddLinkDrawer({
     }
   }, [inputError]);
 
-  useEffect(() => {
-    if (!searchKey) return;
-
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      try {
-        const response = await fetch(
-          `/api/search?source=${sourceId}&q=${encodeURIComponent(trimmed)}`,
-          { signal: controller.signal },
-        );
-        const data = await response.json();
-        if (controller.signal.aborted) return;
-        setFound({
-          key: searchKey,
-          results: response.ok ? (data.results ?? []) : [],
-          error: response.ok ? null : (data.error ?? "Search failed"),
-        });
-      } catch {
-        if (controller.signal.aborted) return;
-        setFound({ key: searchKey, results: [], error: "Search failed" });
-      }
-    }, 300);
-
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [searchKey, sourceId, trimmed]);
-
-  const pick = async (result: SearchResult) => {
-    if (isAdding) return;
-    let mediaId = result.mediaId;
-
-    if (result.resolve) {
-      setIsAdding(true);
-      try {
-        const response = await fetch(
-          `/api/search?source=${result.type}&resolve=${encodeURIComponent(result.resolve)}`,
-        );
-        const data = await response.json();
-        if (!response.ok || !data.mediaId) throw new Error("Not found");
-        mediaId = data.mediaId;
-      } catch {
-        setIsAdding(false);
-        onError(`Could not find "${result.title}" on Letterboxd`);
-        return;
-      }
-    }
-
-    inputRef.current?.blur();
-    onAdd(result.type, mediaId, result.title);
-  };
-
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!isUrl) {
-      drawerRef.current?.focus({ preventScroll: true });
+      if (externalSearchUrl) window.open(externalSearchUrl, "_blank", "noopener,noreferrer");
     } else if (onSubmitUrl(trimmed)) {
       inputRef.current?.blur();
     } else {
@@ -174,7 +94,6 @@ export function AddLinkDrawer({
 
   return (
     <div
-      ref={drawerRef}
       role="dialog"
       tabIndex={-1}
       aria-modal="true"
@@ -272,63 +191,19 @@ export function AddLinkDrawer({
             </p>
           )}
 
-          {searchKey && (
-            <div
-              aria-live="polite"
-              className="flex flex-col gap-2 mb-4 max-h-[min(264px,36dvh)] overflow-y-auto overscroll-contain"
-            >
-              {!current ? (
-                <p className="text-black/60 text-sm">Searching {source.label}…</p>
-              ) : current.error ? (
-                <p className="text-black/60 text-sm">
-                  {externalSearchUrl ? `${source.label} search is unavailable here.` : current.error}
-                </p>
-              ) : current.results.length === 0 ? (
-                <p className="text-black/60 text-sm">No results on {source.label}.</p>
-              ) : null}
-              {externalSearchUrl && (
-                <div className="rounded-lg bg-white p-3 text-sm text-black ring-1 ring-black/5">
-                  <a
-                    href={externalSearchUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-medium underline underline-offset-2"
-                  >
-                    Search on {source.label}
-                    <ArrowUpRight className="size-4" aria-hidden="true" />
-                    <span className="sr-only"> (opens in a new tab)</span>
-                  </a>
-                  <p className="mt-1 text-black/60">Copy the link and paste it here.</p>
-                </div>
-              )}
-              {current?.results.map((result) => (
-                <button
-                  key={result.mediaId}
-                  type="button"
-                  onClick={() => pick(result)}
-                  disabled={isAdding}
-                  className="w-full p-2 bg-white hover:bg-white/80 rounded-lg ring-1 ring-black/5 transition-colors text-left flex items-center gap-3 cursor-pointer disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-black/30"
-                >
-                  {result.image && (
-                    <img
-                      src={result.image}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      className={`${THUMBNAIL_STYLE[result.type] ?? "w-10 h-10 rounded"} object-cover flex-shrink-0 bg-black/10`}
-                    />
-                  )}
-                  <span className="flex-1 min-w-0">
-                    <span className="text-black text-sm font-medium truncate block">
-                      {result.title}
-                    </span>
-                    {result.subtitle && (
-                      <span className="text-black/55 text-xs truncate block">
-                        {result.subtitle}
-                      </span>
-                    )}
-                  </span>
-                </button>
-              ))}
+          {externalSearchUrl && (
+            <div className="rounded-lg bg-white p-3 text-sm text-black ring-1 ring-black/5">
+              <a
+                href={externalSearchUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-medium underline underline-offset-2"
+              >
+                Search on {source.label}
+                <ArrowUpRight className="size-4" aria-hidden="true" />
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+              <p className="mt-1 text-black/60">Copy the link and paste it here.</p>
             </div>
           )}
         </div>

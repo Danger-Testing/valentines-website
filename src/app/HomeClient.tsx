@@ -1,13 +1,8 @@
-"use client";
-
 import type { AppSaveHandle, AppSaveSnapshot } from "@dangertesting/sdk";
 import { openBouquet, readArrangement, saveArrangement, setArtwork } from "@/lib/app-save-bouquet";
 import { BouquetLibrary } from "@/components/BouquetLibrary";
 import { BouquetSaveControls } from "@/components/BouquetSaveControls";
-import { useState, useRef, useCallback, useEffect, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
-import Image from "next/image";
-import Link from "next/link";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { Check, Copy, X, Flower2, Plus, Sparkles } from "lucide-react";
 import type { MediaItem, MediaType } from "@/lib/bouquet";
 import {
@@ -42,15 +37,7 @@ export function LoadingFallback() {
 }
 
 export default function HomeClient() {
-  return (
-    <Suspense fallback={<LoadingFallback />}>
-      <HomeRoute />
-    </Suspense>
-  );
-}
-
-function HomeRoute() {
-  const params = useSearchParams();
+  const params = new URLSearchParams(location.search);
   const danger = useDangerPlayer();
   if (danger.phase === "opening") return <LoadingFallback />;
   if (danger.phase === "failed") return <div role="alert" className="p-6">The Danger player couldn’t connect. <button onClick={danger.retry}>Try again</button></div>;
@@ -482,7 +469,7 @@ function readLinkDrop(
 
 function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof useDangerPlayer> }) {
   const publication = useBouquetPublication(danger.player, danger.viewerId);
-  const searchParams = useSearchParams();
+  const editRequested = new URLSearchParams(location.search).get("edit") === "1";
 
   const [items, setItems] = useState<MediaItem[]>([]);
   const [showInput, setShowInput] = useState(false);
@@ -523,7 +510,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
   const [retryKey, setRetryKey] = useState(0);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isViewingShared, setIsViewingShared] = useState(
-    Boolean(slug) && searchParams.get("edit") !== "1",
+    Boolean(slug) && !editRequested,
   );
   const [flowerImage, setFlowerImage] =
     useState<FlowerOption>(DEFAULT_FLOWER_IMAGE);
@@ -682,7 +669,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
 
   // Load bouquet from URL if slug parameter exists
   useEffect(() => {
-    let isEditMode = searchParams.get("edit") === "1";
+    let isEditMode = editRequested;
     if (slug) {
       let cancelled = false;
       const load = async () => {
@@ -737,7 +724,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
         cancelled = true;
       };
     }
-  }, [slug, searchParams, retryKey, danger.player, danger.savedStateId]);
+  }, [slug, editRequested, retryKey, danger.player, danger.savedStateId]);
 
   useEffect(() => {
     if (!activeSave || !isViewingShared) return;
@@ -1232,6 +1219,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
       case "substack":
         return (
           <SubstackEmbed
+            player={danger.player}
             url={item.mediaId}
             isModal={isModal}
             onLinkClick={
@@ -1242,6 +1230,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
       case "letterboxd":
         return (
           <LetterboxdEmbed
+            player={danger.player}
             url={item.mediaId}
             isModal={isModal}
             onLinkClick={
@@ -1252,6 +1241,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
       case "link":
         return (
           <LinkEmbed
+            player={danger.player}
             url={item.mediaId}
             isModal={isModal}
             onLinkClick={
@@ -1323,9 +1313,9 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
           >
             Try again
           </button>
-          <Link className="block underline" href="/" onClick={openEditor}>
+          <a className="block underline" href="/" onClick={openEditor}>
             Create a bouquet
-          </Link>
+          </a>
         </div>
       </main>
     );
@@ -1349,14 +1339,12 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
       {/* Full page background for 5.png */}
       {flowerImage === "5" && (
         <div className="absolute inset-0 z-0 bg-black">
-          <Image
+          <img
             src="/5.png"
             alt="Flower background"
-            fill
-            sizes="100vw"
-            className="object-contain select-none"
+            className="absolute inset-0 w-full h-full object-contain select-none"
             draggable={false}
-            priority
+            fetchPriority="high"
           />
         </div>
       )}
@@ -1383,14 +1371,12 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
           {/* Flowers background */}
           {flowerImage !== "5" && (
             <div className="absolute inset-0">
-              <Image
+              <img
                 src={`/${flowerImage}.png`}
                 alt="Flower bouquet"
-                fill
-                sizes="(max-width: 768px) 100vw, min(900px, 75vh)"
-                className="object-contain select-none"
+                className="absolute inset-0 w-full h-full object-contain select-none"
                 draggable={false}
-                priority
+                fetchPriority="high"
               />
               {/* Clickable area on flower to paste link or open drawer */}
               {!isViewingShared && (
@@ -1603,13 +1589,13 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
       </div>
 
       {/* Header */}
-      <Link
+      <a
         href="/"
         aria-label="Link Bouquet home"
         onClick={openEditor}
         className="bouquet-logo fixed top-3 left-3 sm:top-4 sm:left-4 md:top-6 md:left-6 z-20 cursor-pointer"
       >
-        <Image
+        <img
           src="/logo.png"
           alt="Link Bouquet"
           width={500}
@@ -1624,11 +1610,11 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
               : undefined
           }
         />
-      </Link>
+      </a>
 
       {/* Decorative link image */}
       <div className="fixed bottom-0 left-0 z-40 hidden md:block">
-        <Image
+        <img
           src="/link.png"
           alt=""
           width={400}
@@ -1639,7 +1625,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
 
       {/* Decorative turtle */}
       <div className="bouquet-turtle fixed top-4 right-4 md:top-6 md:right-6 z-40">
-        <Image
+        <img
           src="/turtle.png"
           alt="Turtle"
           width={150}
@@ -1738,7 +1724,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
                     aria-pressed={selectedBucket === i}
                     className={`min-h-11 min-w-11 flex items-center justify-center rounded-full transition-all ${selectedBucket === i ? "scale-110" : "opacity-60 hover:opacity-100"}`}
                   >
-                    <Image
+                    <img
                       src={bucket.pfp}
                       alt={bucket.name}
                       width={40}
@@ -1758,7 +1744,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
                       aria-pressed={selectedBucket === i + 5}
                       className={`min-h-11 min-w-11 flex items-center justify-center rounded-full transition-all ${selectedBucket === i + 5 ? "scale-110" : "opacity-60 hover:opacity-100"}`}
                     >
-                      <Image
+                      <img
                         src={bucket.pfp}
                         alt={bucket.name}
                         width={40}
@@ -1979,7 +1965,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
                   onClick={() => setFlowerImage(option)}
                   className={`flower-option w-12 h-12 md:w-10 md:h-10 rounded-lg overflow-hidden cursor-pointer transition-all ${flowerImage === option ? "ring-2 ring-[#DB234F] bg-white scale-105" : "bg-[#E6E6E6]/50 backdrop-blur-md hover:scale-110"}`}
                 >
-                  <Image
+                  <img
                     src={`/${option}.png`}
                     alt={`Flower ${option}`}
                     width={80}
@@ -2301,12 +2287,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
       {showInput && (
         <AddLinkDrawer
           isLink={(value) => parseUrl(value) !== null}
-          onAdd={(type, mediaId, label) => {
-            addItem(type, mediaId, label);
-            setShowInput(false);
-          }}
           onSubmitUrl={handleUrlSubmit}
-          onError={showToast}
           onClose={() => setShowInput(false)}
         />
       )}

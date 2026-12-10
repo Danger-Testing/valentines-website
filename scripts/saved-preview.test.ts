@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import sharp from "sharp";
-import { renderBouquetArtwork } from "../src/lib/server/bouquet-artwork";
+import { renderBouquetArtwork } from "../staging/bouquet-artwork";
 import { getBouquetTitle } from "../src/lib/bouquet-title";
 
 test("the public image follows the saved flower, background and link coordinates", async () => {

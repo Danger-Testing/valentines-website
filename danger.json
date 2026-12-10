@@ -2,6 +2,6 @@
   "appId": "352a27b6-7a0c-4992-84fa-deb0e5f8e8b5",
   "apiOrigin": "https://api.dangertesting.com",
   "title": "Link Bouquet",
-  "buildCommand": "NEXT_PUBLIC_DANGER_APP_ID=352a27b6-7a0c-4992-84fa-deb0e5f8e8b5 NEXT_PUBLIC_DANGER_APP_SLUG=link-bouquet-preview npm run build",
+  "buildCommand": "npm run build",
   "outputDirectory": "out"
 }

@@ -1,30 +1,20 @@
 # Link Bouquet
 
-Arrange links into a bouquet, add a note, and send someone the arrangement. The static editor and gallery use the published Danger SDK. Danger App Saves stores the arrangement, artwork, audience, ownership, gallery publication and thank-you receipts. Unfinished drafts stay in the browser. The media companion handles link previews and provider search.
+Link Bouquet is a static React app. Danger App Saves stores bouquets, artwork, ownership, sharing, gallery publication and thank-you receipts. Unfinished edits stay in the browser. Cards for websites, Substack and Letterboxd use `danger.linkPreviews.resolve(url)`. Provider searches open the provider’s website, where you can copy a link back into the bouquet.
 
 ## Development
 
-Install with `npm ci`. Run `npm run dev:companion` and `npm run dev` in separate terminals. The dev server proxies the three media endpoints to the companion on port 4363. Spotify and X search read `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` and `X_API_BEARER_TOKEN` from the companion environment.
+Run `npm ci` and `npm run dev`. For SDK access, register the frontend origin and the [App Saves manifest](staging/app-saves.json) on the development listing. Set `VITE_DANGER_PLAYER_ORIGIN`, `VITE_DANGER_APP_ID` and `VITE_DANGER_APP_SLUG` to target that listing. The default build targets the private Link Bouquet preview.
 
-For working saves, register the frontend origin and [App Saves manifest](staging/app-saves.json) on the development Danger listing. Set the following variables when starting or building the frontend. The default listing is the unlisted Link Bouquet pilot on dangertesting.com.
-
-| Variable | Value |
-| --- | --- |
-| `NEXT_PUBLIC_DANGER_PLAYER_ORIGIN` | Exact Danger player origin |
-| `NEXT_PUBLIC_DANGER_APP_ID` | Registered listing UUID |
-| `NEXT_PUBLIC_DANGER_APP_SLUG` | Slug of the same listing |
-
-Run `npm test` (requires Bun), `npm run typecheck`, and `npm run lint`. Build the static site with `npm run build` and the companion with `npm run build:companion`. The site output is in `out/`.
+Run `npm test` (requires Bun), `npm run typecheck` and `npm run lint`. Run `npm run build` to generate the editor and gallery in `out/`.
 
 ## Danger preview
 
-Run `danger login` and `danger deploy --open` from the repository root. The checked-in `danger.json` builds the static site for the private `link-bouquet-preview` listing and uploads `out/`. The standalone build URL and the versioned player URL use the same Danger draft saves. Keep the whole share link, including its fragment, when sending an unlisted bouquet.
-
-The CLI uploads static files. Provider search and link metadata need the media companion described below. Automatic Vercel Git deployments are disabled for the migrated app.
+Run `danger login` and `danger deploy --open` from the repository root. The checked-in `danger.json` targets the private `link-bouquet-preview` listing. The standalone build and versioned player use the same draft saves. Keep the whole share link, including its fragment, when sending an unlisted bouquet.
 
 ## Self-hosted rehearsal
 
-Use the `site` and `companion` targets in [staging/Dockerfile](staging/Dockerfile). Pass `DANGER_PLAYER_ORIGIN`, `NEXT_PUBLIC_DANGER_APP_ID` and `DANGER_APP_SLUG` when building the site. At runtime, set the same `DANGER_PLAYER_ORIGIN` and `DANGER_APP_SLUG`, and point `BOUQUET_COMPANION` at the companion host and port. Nginx serves the static site, proxies the media endpoints and redirects old bouquet links to the player. Unlisted share links must retain their full SDK-returned fragment.
+Build the `site` target in [staging/Dockerfile](staging/Dockerfile) with `DANGER_PLAYER_ORIGIN`, `DANGER_APP_ID` and `DANGER_APP_SLUG`. Set the same player origin and slug at runtime. Nginx serves the static files and redirects old bouquet links to the player.
 
 ## Migration and browser rehearsal
 
@@ -48,4 +38,6 @@ BOUQUET_APP_ORIGIN=http://localhost:4362 MAILPIT_ORIGIN=http://127.0.0.1:51325 \
 BOUQUET_TEST_EMAIL=sam@example.test node staging/smoke.mjs
 ```
 
-Set `PLAYWRIGHT_MODULE` to an installed Playwright module path and `CHROME_CHANNEL=chrome` to use system Chrome. The pagination check uses the extra gallery fixtures. Set `BOUQUET_LIVE_MEDIA=1` to search Letterboxd through the companion and add a real result. The browser check creates guest bouquets, claims them on explicit confirmation, publishes one through a discussion comment and withdraws its gallery and profile access.
+Set `PLAYWRIGHT_MODULE` to an installed Playwright module path and `CHROME_CHANNEL=chrome` to use system Chrome. The pagination check uses the extra gallery fixtures. The browser check creates guest bouquets, claims them on explicit confirmation, publishes one through a discussion comment and withdraws its gallery and profile access.
+
+To check rich cards on a fresh Danger preview, run `node staging/smoke-link-previews.mjs '<player URL>' '<standalone URL>'` with Playwright available. Each signed-out browser opens the cached 1001.digital card and triggers an independent import of the Vite guide. Set `CHROMIUM_PATH` to use a system Chromium.

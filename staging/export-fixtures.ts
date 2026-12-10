@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
-import { renderBouquetArtwork } from "../src/lib/server/bouquet-artwork";
+import { renderBouquetArtwork } from "./bouquet-artwork";
 import { getBouquetTitle } from "../src/lib/bouquet-title";
 import { readArrangement } from "../src/lib/app-save-bouquet";
 

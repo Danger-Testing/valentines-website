@@ -1,6 +1,6 @@
-export const listingId = process.env.NEXT_PUBLIC_DANGER_APP_ID || "b516376b-cdc9-4da3-9165-34a1b4bb94c2";
-export const listingSlug = process.env.NEXT_PUBLIC_DANGER_APP_SLUG || "link-bouquet-saves-pilot-b516376b";
-export const playerOrigin = process.env.NEXT_PUBLIC_DANGER_PLAYER_ORIGIN || "https://dangertesting.com";
+import project from "../../danger.json";
+export const listingId = import.meta.env.VITE_DANGER_APP_ID || project.appId;
+export const playerOrigin = import.meta.env.VITE_DANGER_PLAYER_ORIGIN || "https://dangertesting.com";
 
 export type PendingPublication = {
   slug: string;

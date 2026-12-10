@@ -1,6 +1,6 @@
 import path from "node:path";
 import sharp from "sharp";
-import { artworkSize, describeArtwork, type ArtworkInput } from "../bouquet-artwork";
+import { artworkSize, describeArtwork, type ArtworkInput } from "../src/lib/bouquet-artwork";
 
 export { artworkSize };
 
