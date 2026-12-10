@@ -1,4 +1,4 @@
-import type { MediaType } from "./supabase";
+import type { MediaType } from "./bouquet";
 
 // Services /api/search can query directly
 export type SearchSource = "youtube" | "spotify" | "twitter" | "letterboxd";

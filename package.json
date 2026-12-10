@@ -1,23 +1,19 @@
 {
-  "name": "valentines-website",
+  "name": "link-bouquet",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:companion": "next dev staging/companion --port 4363",
     "build": "next build",
-    "start": "next start",
     "lint": "eslint",
-    "test:appdrop": "bun test scripts/appdrop-output-handoff.test.mjs",
     "test": "bun test scripts",
     "typecheck": "tsc --noEmit --incremental false",
-    "test:fixtures": "node scripts/fixture-server.mjs",
-    "build:staging": "next build staging/site",
+    "build:staging": "npm run build",
     "build:companion": "next build staging/companion"
   },
   "dependencies": {
-    "@dangertesting/sdk": "file:vendor/dangertesting-sdk-0.5.1.tgz",
-    "@supabase/supabase-js": "^2.95.3",
-    "@vercel/analytics": "^1.6.1",
+    "@dangertesting/sdk": "0.5.5",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.563.0",
@@ -29,7 +25,6 @@
     "tailwind-merge": "^3.4.0"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.5.8",
     "@tailwindcss/postcss": "^4",
     "@types/bun": "^1.4.2",
     "@types/node": "^20",

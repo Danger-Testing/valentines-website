@@ -1,69 +1,30 @@
 # Link Bouquet
 
-Create a floral collection of links, keep a local draft, and share a recipient view.
+Arrange links into a bouquet, add a note, and send someone the arrangement. The static editor and gallery use the published Danger SDK. Danger App Saves stores the arrangement, artwork, audience, ownership, gallery publication and thank-you receipts. Unfinished drafts stay in the browser. The media companion handles link previews and provider search.
 
 ## Development
 
-Install with `npm ci`. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local`, then run `npm run dev`.
+Install with `npm ci`. Run `npm run dev:companion` and `npm run dev` in separate terminals. The dev server proxies the three media endpoints to the companion on port 4363. Spotify and X search read `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` and `X_API_BEARER_TOKEN` from the companion environment.
 
-`npm run typecheck`, `npm run lint`, and `npm test` cover TypeScript, lint, and regression tests. Tests use Bun. The privacy test runs in a disposable embedded Postgres database and never connects to production. `npm run build` checks the production build.
+For working saves, register the frontend origin and [App Saves manifest](staging/app-saves.json) on the development Danger listing. Set the following variables when starting or building the frontend. The default listing is the unlisted Link Bouquet pilot on dangertesting.com.
 
-## Browser verification with disposable data
+| Variable | Value |
+| --- | --- |
+| `NEXT_PUBLIC_DANGER_PLAYER_ORIGIN` | Exact Danger player origin |
+| `NEXT_PUBLIC_DANGER_APP_ID` | Registered listing UUID |
+| `NEXT_PUBLIC_DANGER_APP_SLUG` | Slug of the same listing |
 
-Run `npm run test:fixtures` in one terminal. In another, start the app with:
+Run `npm test` (requires Bun), `npm run typecheck`, and `npm run lint`. Build the static site with `npm run build` and the companion with `npm run build:companion`. The site output is in `out/`.
 
-```sh
-NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:4110 NEXT_PUBLIC_SUPABASE_ANON_KEY=local-test-key npm run dev -- --port 3108
-```
+## Hosting
 
-The test service supplies 145 public bouquets, supports saving and lookup, and keeps changes only in memory. Restart it to reset. A request to `http://127.0.0.1:4110/fail-next` makes its next request fail, for testing retry behavior. Never use these environment overrides for a deployment.
+Use the `site` and `companion` targets in [staging/Dockerfile](staging/Dockerfile). Pass `DANGER_PLAYER_ORIGIN`, `NEXT_PUBLIC_DANGER_APP_ID` and `DANGER_APP_SLUG` when building the site. At runtime, set the same `DANGER_PLAYER_ORIGIN` and `DANGER_APP_SLUG`, and point `BOUQUET_COMPANION` at the companion host and port. Nginx serves the static site, proxies the media endpoints and redirects old bouquet links to the player. Unlisted share links must retain their full SDK-returned fragment.
 
-Verify adding a link, refreshing and resuming, removing and undoing with Cmd/Ctrl+Z, note paste, save/copy/preview/keep editing, missing links, gallery retry, loading a second page, tile navigation, and mobile flower controls. Production writes are unnecessary for these checks. The original welcome card, flower palette, translucent forms, and garden view are retained.
+## Migration and browser rehearsal
 
-For mobile forms, check 390px and 320px widths, then reduce the viewport height to 420px, 300px, and 220px to check the space available above a keyboard. Inputs should remain at least 16px, form content should scroll, and Add/Close and Back/Save should remain visible. Test an invalid link and then correct it; the field and its error should stay visible. Dialogs follow `visualViewport` resize/scroll events, including zoom and horizontal panning. Automated tests simulate keyboard resizing without a layout resize, keyboard dismissal, zoom, rotation, and cleanup. Desktop resizing does not emulate a real iOS keyboard; device checks should cover keyboard opening/closing, rotation, and intentional pinch zoom. Embedded apps also depend on their host sizing the iframe to the visible screen.
+The examples below use the original listing ID in an isolated rehearsal environment. Use the ID and slug registered in that environment for both the site build and importer.
 
-For touch gestures, verify tapping with small finger movement, dragging a card then tapping it, removing a scaled card, and dragging from a gallery tile then tapping it. Pointer events use a 6px drag threshold, capture after dragging begins, and cancel cleanly when interrupted. The gallery supports one-finger panning and two-finger zoom around the midpoint. Gesture tests cover tap/drag separation, cancellation, pinch limits, and lifting one finger without a camera jump. Physical multi-touch remains a separate device check.
-
-## Database privacy rollout
-
-See [supabase/README.md](supabase/README.md) for the required deployment order and migration. Unlisted bouquets are available to anyone holding their full URL. Only opted-in bouquets should be enumerable in the gallery. The migration must be applied after the updated client and any other consumers are ready.
-
-## Link previews
-
-Preview routes accept public HTTP(S) pages only. DNS addresses are validated during the actual connection, every redirect is revalidated, requests time out after eight seconds, and HTML is capped at 512 KiB. Successful results are cached in a bounded in-process cache for five minutes. The Letterboxd route accepts only Letterboxd hosts.
-
-## Danger player
-
-The registered app opens saved bouquets from the player's `?s=<slug>` link.
-Direct `?b=<slug>` and legacy Appdrop embeds still work. Standalone sign-in
-uses https://dangertesting.com. Gallery publication requires a comment receipt from that same origin.
-
-Set the bouquet project's **server-only** `SUPABASE_SERVICE_ROLE_KEY` in the
-hosting environment. The publish route verifies the creator's save secret and
-the signed-in Danger discussion comment before marking the original row public.
-The client stores a pending publication in its browser until both writes finish.
-Existing bouquets and link recipients never receive the creator secret.
-
-The pinned SDK tarball in `vendor/` is the platform workspace's npm pack output
-for the version pinned in package.json. It is included so builds work before an npm registry release.
-
-## App Saves staging pilot
-
-**Platform dependency.** Running this pilot requires the App Saves API and player support from [Danger-Testing/platform#114](https://github.com/Danger-Testing/platform/pull/114). Deploy the platform change and register this app’s manifest before enabling the pilot.
-
-The staging site uses Danger for bouquet state, same-device guest recovery, account claims, sharing, the public gallery, artwork, and action receipts. It serves the editor and gallery as static files. The companion provides the three existing metadata and search routes. Spotify and X search read `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, and `X_API_BEARER_TOKEN` from the companion environment. The site and companion require no Supabase credentials.
-
-Build the site and companion from the repository root:
-
-```sh
-npm ci
-NEXT_PUBLIC_DANGER_PLAYER_ORIGIN=http://127.0.0.1:4342 npm run build:staging
-npm run build:companion
-```
-
-The static output is in `staging/site/out`. Use the `site` and `companion` targets in `staging/Dockerfile` for deployment. Supply the same exact `DANGER_PLAYER_ORIGIN` as a site build argument and runtime environment variable. At runtime, `BOUQUET_COMPANION` resolves to the companion's host and port. Register the static origin and publish `staging/app-saves.json` for the Link Bouquet listing. The site forwards legacy `?b=<slug>` links to the player's `?s=<slug>` route so crawlers and visitors use Danger's current sharing policy. New unlisted links keep the access grant in the URL fragment. Share the complete SDK-returned link. Its preview shows the saved bouquet artwork automatically.
-
-For a migration rehearsal, export the synthetic Supabase rows and run the platform importer from the local or staging API checkout:
+For a migration rehearsal, export the synthetic legacy rows and run the platform importer from the local or staging API checkout:
 
 ```sh
 bun staging/export-fixtures.ts --gallery-count 52 > /tmp/bouquet-fixtures.json

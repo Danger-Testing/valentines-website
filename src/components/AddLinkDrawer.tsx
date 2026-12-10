@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, Link2, Search } from "lucide-react";
-import type { MediaType } from "@/lib/supabase";
+import type { MediaType } from "@/lib/bouquet";
 import type { SearchResult, SearchSource } from "@/lib/search";
 import {
   LetterboxdIcon,

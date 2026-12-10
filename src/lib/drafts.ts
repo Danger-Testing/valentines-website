@@ -1,4 +1,4 @@
-import type { MediaItem } from "./supabase";
+import type { MediaItem } from "./bouquet";
 
 export interface BouquetDraft {
   version: 1;

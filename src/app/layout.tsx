@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Analytics } from "@vercel/analytics/next";
-import Script from "next/script";
 import "./globals.css";
+import { listingSlug, playerOrigin } from "@/lib/danger-bouquet";
 import { dieGrotesk } from "./fonts";
 
 export const viewport: Viewport = {
@@ -15,7 +14,7 @@ export const metadata: Metadata = {
   title: "Link Bouquet",
   description:
     "Create and share beautiful bouquets of your favorite links - YouTube videos, Spotify tracks, Instagram posts and more.",
-  metadataBase: new URL("https://linkbouquet.com"),
+  metadataBase: new URL(playerOrigin),
   icons: {
     icon: "/favicon.ico",
   },
@@ -24,10 +23,10 @@ export const metadata: Metadata = {
     description: "Create and share beautiful bouquets of your favorite links",
     type: "website",
     siteName: "Link Bouquet",
-    url: "https://linkbouquet.com",
+    url: `/apps/${listingSlug}`,
     images: [
       {
-        url: "/og.png",
+        url: `/og/app/${listingSlug}/card.jpg`,
         width: 1200,
         height: 630,
         alt: "Link Bouquet",
@@ -38,7 +37,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Link Bouquet",
     description: "Create and share beautiful bouquets of your favorite links",
-    images: ["/og.png"],
+    images: [`/og/app/${listingSlug}/card.jpg`],
   },
 };
 
@@ -49,18 +48,8 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={dieGrotesk.variable}>
-      <head>
-        <Script id="legacy-appdrop" strategy="beforeInteractive">{`
-          if (window.parent !== window && window.name.startsWith("appdrop-world:")) {
-            const script = document.createElement("script");
-            script.src = "https://www.appdrop.com/appdrop-sdk.js";
-            document.head.appendChild(script);
-          }
-        `}</Script>
-      </head>
       <body className={`${dieGrotesk.className} antialiased`}>
         {children}
-        <Analytics />
       </body>
     </html>
   );

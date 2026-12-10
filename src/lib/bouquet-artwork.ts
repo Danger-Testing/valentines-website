@@ -1,4 +1,4 @@
-import type { MediaItem, MediaType } from "./supabase";
+import type { MediaItem, MediaType } from "./bouquet";
 
 export const artworkSize = 800;
 const markerStyles: Record<MediaType, [string, string]> = {

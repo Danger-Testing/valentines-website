@@ -1,15 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { appSavesEnabled } from "@/lib/app-saves-mode";
+import type { AppSaveCard } from "@dangertesting/sdk";
 import { useDangerPlayer, type Player } from "@/lib/use-danger-player";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  loadBouquetPage,
-  type MediaItem,
-  type PublicBouquet,
-} from "@/lib/supabase";
-
 import { PanZoomGesture, type Camera } from "@/lib/pointer-gestures";
 type Point = { x: number; y: number; rotation: number };
 
@@ -59,34 +53,11 @@ function LoadingFallback() {
   );
 }
 
-const MEDIA_STYLES: Record<string, string> = {
-  youtube: "bg-[#ff0033]",
-  spotify: "bg-[#1db954]",
-  instagram: "bg-[#c13584]",
-  twitter: "bg-black",
-  substack: "bg-[#ff6719]",
-  letterboxd: "bg-[#14181c]",
-  tiktok: "bg-[#111111]",
-  link: "bg-white text-black",
-};
-
-function MiniLink({ item }: { item: MediaItem }) {
-  const label =
-    item.type === "instagram" ? "IG" : item.type.slice(0, 2).toUpperCase();
-  return (
-    <div
-      className={`flex h-5 w-7 items-center justify-center border border-black/15 px-0.5 text-[7px] font-semibold leading-none text-white shadow-[0_1px_4px_rgba(0,0,0,0.22)] ${MEDIA_STYLES[item.type] || MEDIA_STYLES.link}`}
-    >
-      {label}
-    </div>
-  );
-}
-
 function PreviewTile({
   bouquet,
   point,
 }: {
-  bouquet: PublicBouquet;
+  bouquet: AppSaveCard;
   point: Point;
 }) {
   return (
@@ -101,40 +72,23 @@ function PreviewTile({
       }}
     >
       <Link
-        href={`/?${appSavesEnabled ? "save" : "b"}=${encodeURIComponent(bouquet.slug)}`}
-        aria-label={`Open bouquet ${bouquet.slug}`}
+        href={{ pathname: "/", query: { save: "save." + bouquet.id } }}
+        aria-label={`Open ${bouquet.title || "bouquet"}`}
         className="absolute inset-0 block overflow-hidden border border-black/[0.12] bg-white shadow-[0_5px_16px_rgba(0,0,0,0.07)] transition-[box-shadow,filter] duration-200 group-hover:z-50 group-hover:shadow-[0_9px_26px_rgba(0,0,0,0.16)] focus-visible:z-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-black"
       >
         <img
-          src={bouquet.image_url || "/flowers.png"}
+          src={bouquet.previewUrl || "/flowers.png"}
           alt=""
           className="absolute inset-0 h-full w-full object-cover"
           loading="lazy"
           decoding="async"
         />
-        {bouquet.items?.map((item) => (
-          <div
-            key={item.id}
-            className="absolute z-10"
-            style={{
-              left: `${item.x}%`,
-              top: `${item.y}%`,
-              transform: `translate(-50%, -50%) rotate(${item.rotation}deg) scale(${Math.max(0.35, item.scale * 0.52)})`,
-            }}
-          >
-            <MiniLink item={item} />
-          </div>
-        ))}
       </Link>
     </div>
   );
 }
 
 export default function GalleryClient() {
-  return appSavesEnabled ? <AppSavesGallery /> : <Gallery />;
-}
-
-function AppSavesGallery() {
   const { player, phase, retry } = useDangerPlayer();
   if (phase === "failed" || (player && !player.appSaves.supported)) return (
     <main role="alert">App Saves could not connect. <button onClick={retry}>Try again</button></main>
@@ -143,14 +97,11 @@ function AppSavesGallery() {
   return <Gallery player={player} />;
 }
 
-async function galleryPage(player?: Player, cursor?: string, offset = 0) {
-  if (!player) return { ...await loadBouquetPage(offset), nextCursor: null };
+async function galleryPage(player: Player, cursor?: string) {
   try {
     const page = await player.appSaves.listPublic({ kind: "bouquet", cursor });
     return {
-      bouquets: page.items.map((item) => ({
-        slug: "save." + item.id, image_url: item.previewUrl, items: [], created_at: item.updatedAt,
-      })),
+      bouquets: page.items,
       hasMore: page.nextCursor !== null, nextCursor: page.nextCursor,
     };
   } catch {
@@ -158,9 +109,9 @@ async function galleryPage(player?: Player, cursor?: string, offset = 0) {
   }
 }
 
-function Gallery({ player }: { player?: Player }) {
+function Gallery({ player }: { player: Player }) {
   const cursor = useRef<string | null>(null);
-  const [bouquets, setBouquets] = useState<PublicBouquet[]>([]);
+  const [bouquets, setBouquets] = useState<AppSaveCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(true);
@@ -177,7 +128,7 @@ function Gallery({ player }: { player?: Player }) {
     galleryPage(player).then((result) => {
       if (cancelled) return;
       cursor.current = result.nextCursor;
-      if ("error" in result) setError(result.error);
+      if (result.error !== undefined) setError(result.error);
       else {
         setBouquets(result.bouquets);
         setHasMore(result.hasMore);
@@ -297,8 +248,8 @@ function Gallery({ player }: { player?: Player }) {
     if (loadingMore) return;
     setLoadingMore(true);
     setError(null);
-    const result = await galleryPage(player, cursor.current ?? undefined, bouquets.length);
-    if ("error" in result) setError(result.error);
+    const result = await galleryPage(player, cursor.current ?? undefined);
+    if (result.error !== undefined) setError(result.error);
     else {
       cursor.current = result.nextCursor;
       setBouquets((previous) => [...previous, ...result.bouquets]);
@@ -342,9 +293,9 @@ function Gallery({ player }: { player?: Player }) {
             className="pointer-events-none absolute left-[calc(50%-64px)] top-[calc(50%+690px)] z-0 h-8 w-32 rotate-[26deg] border-t-2 border-[#dfe7dc]/70"
             style={{ borderRadius: "0 50% 0 0" }}
           />
-          {renderedBouquets.map(({ bouquet, point, index }) => (
+          {renderedBouquets.map(({ bouquet, point }) => (
             <PreviewTile
-              key={`${bouquet.slug}-${index}`}
+              key={bouquet.id}
               bouquet={bouquet}
               point={point}
             />
@@ -365,7 +316,7 @@ function Gallery({ player }: { player?: Player }) {
             <p className="text-sm text-black/60">
               {error
                 ? "Please try again in a moment."
-                : "Create a bouquet and choose Show in gallery to share it here."}
+                : "Save a bouquet, then choose Publish to gallery under My bouquet."}
             </p>
             {error && (
               <button
@@ -394,7 +345,7 @@ function Gallery({ player }: { player?: Player }) {
           Link Bouquet
         </Link>
         <span aria-hidden="true">·</span>
-        <span>{bouquets.length.toLocaleString()} bouquets loaded</span>
+        <span>{bouquets.length === 1 ? "1 bouquet loaded" : `${bouquets.length.toLocaleString()} bouquets loaded`}</span>
       </div>
       <div className="absolute bottom-5 inset-x-4 z-10 flex flex-wrap items-center justify-center gap-2 text-sm">
         {error && bouquets.length > 0 && (

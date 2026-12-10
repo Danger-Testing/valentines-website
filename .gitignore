@@ -40,9 +40,4 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Supabase CLI local cache
-/supabase/.temp/
-
-/staging/site/.next/
-/staging/site/out/
 /staging/companion/.next/

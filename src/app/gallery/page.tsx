@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { listingSlug } from "@/lib/danger-bouquet";
 import GalleryClient from "./GalleryClient";
 
 export const metadata: Metadata = {
@@ -7,7 +8,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Gallery - Link Bouquet",
     description: "Browse all the beautiful bouquets created by our community",
-    images: ["/og.png"],
+    images: [`/og/app/${listingSlug}/card.jpg`],
   },
 };
 

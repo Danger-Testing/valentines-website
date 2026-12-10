@@ -129,15 +129,17 @@ try {
   assert(metadata.width === 800 && metadata.height === 800);
   evidence.publicArtwork = { width: metadata.width, height: metadata.height, format: metadata.format };
   await reader.goto(origin + "/gallery/");
-  const tiles = reader.getByRole("link", { name: /Open bouquet/ });
+  const tileSelector = 'a[href^="/?save="]';
+  const tiles = reader.locator(tileSelector);
   await tiles.first().waitFor();
-  const publishedTile = reader.getByRole("link", { name: "Open bouquet " + new URL(published).searchParams.get("s"), exact: true });
+  const publishedTile = reader.getByRole("link", { name: `Open ${name} + Sam's Link Bouquet`, exact: true });
   async function loadRemainingGallery() {
     const more = reader.getByRole("button", { name: "Load more" });
     while (await more.isVisible()) {
       const current = await tiles.count();
       await more.click();
-      await reader.waitForFunction((n) => document.querySelectorAll('a[aria-label^="Open bouquet"]').length > n, current);
+      await reader.waitForFunction(({ selector, count }) => document.querySelectorAll(selector).length > count,
+        { selector: tileSelector, count: current });
     }
   }
   if (process.env.BOUQUET_PAGINATED === "1") {
@@ -153,7 +155,8 @@ try {
     await reader.getByRole("button", { name: "Load more" }).click();
     await reader.getByText("More bouquets couldn’t be loaded. Try again below.").waitFor();
     await reader.getByRole("button", { name: "Load more" }).click();
-    await reader.waitForFunction((n) => document.querySelectorAll('a[aria-label^="Open bouquet"]').length > n, before);
+    await reader.waitForFunction(({ selector, count }) => document.querySelectorAll(selector).length > count,
+      { selector: tileSelector, count: before });
     const total = await tiles.count();
     assert.equal(new Set(await tiles.evaluateAll((links) => links.map((link) => link.href))).size, total);
     evidence.gallery = { beforeRetry: before, afterRetry: total };

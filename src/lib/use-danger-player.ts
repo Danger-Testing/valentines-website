@@ -5,9 +5,7 @@ import {
   type DangerEmbed,
   type DangerStandalone,
 } from "@dangertesting/sdk";
-import { listingId, playerOrigins } from "./danger-bouquet";
-
-import { appSavesEnabled } from "./app-saves-mode";
+import { listingId, playerOrigin } from "./danger-bouquet";
 
 export type Player = DangerEmbed | DangerStandalone;
 
@@ -28,26 +26,16 @@ export function useDangerPlayer() {
       // Resolve the hosting mode after hydration, before restoring an editor draft.
       await Promise.resolve();
       if (lifetime.signal.aborted) return;
-      const allowedOrigins = appSavesEnabled
-        ? [process.env.NEXT_PUBLIC_DANGER_PLAYER_ORIGIN]
-        : playerOrigins;
-      if (
-        embedded &&
-        (window.name.startsWith("appdrop-world:") ||
-          !allowedOrigins.includes(origin ?? ""))
-      ) {
-        setPhase(appSavesEnabled ? "failed" : "ready");
+      if (embedded && origin !== playerOrigin) {
+        setPhase("failed");
         return;
       }
-      const parentOrigin =
-        origin ||
-        allowedOrigins[0];
-      setPhase(embedded || appSavesEnabled ? "opening" : "ready");
+      setPhase("opening");
       try {
         const connection = await connect({
           appId: listingId,
           presence: false,
-          parentOrigin,
+          parentOrigin: playerOrigin,
           signal: lifetime.signal,
         });
         if (lifetime.signal.aborted) {
@@ -63,7 +51,7 @@ export function useDangerPlayer() {
           }
         });
       } catch {
-        if (!lifetime.signal.aborted && (embedded || appSavesEnabled)) setPhase("failed");
+        if (!lifetime.signal.aborted) setPhase("failed");
       }
     }
     void open();
