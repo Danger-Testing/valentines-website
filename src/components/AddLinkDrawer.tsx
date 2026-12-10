@@ -16,7 +16,7 @@ type Source = {
   label: string;
   iconColor: string;
   icon: ReactNode;
-  searchFunction?: SearchFunction;
+  searchFunction: SearchFunction;
   externalSearch: (query: string) => string;
 };
 
@@ -24,6 +24,7 @@ const SOURCES: Record<SearchSource, Source> = {
   youtube: {
     id: "youtube",
     label: "YouTube",
+    searchFunction: "searchYouTube",
     iconColor: "text-[#e40027]",
     icon: <YouTubeIcon className="size-4" />,
     externalSearch: (query) =>
@@ -50,6 +51,7 @@ const SOURCES: Record<SearchSource, Source> = {
   letterboxd: {
     id: "letterboxd",
     label: "Letterboxd",
+    searchFunction: "searchLetterboxd",
     iconColor: "text-black",
     icon: <LetterboxdIcon className="size-4" />,
     externalSearch: (query) =>

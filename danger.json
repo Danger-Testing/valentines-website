@@ -6,6 +6,8 @@
   "outputDirectory": "out",
   "functions": {
     "searchSpotify": "functions/spotify.js",
-    "searchX": "functions/twitter.js"
+    "searchX": "functions/twitter.js",
+    "searchYouTube": "functions/youtube.js",
+    "searchLetterboxd": "functions/letterboxd.js"
   }
 }

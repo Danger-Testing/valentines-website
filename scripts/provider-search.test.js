@@ -1,6 +1,8 @@
 import { afterEach, expect, test } from 'bun:test'
 import spotify from '../functions/spotify.js'
 import twitter from '../functions/twitter.js'
+import youtube from '../functions/youtube.js'
+import letterboxd from '../functions/letterboxd.js'
 
 const original = globalThis.fetch
 afterEach(() => { globalThis.fetch = original })
@@ -39,4 +41,34 @@ test('X sends its server-side token and returns an addable URL', async () => {
     return Response.json({ data: [{ id: '42', text: 'Post', author_id: '1' }], includes: { users: [{ id: '1', username: 'maker' }] } })
   }
   expect((await twitter(input, ctx))[0].url).toBe('https://x.com/maker/status/42')
+})
+
+test('a guest can select a film and resolve its canonical Letterboxd page', async () => {
+  globalThis.fetch = async (target, options) => {
+    const url = new URL(target)
+    if (url.hostname === 'letterboxd.com') {
+      expect(options.redirect).toBe('manual')
+      return Response.redirect('https://letterboxd.com/film/night-sky/')
+    }
+    return Response.json({ d: [{ id: 'tt23', qid: 'movie', l: 'Night Sky' }, { id: 'nm1', l: 'Director' }] })
+  }
+  const guest = { authenticated: false, env: {} }
+  const rows = await letterboxd(input, guest)
+  expect(rows).toHaveLength(1)
+  expect(await letterboxd({ resolve: rows[0].resolve }, guest)).toBe('https://letterboxd.com/film/night-sky/')
+  globalThis.fetch = async () => Response.redirect('https://example.com/film/night-sky/')
+  await expect(letterboxd({ resolve: 'tt23' }, guest)).rejects.toMatchObject({ status: 404 })
+})
+
+test('a guest can search YouTube without credentials', async () => {
+  globalThis.fetch = async (target, options) => {
+    expect(new URL(target).hostname).toBe('www.youtube.com')
+    expect(JSON.parse(options.body).query).toBe(input.query)
+    expect(options.headers).toEqual({ 'content-type': 'application/json' })
+    const videoRenderer = { videoId: '01234ABCdef', title: { runs: [{ text: 'Night Sky' }] } }
+    return Response.json({ contents: { items: [{ videoRenderer }, { videoRenderer }] } })
+  }
+  const rows = await youtube(input, { authenticated: false, env: {} })
+  expect(rows).toHaveLength(1)
+  expect(rows[0].url).toBe('https://www.youtube.com/watch?v=01234ABCdef')
 })
