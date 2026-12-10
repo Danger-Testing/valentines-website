@@ -8,10 +8,16 @@ import { listingId, playerOrigin } from "./danger-bouquet";
 
 export type Player = DangerEmbed | DangerStandalone;
 
+// Older published SDKs ignore this optional hint and still complete sign-in.
+export function signInForBouquet(player: Player, from: string) {
+  const signIn: (options?: { suggestedDisplayName: string }) => Promise<null> = player.signIn;
+  return signIn({ suggestedDisplayName: from.trim().slice(0, 100) });
+}
+
 export function useDangerPlayer() {
   const [player, setPlayer] = useState<Player | null>(null);
   const [savedStateId, setSavedStateId] = useState<string | null>(null);
-  const [viewerId, setViewerId] = useState<number | null>(null);
+  const [viewer, setViewer] = useState<NonNullable<Player["state"]>["viewer"]>(null);
   const [phase, setPhase] = useState<"opening" | "ready" | "failed">("opening");
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -33,7 +39,7 @@ export function useDangerPlayer() {
         }
         setPlayer(connection);
         connection.subscribe((state) => {
-          setViewerId(state?.viewer?.id ?? null);
+          setViewer(state?.viewer ?? null);
           if (state) {
             setSavedStateId(state.savedStateId ?? null);
             setPhase("ready");
@@ -49,7 +55,8 @@ export function useDangerPlayer() {
   return {
     player,
     savedStateId,
-    viewerId,
+    viewerId: viewer?.id ?? null,
+    viewerName: viewer?.display?.trim() || viewer?.handle || "",
     phase,
     retry: () => setAttempt((n) => n + 1),
   };

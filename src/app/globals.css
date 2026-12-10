@@ -389,3 +389,39 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+.bouquet-title {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .25rem;
+  top: max(1rem, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(32rem, 45vw);
+  color: #141414;
+  text-align: center;
+  font-size: clamp(1rem, 2vw, 1.5rem);
+  line-height: 1.25;
+}
+.bouquet-new { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: white; color: #141414; box-shadow: 0 1px 4px #0002; cursor: pointer; }
+.bouquet-new:focus-visible { outline: 2px solid #db234f; }
+.bouquet-title :is(h1, input) {
+  min-width: 0;
+  max-width: calc(100% - 3rem);
+  field-sizing: content;
+  border-radius: .5rem;
+  padding: .25rem .5rem;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bouquet-title input::placeholder { color: inherit; opacity: 1; }
+.bouquet-title input:focus { background: white; outline: 2px solid #db234f; }
+@media (max-width: 640px) {
+  .bouquet-editor { --stage-top: calc(7.5rem + env(safe-area-inset-top)); }
+  .bouquet-title { top: calc(5.5rem + env(safe-area-inset-top)); width: min(90vw, 30rem); }
+}

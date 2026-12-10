@@ -25,6 +25,7 @@ export interface MediaItem {
 }
 
 export interface BouquetData {
+  custom_title?: string | null;
   image_url: string | null;
   paths: Point[][];
   items: MediaItem[];

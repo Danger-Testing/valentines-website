@@ -1,4 +1,4 @@
-import type { MediaItem } from "./bouquet";
+import type { BouquetData, MediaItem } from "./bouquet";
 
 export interface BouquetDraft {
   version: 1;
@@ -6,6 +6,7 @@ export interface BouquetDraft {
   flowerImage: string;
   bgColor: string;
   note: string;
+  customTitle?: string;
   fromName: string;
   toName: string;
   isGallery: boolean;
@@ -45,10 +46,57 @@ export function validDraft(value: unknown): value is BouquetDraft {
     ) &&
     /^#[0-9a-f]{6}$/i.test(draft.bgColor) &&
     typeof draft.note === "string" &&
+    (draft.customTitle === undefined || typeof draft.customTitle === "string") &&
     typeof draft.fromName === "string" &&
     typeof draft.toName === "string" &&
     typeof draft.isGallery === "boolean"
   );
+}
+
+export function matchesArrangement(draft: BouquetDraft, saved: BouquetData) {
+  return saved.image_url === `/${draft.flowerImage}.png` && saved.bg_color === draft.bgColor &&
+    (saved.note || "") === draft.note && (saved.custom_title || "") === (draft.customTitle || "") &&
+    (saved.from_name || "") === draft.fromName && (saved.to_name || "") === draft.toName &&
+    saved.items.length === draft.items.length && saved.items.every((item, index) => {
+      const other = draft.items[index];
+      return item.id === other.id && item.mediaId === other.mediaId && item.type === other.type &&
+        item.label === other.label && item.x === other.x && item.y === other.y &&
+        item.rotation === other.rotation && item.scale === other.scale;
+    });
+}
+
+const draftPrefix = "linkbouquet:draft:v1:";
+
+export function localDraftId(value: string | null) {
+  return value && (value === "new" || /^local-[a-f0-9-]{36}$/.test(value)) ? value : null;
+}
+
+const lastLocalDraft = "linkbouquet:last-local-draft";
+
+export function lastLocalDraftId() {
+  try { return localDraftId(localStorage.getItem(lastLocalDraft)) || "new"; }
+  catch { return "new"; }
+}
+
+export function rememberLocalDraft(id: string) {
+  try { localStorage.setItem(lastLocalDraft, id); } catch { /* Draft storage is optional. */ }
+}
+
+export function draftStorageKey(id: string) {
+  return draftPrefix + id;
+}
+
+export function listLocalDrafts() {
+  const drafts: { id: string; draft: BouquetDraft }[] = [];
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (!key.startsWith(draftPrefix)) continue;
+      const id = localDraftId(key.slice(draftPrefix.length));
+      const draft = id && readDraft(key);
+      if (id && draft) drafts.push({ id, draft });
+    }
+  } catch { /* Local storage can be disabled. */ }
+  return drafts;
 }
 
 export function readDraft(key: string): BouquetDraft | null {
@@ -67,6 +115,7 @@ export function writeDraft(key: string, draft: BouquetDraft): boolean {
     if (!validDraft(draft)) return false;
     if (
       !draft.items.length &&
+      !draft.customTitle &&
       !draft.fromName &&
       !draft.toName &&
       draft.note === "Happy Valentine's Day!\nI love you like the internet!" &&

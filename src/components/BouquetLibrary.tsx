@@ -3,6 +3,9 @@ import type { AppSaveCard } from "@dangertesting/sdk";
 import { publishSuffix } from "@/lib/danger-bouquet";
 import type { Player } from "@/lib/use-danger-player";
 
+import { listLocalDrafts } from "@/lib/drafts";
+import { getBouquetTitle } from "@/lib/bouquet-title";
+
 type LegacyOwner = { slug: string; secret: string };
 
 async function readLegacyOwners() {
@@ -21,8 +24,9 @@ async function readLegacyOwners() {
   return owners;
 }
 
-export function BouquetLibrary({ player, viewerId }: { player: Player; viewerId: number | null }) {
+export function BouquetLibrary({ player, viewerId, currentDraft }: { currentDraft?: string; player: Player; viewerId: number | null }) {
   const [legacy, setLegacy] = useState<LegacyOwner[]>([]);
+  const [drafts, setDrafts] = useState<ReturnType<typeof listLocalDrafts>>([]);
   const [cards, setCards] = useState<AppSaveCard[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -31,7 +35,10 @@ export function BouquetLibrary({ player, viewerId }: { player: Player; viewerId:
     setBusy(true);
     setError("");
     try {
-      if (!after) setLegacy(await readLegacyOwners());
+      if (!after) {
+        setDrafts(listLocalDrafts().filter(({ id }) => id !== currentDraft));
+        setLegacy(await readLegacyOwners());
+      }
       const page = await player.appSaves.listMine({ cursor: after });
       setCards((old) => after ? [...old, ...page.items] : page.items);
       setCursor(page.nextCursor);
@@ -65,6 +72,12 @@ export function BouquetLibrary({ player, viewerId }: { player: Player; viewerId:
       <ul className="mt-2 grid gap-2">
         {cards.map((card) => <li key={card.id}><a href={"/?save=" + encodeURIComponent(card.id)}>{card.title}</a></li>)}
       </ul>
+      {drafts.length > 0 && <section>
+        <h2 className="mt-2">Drafts on this device</h2>
+        <ul>{drafts.map(({ id, draft }) => <li key={id}><a href={`/?draft=${id}`}>
+          {getBouquetTitle(draft.fromName, draft.toName, draft.customTitle)}
+        </a></li>)}</ul>
+      </section>}
       {legacy.length > 0 && <section>
         <h2 className="mt-2">Earlier bouquets on this device</h2>
         <ul>{legacy.map((row) => <li key={row.slug}>
@@ -74,7 +87,7 @@ export function BouquetLibrary({ player, viewerId }: { player: Player; viewerId:
         </li>)}</ul>
       </section>}
       {busy && <p role="status">Loading…</p>}
-      {!busy && !error && !cards.length && !legacy.length && <p>Your saved bouquets will appear here.</p>}
+      {!busy && !error && !cards.length && !drafts.length && !legacy.length && <p>Your saved bouquets will appear here.</p>}
       {error && <button onClick={() => void load(cursor ?? undefined)}>{error} Retry</button>}
       {cursor && !busy && !error && <button onClick={() => void load(cursor)}>More bouquets</button>}
     </details>

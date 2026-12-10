@@ -58,7 +58,7 @@ async function createBouquet(frame, name) {
   await frame.getByRole("textbox", { name: "To", exact: true }).fill("Sam");
   await frame.getByLabel("Personal note").fill("A note from the staging smoke test.");
   assert.equal(await frame.getByLabel("Show artwork in link previews", { exact: false }).count(), 0);
-  await frame.getByRole("button", { name: "Save & Share ⚘", exact: true }).click();
+  await frame.getByRole("button", { name: "Create share link", exact: true }).click();
   return frame.getByLabel("Bouquet share link").inputValue();
 }
 function readShare(url) {
@@ -89,8 +89,6 @@ try {
   stage = "switch saves from the embedded library";
   await frame.getByRole("link", { name: "Link Bouquet home" }).click();
   await frame.getByText("My bouquets", { exact: true }).waitFor();
-  const resume = frame.getByRole("button", { name: "Resume draft" });
-  if (await resume.isVisible()) await resume.click();
   await frame.getByText("My bouquets", { exact: true }).click();
   await frame.getByRole("link", { name: new RegExp(name) }).click();
   await frame.getByText("A note from the staging smoke test.", { exact: true }).waitFor();
@@ -112,7 +110,8 @@ try {
   stage = "restore pending gallery publication";
   await frame.getByRole("button", { name: "Publish to gallery" }).click();
   await enter(page, shared);
-  await frame.getByRole("button", { name: "Publish bouquet", exact: true }).click();
+  await frame.getByText("My bouquet", { exact: true }).click();
+  await frame.getByRole("button", { name: "Publish to gallery", exact: true }).click();
   stage = "publish discussion receipt";
   await frame.getByRole("button", { name: "Claim and publish bouquet" }).click();
   const published = await frame.getByLabel("Bouquet share link").inputValue();
@@ -226,7 +225,6 @@ try {
   assert(artwork);
   assert.match((await guest.request.get(artwork)).headers()["content-type"], /^image\//);
   await directPage.goto(origin);
-  await directPage.getByRole("button", { name: "Resume draft" }).click();
   await directPage.getByText("My bouquets", { exact: true }).click();
   await directPage.getByRole("link", { name: new RegExp(localName) }).click();
   await directPage.getByText("My bouquet", { exact: true }).click();
@@ -264,7 +262,6 @@ try {
     }));
   });
   await directPage.goto(origin);
-  await directPage.getByRole("button", { name: "Resume draft" }).click();
   await directPage.getByText("My bouquets", { exact: true }).click();
   await directPage.getByRole("button", { name: "Claim lilium-alba-" }).click();
   await directPage.getByRole("link", { name: "Earlier + Bouquet's Link Bouquet" }).waitFor();

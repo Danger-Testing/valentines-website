@@ -28,3 +28,10 @@ test("the app-level action is available to viewers once per participant", async 
     role: "viewer", once: "participant", notify: { recipients: ["owner"], view: "bouquet" },
   });
 });
+
+test("uses a saved title override and preserves envelope-only titles from earlier bouquets", () => {
+  const snapshot = { kind: "bouquet", title: "Night garden", data: { items: [], from_name: "Mira", to_name: "Jo" } };
+  expect(readArrangement(snapshot).custom_title).toBe("Night garden");
+  expect(readArrangement({ ...snapshot, title: "Mira + Jo's Link Bouquet" }).custom_title).toBeNull();
+  expect(readArrangement({ ...snapshot, data: { ...snapshot.data, custom_title: "New title" } }).custom_title).toBe("New title");
+});

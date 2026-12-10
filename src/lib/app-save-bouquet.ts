@@ -33,11 +33,16 @@ function validPath(value: unknown): value is Point[] {
     record(point) && Number.isFinite(point.x) && Number.isFinite(point.y));
 }
 
-export function readArrangement(snapshot: Pick<AppSaveSnapshot, "kind" | "data">): BouquetData {
+export function readArrangement(snapshot: Pick<AppSaveSnapshot, "kind" | "data"> & { title?: string }): BouquetData {
   const data: unknown = snapshot.data;
   if (snapshot.kind !== "bouquet" || !record(data) || !Array.isArray(data.items) ||
       !data.items.every(validMedia)) throw new Error("This save is not a Link Bouquet.");
+  const from = typeof data.from_name === "string" ? data.from_name : null;
+  const to = typeof data.to_name === "string" ? data.to_name : null;
+  // Older saves can have a title in the SDK envelope only.
+  const legacyTitle = snapshot.title !== getBouquetTitle(from || "", to || "") ? snapshot.title : null;
   return {
+    custom_title: typeof data.custom_title === "string" ? data.custom_title : legacyTitle ?? null,
     items: data.items,
     paths: Array.isArray(data.paths) && data.paths.every(validPath)
       ? data.paths.map((path) => path.map(({ x, y }) => ({ x, y }))) : [],
@@ -45,8 +50,8 @@ export function readArrangement(snapshot: Pick<AppSaveSnapshot, "kind" | "data">
       ? data.image_url : "/flowers.png",
     bg_color: typeof data.bg_color === "string" && /^#[\da-f]{6}$/i.test(data.bg_color)
       ? data.bg_color : "#ffffff",
-    from_name: typeof data.from_name === "string" ? data.from_name : null,
-    to_name: typeof data.to_name === "string" ? data.to_name : null,
+    from_name: from,
+    to_name: to,
     note: typeof data.note === "string" ? data.note : null,
   };
 }
@@ -63,22 +68,23 @@ export async function openBouquet(player: Player, slug: string, current: boolean
 export async function saveArrangement(
   player: Player,
   bouquet: BouquetData,
-  requestId: string,
+  requestId: string | null,
   previous: { save: AppSaveHandle; version: number } | null,
 ) {
-  const title = getBouquetTitle(bouquet.from_name || "", bouquet.to_name || "");
+  const title = getBouquetTitle(bouquet.from_name || "", bouquet.to_name || "", bouquet.custom_title);
   const data = {
+    custom_title: bouquet.custom_title?.trim() || null,
     image_url: bouquet.image_url, bg_color: bouquet.bg_color ?? null,
     items: bouquet.items.map((item) => ({ ...item })),
     paths: bouquet.paths.map((path) => path.map((point) => ({ ...point }))),
     from_name: bouquet.from_name ?? null, to_name: bouquet.to_name ?? null, note: bouquet.note ?? null,
   };
-  const save = previous?.save ?? await player.appSaves.create({ kind: "bouquet", title, data, requestId });
+  const save = previous?.save ?? await player.appSaves.create({ kind: "bouquet", title, data, requestId: requestId ?? undefined });
   if (previous) await save.update({ title, data, expectedVersion: previous.version });
   return save;
 }
 
 export async function setArtwork(save: AppSaveHandle, bouquet: BouquetData) {
-  const title = getBouquetTitle(bouquet.from_name || "", bouquet.to_name || "");
+  const title = getBouquetTitle(bouquet.from_name || "", bouquet.to_name || "", bouquet.custom_title);
   await save.setPreview({ image: await renderBouquetPreview(bouquet), alt: title });
 }

@@ -1,5 +1,6 @@
 import type { AppSaveHandle, AppSaveSnapshot } from "@dangertesting/sdk";
 import { openBouquet, readArrangement, saveArrangement, setArtwork } from "@/lib/app-save-bouquet";
+import { getBouquetTitle } from "@/lib/bouquet-title";
 import { BouquetLibrary } from "@/components/BouquetLibrary";
 import { BouquetSaveControls } from "@/components/BouquetSaveControls";
 import { useState, useRef, useCallback, useEffect } from "react";
@@ -8,10 +9,15 @@ import type { MediaItem, MediaType } from "@/lib/bouquet";
 import {
   DEFAULT_FLOWER_IMAGE,
   readDraft,
+  localDraftId,
+  lastLocalDraftId,
+  rememberLocalDraft,
+  draftStorageKey,
+  matchesArrangement,
   writeDraft,
   type BouquetDraft,
 } from "@/lib/drafts";
-import { useDangerPlayer } from "@/lib/use-danger-player";
+import { useDangerPlayer, signInForBouquet } from "@/lib/use-danger-player";
 import { useBouquetPublication } from "@/lib/use-bouquet-publication";
 import { useDialogViewport } from "@/lib/use-dialog-viewport";
 import { PointerDrag } from "@/lib/pointer-gestures";
@@ -36,13 +42,38 @@ export function LoadingFallback() {
   );
 }
 
+// A player reload recreates its iframe at the app root. Keep the current edit
+// route in this tab, scoped to the connected viewer.
+function embeddedEdit(viewerId: number | null, saveId?: string | null) {
+  const key = `linkbouquet:editor:${viewerId ?? "guest"}`;
+  try {
+    if (saveId === undefined) return sessionStorage.getItem(key);
+    if (saveId) sessionStorage.setItem(key, saveId);
+    else sessionStorage.removeItem(key);
+  } catch { /* Explicit editor URLs still work without session storage. */ }
+  return null;
+}
+
 export default function HomeClient() {
-  const params = new URLSearchParams(location.search);
   const danger = useDangerPlayer();
   if (danger.phase === "opening") return <LoadingFallback />;
   if (danger.phase === "failed") return <div role="alert" className="p-6">The Danger player couldn’t connect. <button onClick={danger.retry}>Try again</button></div>;
-  const slug = params.get("save") || params.get("b") || danger.savedStateId || params.get("s");
-  return <Home key={JSON.stringify([params.toString(), slug])} slug={slug} danger={danger} />;
+  return <ConnectedHome danger={danger} />;
+}
+
+function ConnectedHome({ danger }: { danger: ReturnType<typeof useDangerPlayer> }) {
+  const [params] = useState(() => new URLSearchParams(location.search));
+  const [lastDraftId] = useState(lastLocalDraftId);
+  const [lastEdit] = useState(() => danger.player?.isInsideDanger
+    ? { viewerId: danger.viewerId, id: embeddedEdit(danger.viewerId) } : null);
+  const draftId = localDraftId(params.get("draft"));
+  let slug = params.get("save") || params.get("b") || (draftId ? null : danger.savedStateId) || params.get("s");
+  let editRequested = params.get("edit") === "1";
+  if (!slug && !draftId && lastEdit?.viewerId === danger.viewerId && lastEdit.id) {
+    slug = lastEdit.id;
+    editRequested = true;
+  }
+  return <Home editRequested={editRequested} key={JSON.stringify([params.toString(), slug])} slug={slug} draftId={draftId || lastDraftId} danger={danger} />;
 }
 
 const FLOWER_OPTIONS = [
@@ -129,11 +160,12 @@ function readLinkDrop(transfer: DataTransfer) {
   return parseUrl(address || transfer.getData("text/plain"));
 }
 
-function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof useDangerPlayer> }) {
+function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean; slug: string | null; draftId: string; danger: ReturnType<typeof useDangerPlayer> }) {
   const publication = useBouquetPublication(danger.player, danger.viewerId);
-  const editRequested = new URLSearchParams(location.search).get("edit") === "1";
 
-  const [items, setItems] = useState<MediaItem[]>([]);
+  const initialDraftKey = draftStorageKey(slug || draftId);
+  const [initialDraft] = useState(() => (!slug || editRequested) ? readDraft(initialDraftKey) : null);
+  const [items, setItems] = useState<MediaItem[]>(initialDraft?.items || []);
   const [showInput, setShowInput] = useState(false);
   const openLinkInput = () => {
     setShowStyle(false);
@@ -171,18 +203,19 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
     Boolean(slug) && !editRequested,
   );
   const [flowerImage, setFlowerImage] =
-    useState<FlowerOption>(DEFAULT_FLOWER_IMAGE);
-  const [bgColor, setBgColor] = useState("#ffffff");
+    useState<FlowerOption>(initialDraft?.flowerImage as FlowerOption || DEFAULT_FLOWER_IMAGE);
+  const [bgColor, setBgColor] = useState(initialDraft?.bgColor || "#ffffff");
   const [showNoteModal, setShowNoteModal] = useState(false);
   const [note, setNote] = useState(
-    "Happy Valentine's Day!\nI love you like the internet!",
+    initialDraft?.note ?? "Happy Valentine's Day!\nI love you like the internet!",
   );
-  const [fromName, setFromName] = useState("");
-  const [toName, setToName] = useState("");
+  const [fromName, setFromName] = useState(initialDraft?.fromName || "");
+  const [toName, setToName] = useState(initialDraft?.toName || "");
+  const [customTitle, setCustomTitle] = useState(initialDraft?.customTitle || "");
   const [savedNote, setSavedNote] = useState<string | null>(null);
   const [savedFromName, setSavedFromName] = useState<string | null>(null);
   const [savedToName, setSavedToName] = useState<string | null>(null);
-  const [isGallery, setIsGallery] = useState(false);
+  const [isGallery, setIsGallery] = useState(initialDraft?.isGallery ?? false);
   const [canvasScale, setCanvasScale] = useState(1);
   const [toast, setToast] = useState<{
     message: string;
@@ -190,45 +223,48 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
   } | null>(null);
 
   const canvasRef = useRef<HTMLDivElement>(null);
-  const [draftReady, setDraftReady] = useState(false);
-  const [pendingDraft, setPendingDraft] = useState<BouquetDraft | null>(null);
   const [draftStatus, setDraftStatus] = useState("");
   const [undoStack, setUndoStack] = useState<MediaItem[][]>([]);
-  const draftKey = `linkbouquet:draft:v1:${slug || "new"}`;
+  const knownSave = Boolean(activeSave || slug);
+  const attribution = danger.viewerId && (!knownSave || !fromName.trim()) ? danger.viewerName : fromName;
+  const title = getBouquetTitle(attribution, toName, customTitle);
+  const draftKey = activeSave ? draftStorageKey(activeSave.id) : initialDraftKey;
   const checkpoint = () =>
     setUndoStack((previous) => [...previous.slice(-29), items]);
 
   useEffect(() => {
-    let cancelled = false;
-    Promise.resolve().then(() => {
-      if (cancelled || isViewingShared) return;
-      setPendingDraft(readDraft(draftKey));
-      setDraftReady(true);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [draftKey, isViewingShared]);
+    if (!slug && !activeSave) rememberLocalDraft(draftId);
+    if (!danger.player?.isInsideDanger || isViewingShared || isLoading) return;
+    embeddedEdit(danger.viewerId, activeSave?.id ?? null);
+  }, [slug, activeSave, draftId, isViewingShared, isLoading, danger.player, danger.viewerId]);
+
+  async function startBouquet() {
+    if (danger.player?.isInsideDanger) embeddedEdit(danger.viewerId, null);
+    const next = `local-${crypto.randomUUID()}`;
+    if (danger.savedStateId && danger.player?.isInsideDanger) {
+      rememberLocalDraft(next);
+      try { await danger.player.openRoot(); }
+      catch { showToast("Could not open a new bouquet. Please try again."); return; }
+    } else if (!knownSave && !new URLSearchParams(location.search).has("draft")) {
+      history.replaceState(history.state, "", `/?draft=${draftId}`);
+    }
+    location.assign(`/?draft=${next}`);
+  }
 
   useEffect(() => {
     if (
-      !draftReady ||
-      pendingDraft ||
       isViewingShared ||
       isLoading ||
       loadError
     )
       return;
-    const success = writeDraft(draftKey, {
-      version: 1,
-      items,
-      flowerImage,
-      bgColor,
-      note,
-      fromName,
-      toName,
-      isGallery,
-    });
+    const draft: BouquetDraft = { version: 1, items, flowerImage, bgColor, note, customTitle, fromName, toName, isGallery };
+    let success = true;
+    if (saveSnapshot && matchesArrangement(draft, readArrangement(saveSnapshot))) {
+      try { localStorage.removeItem(draftKey); } catch { success = false; }
+    } else {
+      success = writeDraft(draftKey, draft);
+    }
     // Storage is external state; report unavailable storage rather than claiming a save.
     const timer = setTimeout(
       () =>
@@ -242,8 +278,8 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
     return () => clearTimeout(timer);
   }, [
     draftKey,
-    draftReady,
-    pendingDraft,
+    customTitle,
+    saveSnapshot,
     isViewingShared,
     isLoading,
     loadError,
@@ -256,17 +292,22 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
     isGallery,
   ]);
 
-  const resumeDraft = () => {
-    if (!pendingDraft) return;
-    setItems(pendingDraft.items);
-    setFlowerImage(pendingDraft.flowerImage as FlowerOption);
-    setBgColor(pendingDraft.bgColor);
-    setNote(pendingDraft.note);
-    setFromName(pendingDraft.fromName);
-    setToName(pendingDraft.toName);
-    setIsGallery(pendingDraft.isGallery);
-    setPendingDraft(null);
-  };
+  // Older builds left a gallery save under the root draft key. Recover its identity
+  // without interrupting editing or applying the receipt to another local draft.
+  const pendingSaveId = publication.pending?.slug;
+  useEffect(() => {
+    if (activeSave || slug || draftId !== "new" || !initialDraft || !pendingSaveId || !danger.player) return;
+    let cancelled = false;
+    void openBouquet(danger.player, pendingSaveId, false).then(({ save, snapshot, data }) => {
+      if (cancelled || !snapshot.permissions.edit || !matchesArrangement(initialDraft, data)) return;
+      setActiveSave(save);
+      setSaveSnapshot(snapshot);
+      writeVersion.current = snapshot.version;
+      history.replaceState(history.state, "", `/?save=${encodeURIComponent(save.id)}&edit=1`);
+      try { localStorage.removeItem(initialDraftKey); } catch { /* The edit URL retains the identity. */ }
+    }).catch(() => { /* Keep editing the local copy. */ });
+    return () => { cancelled = true; };
+  }, [activeSave, slug, draftId, initialDraft, initialDraftKey, pendingSaveId, danger.player]);
   const copyResetTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
@@ -344,25 +385,24 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
       load()
         .then((result) => {
           if (cancelled) return;
-          setItems(result.items);
+          const draft = isEditMode ? initialDraft : null;
+          setItems(draft?.items ?? result.items);
+          setCustomTitle(draft ? draft.customTitle || "" : result.custom_title || "");
           setSavedNote(result.note || null);
           setSavedFromName(result.from_name || null);
           setSavedToName(result.to_name || null);
-          setBgColor(result.bg_color || "#ffffff");
+          setBgColor(draft?.bgColor || result.bg_color || "#ffffff");
           // Also set editable note/names if in edit mode
           if (isEditMode) {
-            setNote(
-              result.note ||
-                "Happy Valentine's Day!\nI love you like the internet!",
-            );
-            setFromName(result.from_name || "");
-            setToName(result.to_name || "");
+            setNote(draft?.note ?? result.note ?? "");
+            setFromName(draft?.fromName ?? result.from_name ?? "");
+            setToName(draft?.toName ?? result.to_name ?? "");
           }
           // Set the flower image based on saved image_url
           const match = FLOWER_OPTIONS.find(
             (opt) => result.image_url === `/${opt}.png`,
           );
-          setFlowerImage(match || "flowers");
+          setFlowerImage(draft?.flowerImage as FlowerOption || match || "flowers");
           // Only set as viewing shared if not in edit mode
           if (isEditMode) {
             setIsViewingShared(false);
@@ -382,7 +422,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
         cancelled = true;
       };
     }
-  }, [slug, editRequested, retryKey, danger.player, danger.savedStateId]);
+  }, [slug, editRequested, initialDraft, retryKey, danger.player, danger.savedStateId]);
 
   useEffect(() => {
     if (!activeSave || !isViewingShared) return;
@@ -396,6 +436,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
       setSaveSnapshot(snapshot);
       writeVersion.current = snapshot.version;
       setItems(updated.items);
+      setCustomTitle(updated.custom_title || "");
       setSavedNote(updated.note || null);
       setSavedFromName(updated.from_name || null);
       setSavedToName(updated.to_name || null);
@@ -409,41 +450,54 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
     setIsSaving(true);
     setSaveError(null);
     try {
-      if (isGallery && publication.pending) {
+      if (!knownSave && isGallery && publication.pending) {
         setSaveError("Finish publishing your saved bouquet first.");
         return;
       }
       const bouquetData = {
+        custom_title: customTitle.trim() || null,
         image_url: `/${flowerImage}.png`,
         paths: saveSnapshot ? readArrangement(saveSnapshot).paths : [],
         items,
         note: note.trim() ? note : null,
         bg_color: bgColor,
-        from_name: fromName.trim() ? fromName : null,
+        from_name: attribution.trim() || null,
         to_name: toName.trim() ? toName : null,
       };
 
       if (!danger.player?.appSaves.supported) throw new Error("App Saves is unavailable.");
-      createRequest.current ??= crypto.randomUUID();
+
       const previous = activeSave && writeVersion.current !== null
         ? { save: activeSave, version: writeVersion.current } : null;
+      if (!previous) createRequest.current ??= crypto.randomUUID();
       const save = await saveArrangement(danger.player, bouquetData, createRequest.current, previous);
+      setFromName(attribution);
       setActiveSave(save);
       const snapshot = await save.read();
       writeVersion.current = snapshot.version;
       setSaveSnapshot(snapshot);
       await setArtwork(save, bouquetData);
-      const audience = snapshot.sharing.audience === "public" ? "public" : "unlisted";
-      const share = await save.setSharing({
-        audience, linkRole: "viewer", publicRole: "viewer",
-      });
+      if (previous && !createRequest.current) {
+        setShowNoteModal(false);
+        showToast("Bouquet saved.", "success");
+        return;
+      }
+      const share = await save.setSharing({ audience: "unlisted", linkRole: "viewer" });
       if (!share.url) throw new Error("The share link could not be created.");
       const shared = await save.read();
       writeVersion.current = shared.version;
       setSaveSnapshot(shared);
+      createRequest.current = null;
+      const editUrl = new URL(location.href);
+      editUrl.searchParams.delete("draft");
+      editUrl.searchParams.set("save", save.id);
+      editUrl.searchParams.set("edit", "1");
+      history.replaceState(history.state, "", editUrl);
+      try { localStorage.removeItem(initialDraftKey); } catch { /* The URL retains the save identity. */ }
       setShareUrl(share.url);
       setSaveError(null);
       setShowNoteModal(false);
+      setShowLinkOnly(false);
       setIsShareUrlCopied(false);
       if (isGallery) {
         const intent = { slug: save.id, url: danger.player.shareUrl("save." + save.id),
@@ -483,7 +537,6 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
       showStyle ||
       showNoteModal ||
       shareUrl ||
-      pendingDraft ||
       showModal
     ) {
       return false;
@@ -663,7 +716,6 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
         showStyle ||
         showNoteModal ||
         shareUrl ||
-        pendingDraft ||
         showModal
       )
         return;
@@ -699,7 +751,6 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
         !showStyle &&
         !showNoteModal &&
         !shareUrl &&
-        !pendingDraft &&
         !showModal &&
         !(
           event.target instanceof Element &&
@@ -714,7 +765,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
         }
         return;
       }
-      if (event.key !== "Escape" || isSaving || pendingDraft) return;
+      if (event.key !== "Escape" || isSaving) return;
       setShowModal(null);
       setShowStyle(false);
       setShowInput(false);
@@ -734,7 +785,6 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
     showModal,
     showNoteModal,
     shareUrl,
-    pendingDraft,
     isSaving,
     items,
     undoStack,
@@ -746,8 +796,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
       showInput ||
       showStyle ||
       showNoteModal ||
-      shareUrl ||
-      (pendingDraft && !isLoading),
+      shareUrl,
     ),
   );
 
@@ -758,8 +807,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
       showInput ||
       showStyle ||
       showNoteModal ||
-      shareUrl ||
-      (pendingDraft && !isLoading);
+      shareUrl;
     if (!isModalOpen) return;
 
     const handleTab = (e: KeyboardEvent) => {
@@ -817,7 +865,6 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
     showStyle,
     showNoteModal,
     shareUrl,
-    pendingDraft,
     isLoading,
   ]);
 
@@ -890,24 +937,47 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
   const publishStep = !showLinkOnly && Boolean(shareUrl && publication.pending?.url === shareUrl);
   const recoverable = publication.pending;
   function openEditor(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (danger.player?.isInsideDanger) embeddedEdit(danger.viewerId, null);
     if (!danger.savedStateId || !danger.player?.isInsideDanger) return;
     event.preventDefault();
     void danger.player.openRoot().then(() => {
       if (location.search || location.hash) location.replace("/");
     }).catch(() => showToast("Could not return to the editor. Please try again.", "error"));
   }
-  const openPublication = () => {
-    if (!recoverable) return;
+  function openPublication() {
+    if (!activeSave || !danger.player) return;
+    if (recoverable && recoverable.slug !== activeSave.id) {
+      showToast("Finish sharing your other bouquet first.");
+      return;
+    }
+    const intent = recoverable ?? { slug: activeSave.id, url: danger.player.shareUrl("save." + activeSave.id),
+      viewerId: danger.viewerId, clientMessageId: crypto.randomUUID() };
+    publication.remember(intent);
     setSignInError("");
+    setShowNoteModal(false);
     setShowLinkOnly(false);
-    setShareUrl(recoverable.url);
-  };
+    setShareUrl(intent.url);
+  }
+  function refreshSharing(next: AppSaveSnapshot) {
+    if (saveSnapshot && JSON.stringify(next.data) === JSON.stringify(saveSnapshot.data)) {
+      writeVersion.current = next.version;
+    }
+    setSaveSnapshot(next);
+  }
+  async function publishCurrentBouquet() {
+    await publication.retry();
+    if (activeSave) {
+      try { refreshSharing(await activeSave.read()); }
+      catch { showToast("Reopen the bouquet to refresh its sharing settings."); }
+    }
+  }
   async function shareLinkOnly() {
     try {
       if (publication.pending && danger.player) {
         const save = await danger.player.appSaves.open(publication.pending.slug);
         const sharing = await save.setSharing({ audience: "unlisted", linkRole: "viewer" });
         if (!sharing.url) throw new Error("Missing share link");
+        if (save.id === activeSave?.id) refreshSharing(await save.read());
         setShareUrl(sharing.url);
       }
       await publication.keepUnlisted();
@@ -924,7 +994,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
       return;
     }
     try {
-      await danger.player.signIn();
+      await signInForBouquet(danger.player, isViewingShared ? savedFromName || "" : attribution);
     } catch {
       setSignInError("Sign-in could not open. Please try again.");
     }
@@ -956,7 +1026,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
     );
 
   // Loading state
-  if (isLoading || (!isViewingShared && !draftReady)) {
+  if (isLoading) {
     return <LoadingFallback />;
   }
 
@@ -1239,6 +1309,18 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
         />
       </a>
 
+      <div className="bouquet-title">
+        {isViewingShared ? <h1 title={saveSnapshot?.title}>{saveSnapshot?.title}</h1> : (
+          <input aria-label="Bouquet title" maxLength={200} value={customTitle}
+            placeholder={getBouquetTitle(attribution, toName)} title={title}
+            onChange={(event) => setCustomTitle(event.target.value)} />
+        )}
+        <button type="button" aria-label="New bouquet" title="New bouquet"
+          className="bouquet-new" onClick={startBouquet}>
+          <Plus aria-hidden="true" size={18} />
+        </button>
+      </div>
+
       {/* Decorative link image */}
       <div className="fixed bottom-0 left-0 z-40 hidden md:block">
         <img
@@ -1286,19 +1368,11 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
       )}
 
       {!isViewingShared && !showNoteModal && !shareUrl && danger.player && (
-        <BouquetLibrary key={danger.viewerId ?? "guest"} player={danger.player} viewerId={danger.viewerId} />
+        <BouquetLibrary currentDraft={activeSave || slug ? undefined : draftId} key={danger.viewerId ?? "guest"} player={danger.player} viewerId={danger.viewerId} />
       )}
-      {activeSave && saveSnapshot && danger.player && (isViewingShared || shareUrl) && (
+      {activeSave && saveSnapshot && danger.player && isViewingShared && !shareUrl && (
         <BouquetSaveControls save={activeSave} snapshot={saveSnapshot} player={danger.player}
-          viewerId={danger.viewerId} publishing={Boolean(publication.pending)} legacyProof={legacyProof}
-          onPublish={() => {
-            if (!danger.player) return;
-            const intent = { slug: activeSave.id, url: danger.player.shareUrl("save." + activeSave.id),
-              viewerId: danger.viewerId, clientMessageId: crypto.randomUUID() };
-            publication.remember(intent);
-            setShareUrl(intent.url);
-            setShowLinkOnly(false);
-          }}
+          from={savedFromName || ""} viewerId={danger.viewerId} legacyProof={legacyProof} onPublish={openPublication}
           onChange={(next) => {
             setSaveSnapshot(next);
             writeVersion.current = next.version;
@@ -1420,55 +1494,22 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
                 setShowNoteModal(true);
               }}
               disabled={items.length === 0}
-              aria-label="Save and share your bouquet"
+              aria-label={knownSave ? "Save" : "Save and share your bouquet"}
               className="h-12 w-full rounded-lg bg-[#DB234F] hover:bg-[#B81D42] transition-all flex items-center justify-center text-white disabled:opacity-50 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#DB234F]/50"
             >
               <span className="font-medium text-sm md:text-base">
-                Save & Share ⚘
+                {knownSave ? "Save" : "Save & Share ⚘"}
               </span>
             </button>
           </div>
         </div>
       )}
 
-      {!isViewingShared && !pendingDraft && (
+      {!isViewingShared && (
         <p className="sr-only" role="status">
           {draftStatus}
         </p>
       )}
-      {pendingDraft && !isViewingShared && (
-        <div
-          role="dialog"
-          tabIndex={-1}
-          aria-modal="true"
-          aria-labelledby="resume-title"
-          className="dialog-viewport fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm p-4"
-        >
-          <div className="dialog-panel overflow-y-auto rounded-2xl bg-white p-6 max-w-sm text-black shadow-xl">
-            <h2 id="resume-title" className="text-xl font-medium">
-              Your bouquet is still here
-            </h2>
-            <p className="my-4 text-sm text-black/60">
-              Pick up your saved draft with {pendingDraft.items.length}{" "}
-              {pendingDraft.items.length === 1 ? "link" : "links"}, or start
-              fresh.
-            </p>
-            <button
-              className="rounded-lg bg-[#DB234F] px-5 py-3 text-white"
-              onClick={resumeDraft}
-            >
-              Resume draft
-            </button>
-            <button
-              className="ml-3 underline text-sm"
-              onClick={() => setPendingDraft(null)}
-            >
-              Start fresh
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Note Modal for Save */}
       {showNoteModal && (
         <div
@@ -1486,11 +1527,17 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
             onClick={(e) => e.stopPropagation()}
           >
             <div className="min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-6">
-              <h2 id="save-modal-title" className="mb-4 text-xl font-medium">Add a note</h2>
+              <h2 id="save-modal-title" className="mb-4 text-xl font-medium">{knownSave ? "Save bouquet" : "Save & share bouquet"}</h2>
+              <label className="mb-3 grid gap-1 text-sm text-black/65">
+                Bouquet title
+                <input maxLength={200} value={customTitle} placeholder={getBouquetTitle(attribution, toName)}
+                  onChange={(e) => setCustomTitle(e.target.value)}
+                  className="min-w-0 rounded-lg bg-black/5 px-3 py-2.5 text-base text-black placeholder:text-black/65" />
+              </label>
               <div className="mb-3 grid grid-cols-2 gap-3">
                 <label className="grid gap-1 text-sm text-black/65">
                   From
-                  <input maxLength={200} value={fromName} onChange={(e) => setFromName(e.target.value)}
+                  <input maxLength={200} value={attribution} readOnly={Boolean(danger.viewerId)} onChange={(e) => setFromName(e.target.value)}
                     className="min-w-0 rounded-lg bg-black/5 px-3 py-2.5 text-base text-black" />
                 </label>
                 <label className="grid gap-1 text-sm text-black/65">
@@ -1502,13 +1549,20 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
               <textarea aria-label="Personal note" maxLength={10000} value={note}
                 onChange={(e) => setNote(e.target.value)} rows={2}
                 className="block min-h-20 w-full resize-y rounded-lg bg-black/5 px-3 py-2.5 text-base leading-snug" />
-              <label className="mt-3 flex min-h-11 cursor-pointer items-center justify-between border-t border-black/10 pt-2">
-                <span>Show in gallery</span>
-                <input type="checkbox" checked={isGallery} onChange={(e) => setIsGallery(e.target.checked)} className="peer sr-only" />
-                <span aria-hidden="true" className="flex h-6 w-10 items-center rounded-full bg-black/20 p-0.5 transition-colors peer-checked:bg-[#DB234F] peer-focus-visible:outline-2">
-                  <span className={`h-5 w-5 rounded-full bg-white shadow transition-transform ${isGallery ? "translate-x-4" : ""}`} />
-                </span>
-              </label>
+              {knownSave && activeSave && saveSnapshot && danger.player ? (
+                <BouquetSaveControls inline save={activeSave} snapshot={saveSnapshot} player={danger.player}
+                  from={attribution} viewerId={danger.viewerId} onPublish={openPublication}
+                  onChange={refreshSharing} />
+              ) : (
+                <fieldset className="mt-3 grid gap-2 text-sm text-black">
+                  <legend className="mb-2 font-medium">Sharing</legend>
+                  <label><input type="radio" name="sharing" checked={!isGallery} onChange={() => setIsGallery(false)} /> Anyone with the link</label>
+                  <label><input type="radio" name="sharing" checked={isGallery} onChange={() => setIsGallery(true)} /> Publish to gallery</label>
+                </fieldset>
+              )}
+              {recoverable && recoverable.slug !== activeSave?.id && (
+                <a className="mt-3 block text-sm underline" href={`/?save=${encodeURIComponent(recoverable.slug)}&edit=1`}>Continue sharing your earlier bouquet</a>
+              )}
               {saveError && (
                 <p role="alert" className="mb-4 text-sm text-red-800">
                   {saveError}
@@ -1531,18 +1585,11 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
                 disabled={isSaving}
                 className="flex-1 px-4 py-3 bg-[#DB234F] backdrop-blur-md text-white rounded-lg transition-colors font-medium disabled:opacity-50 cursor-pointer"
               >
-                {isSaving ? "Saving..." : "Save & Share ⚘"}
+                {isSaving ? "Saving…" : knownSave ? "Save" : isGallery ? "Continue" : "Create share link"}
               </button>
             </div>
           </div>
         </div>
-      )}
-
-      {!shareUrl && recoverable && recoverable.slug !== publication.publishedSlug &&
-          (!slug || recoverable.slug === slug || recoverable.slug === activeSave?.id) && (
-        <button className="fixed bottom-4 left-1/2 z-[70] max-w-[90vw] -translate-x-1/2 rounded-lg bg-white px-4 py-3 shadow" onClick={openPublication}>
-          Publish bouquet
-        </button>
       )}
 
       {shareUrl && (
@@ -1582,15 +1629,19 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
                     </button>
                   </div>
                 ) : !publication.error ? (
-                  <button className="rounded-lg bg-[#DB234F] px-4 py-3 text-white" onClick={() => void publication.retry()}>
+                  <button className="rounded-lg bg-[#DB234F] px-4 py-3 text-white" onClick={() => void publishCurrentBouquet()}>
                     Claim and publish bouquet
                   </button>
                 ) : publication.error && (
                   <div className="grid gap-2">
-                    <button className="rounded-lg bg-[#DB234F] px-4 py-3 text-white" onClick={() => void publication.retry()}>Retry publication</button>
+                    <button className="rounded-lg bg-[#DB234F] px-4 py-3 text-white" onClick={() => void publishCurrentBouquet()}>Retry publication</button>
                     <button className="rounded-lg bg-black/5 px-4 py-3" onClick={shareLinkOnly}>Share the link</button>
                   </div>
                 )}
+                <button className="justify-self-start text-sm underline" onClick={async () => {
+                  await publication.keepUnlisted();
+                  setShareUrl(null);
+                }}>Cancel</button>
               </div>
             ) : (<>
             <div className="flex gap-2">
@@ -1631,7 +1682,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
                   if (navigator.share) {
                     try {
                       await navigator.share({
-                        title: "Link Bouquet",
+                        title: saveSnapshot?.title || title,
                         url: shareUrl,
                       });
                     } catch (error) {
