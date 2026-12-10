@@ -1668,6 +1668,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
       {/* URL Input Drawer (slides up from bottom) */}
       {showInput && (
         <AddLinkDrawer
+          player={danger.player} viewerId={danger.viewerId}
           isLink={(value) => parseUrl(value) !== null}
           onSubmitUrl={handleUrlSubmit}
           onClose={() => setShowInput(false)}

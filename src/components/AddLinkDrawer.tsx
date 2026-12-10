@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { Player } from "@/lib/use-danger-player";
+import { ProviderResults } from "./ProviderResults";
 import { ArrowUpRight, Link2, Search } from "lucide-react";
 import {
   LetterboxdIcon,
@@ -53,10 +55,13 @@ const SOURCES: Record<SearchSource, Source> = {
 };
 
 export function AddLinkDrawer({
+  player, viewerId,
   isLink,
   onSubmitUrl,
   onClose,
 }: {
+  player: Player | null;
+  viewerId: number | null;
   isLink: (value: string) => boolean;
   onSubmitUrl: (url: string) => boolean;
   onClose: () => void;
@@ -83,7 +88,7 @@ export function AddLinkDrawer({
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!isUrl) {
-      if (externalSearchUrl) window.open(externalSearchUrl, "_blank", "noopener,noreferrer");
+      if (externalSearchUrl && !(player && "functions" in player)) window.open(externalSearchUrl, "_blank", "noopener,noreferrer");
     } else if (onSubmitUrl(trimmed)) {
       inputRef.current?.blur();
     } else {
@@ -191,6 +196,9 @@ export function AddLinkDrawer({
             </p>
           )}
 
+          {externalSearchUrl && <ProviderResults key={[sourceId, trimmed, viewerId].join(":")} player={player}
+            name={{ youtube: "searchYouTube", spotify: "searchSpotify", twitter: "searchX", letterboxd: "searchLetterboxd" }[sourceId]}
+            query={trimmed} onAdd={onSubmitUrl} />}
           {externalSearchUrl && (
             <div className="rounded-lg bg-white p-3 text-sm text-black ring-1 ring-black/5">
               <a

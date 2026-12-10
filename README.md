@@ -1,12 +1,25 @@
 # Link Bouquet
 
-Link Bouquet is a static React app. Danger App Saves stores bouquets, artwork, ownership, sharing, gallery publication and thank-you receipts. Unfinished edits stay in the browser. Cards for websites, Substack and Letterboxd use `danger.linkPreviews.resolve(url)`. Provider searches open the provider’s website, where you can copy a link back into the bouquet.
+Link Bouquet is a static React app. Danger App Saves stores bouquets, artwork, ownership, sharing, gallery publication and thank-you receipts. Unfinished edits stay in the browser. Cards for websites, Substack and Letterboxd use `danger.linkPreviews.resolve(url)`. The add-link drawer searches X, Spotify, YouTube and Letterboxd through Danger Functions. The provider's own search and direct URL entry are available throughout. Builds using SDK 0.6 retain the external search flow.
 
 ## Development
 
 Run `npm ci` and `npm run dev`. For SDK access, register the frontend origin and the [App Saves manifest](staging/app-saves.json) on the development listing. Set `VITE_DANGER_PLAYER_ORIGIN`, `VITE_DANGER_APP_ID` and `VITE_DANGER_APP_SLUG` to target that listing. The default build targets the private Link Bouquet preview.
 
 Run `npm test` (requires Bun), `npm run typecheck` and `npm run lint`. Run `npm run build` to generate the editor and gallery in `out/`.
+
+## Search functions
+
+The project registers four server entries in `danger.json`. Use a Functions-capable CLI and SDK to build the pilot. The corresponding platform changeset targets SDK 0.7. After its npm release, update the SDK lockfiles before publishing Link Bouquet. Keep provider credentials in Danger. `VITE_*` settings are public.
+
+| Function | Danger secret names | Caller |
+| --- | --- | --- |
+| `searchX` | `X_API_BEARER_TOKEN` | Signed-in |
+| `searchSpotify` | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Signed-in |
+| `searchYouTube` | `YOUTUBE_API_KEY` with YouTube Data API v3 enabled | Signed-in |
+| `searchLetterboxd` | None | Guest or signed-in |
+
+Set each credential on its own function through Studio or `danger secrets set <function> <name>` with the value on stdin. The default scope is draft. Add `--live` for the published app. Spotify uses the client credentials flow. Letterboxd searches IMDb suggestions and resolves the selected IMDb ID to the canonical Letterboxd film URL.
 
 ## Danger preview
 
