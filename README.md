@@ -16,7 +16,13 @@ For working saves, register the frontend origin and [App Saves manifest](staging
 
 Run `npm test` (requires Bun), `npm run typecheck`, and `npm run lint`. Build the static site with `npm run build` and the companion with `npm run build:companion`. The site output is in `out/`.
 
-## Hosting
+## Danger preview
+
+Run `danger login` and `danger deploy --open` from the repository root. The checked-in `danger.json` builds the static site for the private `link-bouquet-preview` listing and uploads `out/`. The standalone build URL and the versioned player URL use the same Danger draft saves. Keep the whole share link, including its fragment, when sending an unlisted bouquet.
+
+The CLI uploads static files. Provider search and link metadata need the media companion described below. Automatic Vercel Git deployments are disabled for the migrated app.
+
+## Self-hosted rehearsal
 
 Use the `site` and `companion` targets in [staging/Dockerfile](staging/Dockerfile). Pass `DANGER_PLAYER_ORIGIN`, `NEXT_PUBLIC_DANGER_APP_ID` and `DANGER_APP_SLUG` when building the site. At runtime, set the same `DANGER_PLAYER_ORIGIN` and `DANGER_APP_SLUG`, and point `BOUQUET_COMPANION` at the companion host and port. Nginx serves the static site, proxies the media endpoints and redirects old bouquet links to the player. Unlisted share links must retain their full SDK-returned fragment.
 
