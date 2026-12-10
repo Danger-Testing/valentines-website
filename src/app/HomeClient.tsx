@@ -3,7 +3,7 @@ import { openBouquet, readArrangement, saveArrangement, setArtwork } from "@/lib
 import { BouquetLibrary } from "@/components/BouquetLibrary";
 import { BouquetSaveControls } from "@/components/BouquetSaveControls";
 import { useState, useRef, useCallback, useEffect } from "react";
-import { Check, Copy, X, Flower2, Plus, Sparkles } from "lucide-react";
+import { Check, Copy, X, Flower2, Plus } from "lucide-react";
 import type { MediaItem, MediaType } from "@/lib/bouquet";
 import {
   DEFAULT_FLOWER_IMAGE,
@@ -57,295 +57,6 @@ const FLOWER_OPTIONS = [
   "7",
 ] as const;
 type FlowerOption = (typeof FLOWER_OPTIONS)[number];
-
-// Precurated media items for the sidebar, organized by flower type
-const CURATED_BUCKETS = [
-  {
-    name: "marc",
-    pfp: "/pfp.jpg",
-    link: "https://x.com/marcgmbh",
-    media: [
-      {
-        type: "spotify" as MediaType,
-        mediaId: "track/3gighwbMyIfJKVpauvANY2",
-        label: "The City Never Felt So Good - 1tbsp",
-      },
-      {
-        type: "spotify" as MediaType,
-        mediaId: "track/1RAiHhh4HfUgcA1ATlg9yA",
-        label: "Comin Home - Jespfur & Paula",
-      },
-      {
-        type: "letterboxd" as MediaType,
-        mediaId: "https://letterboxd.com/film/tar-2022/",
-        label: "Tár (2022)",
-      },
-      {
-        type: "youtube" as MediaType,
-        mediaId: "drb-tch9o74",
-        label: "WHITE TEE [INCREDIBLE VIBES DISCOVERED]",
-      },
-      {
-        type: "youtube" as MediaType,
-        mediaId: "5U4S4ki4YZs",
-        label: "Why Humans Create",
-      },
-      {
-        type: "substack" as MediaType,
-        mediaId: "https://www.frederikjournals.com/p/the-way-south",
-        label: "The Way South",
-      },
-      {
-        type: "link" as MediaType,
-        mediaId: "https://magazine.032c.com/magazine/michel-majerus",
-        label: "Michel Majerus - 032c",
-      },
-      {
-        type: "letterboxd" as MediaType,
-        mediaId: "https://letterboxd.com/film/babylon-2022/",
-        label: "Babylon (2022)",
-      },
-      {
-        type: "instagram" as MediaType,
-        mediaId: "DLihxUgsawm",
-        label: "Instagram",
-      },
-      {
-        type: "instagram" as MediaType,
-        mediaId: "DLkKDr1MnXg",
-        label: "Instagram",
-      },
-      {
-        type: "spotify" as MediaType,
-        mediaId: "track/4E7H6rqgxHdSoeGSS28CTY",
-        label: "Benz Friendz - Future ft. André 3000",
-      },
-      {
-        type: "youtube" as MediaType,
-        mediaId: "B5kFBFp-9H0",
-        label: "YouTube",
-      },
-      {
-        type: "spotify" as MediaType,
-        mediaId: "track/2M9ro2krNb7nr7HSprkEgo",
-        label: "Fast Car - Tracy Chapman",
-      },
-      {
-        type: "youtube" as MediaType,
-        mediaId: "2Dpd_8n3A5U",
-        label: "FILMMAKING IS A SPORT",
-      },
-      {
-        type: "youtube" as MediaType,
-        mediaId: "pqzcCfUglws",
-        label: "The Psychology of Human Misjudgement - Charlie Munger",
-      },
-      {
-        type: "youtube" as MediaType,
-        mediaId: "0fKBhvDjuy0",
-        label: "Powers of Ten™ (1977)",
-      },
-      {
-        type: "substack" as MediaType,
-        mediaId: "https://www.henrikkarlsson.xyz/p/looking-for-alice",
-        label: "Looking for Alice",
-      },
-    ],
-  },
-  {
-    name: "reggie",
-    pfp: "/reggie.jpg",
-    link: "https://x.com/HipCityReg",
-    media: [
-      {
-        type: "spotify" as MediaType,
-        mediaId: "track/5s1mZcxqYhgmlvDxg4IGwt",
-        label: "Alma - Jonny Greenwood",
-      },
-      {
-        type: "link" as MediaType,
-        mediaId:
-          "https://www.newyorker.com/magazine/2016/10/10/sam-altmans-manifest-destiny",
-        label: "Sam Altman's Manifest Destiny",
-      },
-      {
-        type: "youtube" as MediaType,
-        mediaId: "xhf5bHtf4jk",
-        label: "Rare Wine Tasting in the French Countryside",
-      },
-    ],
-  },
-  {
-    name: "mike",
-    pfp: "/mike.jpg",
-    link: "https://x.com/immike_wing",
-    media: [
-      {
-        type: "youtube" as MediaType,
-        mediaId: "JJxHRnPxmBI",
-        label: "Snoopy | Be My Valentine",
-      },
-      {
-        type: "spotify" as MediaType,
-        mediaId: "track/1Vk4yRsz0iBzDiZEoFMQyv",
-        label: "Mia & Sebastian's Theme - Justin Hurwitz",
-      },
-      {
-        type: "substack" as MediaType,
-        mediaId: "https://substack.com/home/post/p-187048525",
-        label: "To Be Loved Is to Be Changed",
-      },
-    ],
-  },
-  {
-    name: "anna",
-    pfp: "/anna.JPG",
-    link: "https://x.com/hard_boiledbabe",
-    media: [
-      {
-        type: "letterboxd" as MediaType,
-        mediaId: "https://letterboxd.com/film/wild-at-heart/",
-        label: "Wild at Heart",
-      },
-      {
-        type: "substack" as MediaType,
-        mediaId:
-          "https://chiasm.substack.com/p/so-much-longing-in-so-little-space",
-        label: "So Much Longing in So Little Space",
-      },
-      {
-        type: "youtube" as MediaType,
-        mediaId: "mHQmnumnNgo",
-        label:
-          "Triadisches Ballett von Oskar Schlemmer - Bauhaus (Best Quality)",
-      },
-      {
-        type: "youtube" as MediaType,
-        mediaId: "nLCY5Wl6ZMA",
-        label: "Bajka [A Fairy Tale] - Poland, 1968",
-      },
-      {
-        type: "spotify" as MediaType,
-        mediaId: "playlist/3vDFi3Ggjv9xoLLbbSWvQR",
-        label:
-          "i have just now come from a party where i was its life and soul. everyon laughed and admired me",
-      },
-      {
-        type: "youtube" as MediaType,
-        mediaId: "npol_Y-expQ",
-        label: "Angel (Joseph Cornell, 1957)",
-      },
-      {
-        type: "spotify" as MediaType,
-        mediaId: "track/1APu9lSrXWUarvP61myILk",
-        label: "blue valentines by tom waits",
-      },
-    ],
-  },
-  {
-    name: "liz",
-    pfp: "/liz.png",
-    link: "https://www.instagram.com/lizmontesano/",
-    media: [
-      {
-        type: "link" as MediaType,
-        mediaId:
-          "https://unewsonline.com/2024/10/the-history-and-legacy-of-one-direction/",
-        label: "The history and legacy of One Direction",
-      },
-      {
-        type: "link" as MediaType,
-        mediaId: "https://onedirection.tumblr.com/",
-        label: "One Direction on Tumblr",
-      },
-      {
-        type: "link" as MediaType,
-        mediaId: "https://www.bbc.com/news/entertainment-arts-53470098",
-        label: "In pictures: 10 years of One Direction",
-      },
-      {
-        type: "youtube" as MediaType,
-        mediaId: "syFZfO_wfMQ",
-        label: "One Direction - Night Changes",
-      },
-      {
-        type: "youtube" as MediaType,
-        mediaId: "QJO3ROT-A4E",
-        label: "One Direction - What Makes You Beautiful",
-      },
-    ],
-  },
-  {
-    name: "lelix",
-    pfp: "/lelix.jpg",
-    link: "https://www.instagram.com/lelix.jet/",
-    media: [
-      {
-        type: "youtube" as MediaType,
-        mediaId: "sAQHr-pnrQo",
-        label: "Shrek's Best Scenes",
-      },
-      {
-        type: "spotify" as MediaType,
-        mediaId: "track/13toFl1UwJPsRxDiD9jgtn",
-        label: "As - Stevie Wonder",
-      },
-      {
-        type: "link" as MediaType,
-        mediaId: "https://www.flickr.com/photos/henrylizardlover/3279951706/",
-        label: "Flickr Photo",
-      },
-      {
-        type: "letterboxd" as MediaType,
-        mediaId: "https://letterboxd.com/film/interstellar/",
-        label: "Interstellar (2014)",
-      },
-    ],
-  },
-  {
-    name: "ceci",
-    pfp: "/ceci.jpg",
-    link: "https://www.instagram.com/ceciliaazcarate/",
-    media: [
-      {
-        type: "link" as MediaType,
-        mediaId: "https://ceciliaazcarate.com/",
-        label: "Cecilia Azcarate",
-      },
-      {
-        type: "youtube" as MediaType,
-        mediaId: "nFWgiZxnz7o",
-        label: "Koudlam - See You All",
-      },
-      {
-        type: "link" as MediaType,
-        mediaId: "https://bitcoin.org/bitcoin.pdf",
-        label: "Bitcoin Whitepaper",
-      },
-      {
-        type: "youtube" as MediaType,
-        mediaId: "MoXrMOsnRVo",
-        label: "Tous Les Matins du Monde - Improvisation sur les Folies",
-      },
-      {
-        type: "link" as MediaType,
-        mediaId: "https://artsandculture.google.com/asset/EQFVNZZUaQNQQA",
-        label: "Stanley Kubrick - Barry Lyndon Portrait",
-      },
-      {
-        type: "link" as MediaType,
-        mediaId:
-          "https://artsandculture.google.com/asset/the-annunciation-jan-van-eyck/xwFVdn0XxLmf9Q",
-        label: "The Annunciation - Jan van Eyck",
-      },
-      {
-        type: "youtube" as MediaType,
-        mediaId: "s5MUxuY4Hbw",
-        label: "The shooting paintings of Niki de Saint Phalle",
-      },
-    ],
-  },
-];
 
 function parseUrl(url: string): { type: MediaType; id: string } | null {
   url = url.trim();
@@ -409,62 +120,13 @@ function parseUrl(url: string): { type: MediaType; id: string } | null {
   return { type: "link", id: url };
 }
 
-const CURATED_DRAG_TYPE = "application/x-link-bouquet-item";
-const DROPPABLE_MEDIA_TYPES: readonly MediaType[] = [
-  "youtube",
-  "spotify",
-  "link",
-  "twitter",
-  "instagram",
-  "letterboxd",
-  "substack",
-];
-
-type CuratedDragPayload = {
-  type: MediaType;
-  mediaId: string;
-  label?: string;
-};
-
-function parseCuratedPayload(raw: string): CuratedDragPayload | null {
-  if (!raw) return null;
-  try {
-    const payload = JSON.parse(raw);
-    if (
-      payload &&
-      typeof payload === "object" &&
-      typeof payload.mediaId === "string" &&
-      DROPPABLE_MEDIA_TYPES.includes(payload.type)
-    ) {
-      return {
-        type: payload.type as MediaType,
-        mediaId: payload.mediaId,
-        label: typeof payload.label === "string" ? payload.label : undefined,
-      };
-    }
-  } catch {
-    return null;
-  }
-  return null;
-}
-
-function readLinkDrop(
-  transfer: DataTransfer,
-  fallback: CuratedDragPayload | null,
-): CuratedDragPayload | null {
-  const curated =
-    parseCuratedPayload(transfer.getData(CURATED_DRAG_TYPE)) ??
-    parseCuratedPayload(transfer.getData("application/json")) ??
-    fallback;
-  if (curated) return curated;
-
+function readLinkDrop(transfer: DataTransfer) {
   const address = transfer
     .getData("text/uri-list")
     .split(/\r?\n/)
     .map((line) => line.trim())
     .find((line) => line && !line.startsWith("#"));
-  const link = parseUrl(address || transfer.getData("text/plain"));
-  return link ? { type: link.type, mediaId: link.id } : null;
+  return parseUrl(address || transfer.getData("text/plain"));
 }
 
 function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof useDangerPlayer> }) {
@@ -474,17 +136,13 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
   const [items, setItems] = useState<MediaItem[]>([]);
   const [showInput, setShowInput] = useState(false);
   const openLinkInput = () => {
-    setSidebarOpen(false);
     setShowStyle(false);
     setShowInput(true);
   };
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showStyle, setShowStyle] = useState(false);
-  const [selectedBucket, setSelectedBucket] = useState(3);
   const [showModal, setShowModal] = useState<MediaItem | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   const [isDraggingOverCanvas, setIsDraggingOverCanvas] = useState(false);
-  const draggedCuratedRef = useRef<CuratedDragPayload | null>(null);
   const [scaling, setScaling] = useState<string | null>(null);
   const [scaleStart, setScaleStart] = useState({ distance: 0, itemScale: 1 });
 
@@ -803,7 +461,6 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
   const addItem = (
     type: MediaType,
     mediaId: string,
-    label?: string,
     position?: { x: number; y: number },
   ) => {
     checkpoint();
@@ -811,7 +468,6 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
       id: createId(),
       type,
       mediaId,
-      ...(label ? { label } : {}),
       x: position ? position.x : 30 + Math.random() * 40,
       y: position ? position.y : 30 + Math.random() * 40,
       rotation: 0,
@@ -820,7 +476,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
     setItems((prev) => [...prev, newItem]);
   };
 
-  const canAcceptCanvasDrop = (target: EventTarget | null) => {
+  const canAcceptCanvasDrop = () => {
     if (
       isViewingShared ||
       showInput ||
@@ -832,26 +488,16 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
     ) {
       return false;
     }
-    if (target instanceof Element && target.closest(".curated-sidebar")) {
-      return false;
-    }
     return Boolean(canvasRef.current);
   };
 
   const handleEditorDragOver = (event: React.DragEvent<HTMLDivElement>) => {
-    const hasLinkPayload =
-      Boolean(draggedCuratedRef.current) ||
-      event.dataTransfer.types.some((type) =>
-        [
-          CURATED_DRAG_TYPE,
-          "application/json",
-          "text/uri-list",
-          "text/plain",
-        ].includes(type),
-      );
+    const hasLinkPayload = event.dataTransfer.types.some(
+      (type) => type === "text/uri-list" || type === "text/plain",
+    );
     if (!hasLinkPayload) return;
 
-    if (!canAcceptCanvasDrop(event.target)) {
+    if (!canAcceptCanvasDrop()) {
       setIsDraggingOverCanvas(false);
       return;
     }
@@ -862,22 +508,16 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
 
   const handleEditorDragLeave = (event: React.DragEvent<HTMLDivElement>) => {
     const related = event.relatedTarget as Node | null;
-    if (
-      !related ||
-      !event.currentTarget.contains(related) ||
-      (related instanceof Element && related.closest(".curated-sidebar"))
-    ) {
+    if (!related || !event.currentTarget.contains(related)) {
       setIsDraggingOverCanvas(false);
     }
   };
 
   const handleEditorDrop = (event: React.DragEvent<HTMLDivElement>) => {
     setIsDraggingOverCanvas(false);
-    const fallback = draggedCuratedRef.current;
-    draggedCuratedRef.current = null;
-    if (!canAcceptCanvasDrop(event.target) || !canvasRef.current) return;
+    if (!canAcceptCanvasDrop() || !canvasRef.current) return;
 
-    const payload = readLinkDrop(event.dataTransfer, fallback);
+    const payload = readLinkDrop(event.dataTransfer);
     if (!payload) return;
     event.preventDefault();
     const rect = canvasRef.current.getBoundingClientRect();
@@ -890,7 +530,7 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
       5,
       Math.min(95, ((event.clientY - rect.top) / rect.height) * 100),
     );
-    addItem(payload.type, payload.mediaId, payload.label, { x, y });
+    addItem(payload.type, payload.id, { x, y });
   };
 
   const handleUrlSubmit = (url: string): boolean => {
@@ -1021,7 +661,6 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
         isViewingShared ||
         showInput ||
         showStyle ||
-        sidebarOpen ||
         showNoteModal ||
         shareUrl ||
         pendingDraft ||
@@ -1058,7 +697,6 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
         !isViewingShared &&
         !showInput &&
         !showStyle &&
-        !sidebarOpen &&
         !showNoteModal &&
         !shareUrl &&
         !pendingDraft &&
@@ -1079,7 +717,6 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
       if (event.key !== "Escape" || isSaving || pendingDraft) return;
       setShowModal(null);
       setShowStyle(false);
-      setSidebarOpen(false);
       setShowInput(false);
       setShowNoteModal(false);
       setShareUrl(null);
@@ -1094,7 +731,6 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
     isViewingShared,
     showInput,
     showStyle,
-    sidebarOpen,
     showModal,
     showNoteModal,
     shareUrl,
@@ -1109,7 +745,6 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
       showModal ||
       showInput ||
       showStyle ||
-      sidebarOpen ||
       showNoteModal ||
       shareUrl ||
       (pendingDraft && !isLoading),
@@ -1122,7 +757,6 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
       showModal ||
       showInput ||
       showStyle ||
-      sidebarOpen ||
       showNoteModal ||
       shareUrl ||
       (pendingDraft && !isLoading);
@@ -1181,7 +815,6 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
     showModal,
     showInput,
     showStyle,
-    sidebarOpen,
     showNoteModal,
     shareUrl,
     pendingDraft,
@@ -1353,14 +986,6 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
       {/* Canvas area - centered, always maintains 3:4 aspect ratio */}
       <div
         className="bouquet-stage absolute inset-0 flex items-center justify-center overflow-hidden p-4"
-        onClick={(e) => {
-          if (
-            sidebarOpen &&
-            !(e.target instanceof Element && e.target.closest("button, [role='button'], a"))
-          ) {
-            setSidebarOpen(false);
-          }
-        }}
       >
         <div
           ref={attachCanvas}
@@ -1680,266 +1305,22 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
           }} />
       )}
 
-      {(sidebarOpen || showStyle) && (
+      {showStyle && (
         <button
           type="button"
           tabIndex={-1}
-          aria-label="Close panel"
+          aria-label="Dismiss style panel"
           className="fixed inset-0 z-[45] bg-black/20 backdrop-blur-sm md:hidden"
-          onClick={() => { setSidebarOpen(false); setShowStyle(false); }}
+          onClick={() => setShowStyle(false)}
         />
-      )}
-
-      {/* Left Sidebar with curated media */}
-      {!isViewingShared && (
-        <div
-          className={`curated-sidebar fixed left-0 top-1/2 transition-transform duration-300 ${sidebarOpen ? "is-open z-50" : "z-30"}`}
-        >
-          <div
-            inert={!sidebarOpen}
-            role={sidebarOpen ? "dialog" : undefined}
-            aria-modal={sidebarOpen || undefined}
-            aria-label="Curated links"
-            tabIndex={-1}
-            className="curated-panel w-[280px] bg-[#E6E6E6]/50 backdrop-blur-md rounded-r-2xl py-4 flex flex-col relative"
-          >
-            <div className="flex items-center justify-between px-4 pb-3 shrink-0">
-              <div>
-                <h2 className="font-medium text-black">
-                  Inspiration from our friends.
-                </h2>
-                <p className="text-xs text-black/60 md:hidden">Tap a link to add it.</p>
-                <p className="hidden text-xs text-black/60 md:block">Drag onto your bouquet or click to add.</p>
-              </div>
-              <button onClick={() => setSidebarOpen(false)} aria-label="Close curated links" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/5 text-black">
-                <X aria-hidden="true" className="h-5 w-5" />
-              </button>
-            </div>
-            {/* Profile pictures rows */}
-            <div className="px-4 pb-2">
-              {/* First row */}
-              <div className="flex justify-between mb-2">
-                {CURATED_BUCKETS.slice(0, 5).map((bucket, i) => (
-                  <button
-                    key={i}
-                    onClick={() => setSelectedBucket(i)}
-                    aria-pressed={selectedBucket === i}
-                    className={`min-h-11 min-w-11 flex items-center justify-center rounded-full transition-all ${selectedBucket === i ? "scale-110" : "opacity-60 hover:opacity-100"}`}
-                  >
-                    <img
-                      src={bucket.pfp}
-                      alt={bucket.name}
-                      width={40}
-                      height={40}
-                      className="w-10 h-10 rounded-full object-cover"
-                    />
-                  </button>
-                ))}
-              </div>
-              {/* Second row */}
-              {CURATED_BUCKETS.length > 5 && (
-                <div className="flex justify-start gap-[calc((100%-200px)/4)]">
-                  {CURATED_BUCKETS.slice(5).map((bucket, i) => (
-                    <button
-                      key={i + 5}
-                      onClick={() => setSelectedBucket(i + 5)}
-                      aria-pressed={selectedBucket === i + 5}
-                      className={`min-h-11 min-w-11 flex items-center justify-center rounded-full transition-all ${selectedBucket === i + 5 ? "scale-110" : "opacity-60 hover:opacity-100"}`}
-                    >
-                      <img
-                        src={bucket.pfp}
-                        alt={bucket.name}
-                        width={40}
-                        height={40}
-                        className="w-10 h-10 rounded-full object-cover"
-                      />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-            {/* Media items for selected bucket */}
-            <div className="curated-list min-h-0 px-4 pt-2 flex flex-col space-y-2 max-h-[460px] overflow-y-auto overscroll-contain">
-              {CURATED_BUCKETS[selectedBucket].media.map((media, index) => (
-                <button
-                  type="button"
-                  key={index}
-                  draggable
-                  onDragStart={(e) => {
-                    const payload: CuratedDragPayload = {
-                      type: media.type,
-                      mediaId: media.mediaId,
-                      label: media.label,
-                    };
-                    draggedCuratedRef.current = payload;
-                    const serialized = JSON.stringify(payload);
-                    e.dataTransfer.effectAllowed = "copy";
-                    e.dataTransfer.setData(CURATED_DRAG_TYPE, serialized);
-                    e.dataTransfer.setData("application/json", serialized);
-                  }}
-                  onDragEnd={() => {
-                    draggedCuratedRef.current = null;
-                    setIsDraggingOverCanvas(false);
-                  }}
-                  onClick={() => {
-                    addItem(media.type, media.mediaId, media.label);
-                    setSidebarOpen(false);
-                  }}
-                  className="w-full p-3 bg-white hover:bg-white/90 rounded-lg transition-colors text-left flex items-center gap-3 cursor-grab active:cursor-grabbing"
-                >
-                  {media.type === "youtube" && (
-                    <div className="w-10 h-10 bg-[#FF0000] rounded flex items-center justify-center flex-shrink-0">
-                      <svg
-                        className="w-5 h-5 text-white"
-                        fill="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
-                      </svg>
-                    </div>
-                  )}
-                  {media.type === "spotify" && (
-                    <div className="w-10 h-10 bg-[#1DB954] rounded flex items-center justify-center flex-shrink-0">
-                      <svg
-                        className="w-5 h-5 text-white"
-                        fill="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z" />
-                      </svg>
-                    </div>
-                  )}
-                  {media.type === "substack" && (
-                    <div className="w-10 h-10 bg-[#FF6719] rounded flex items-center justify-center flex-shrink-0">
-                      <svg
-                        className="w-5 h-5 text-white"
-                        fill="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M22.539 8.242H1.46V5.406h21.08v2.836zM1.46 10.812V24L12 18.11 22.54 24V10.812H1.46zM22.54 0H1.46v2.836h21.08V0z" />
-                      </svg>
-                    </div>
-                  )}
-                  {media.type === "letterboxd" && (
-                    <div className="w-10 h-10 bg-[#00e054] rounded flex items-center justify-center flex-shrink-0">
-                      <svg
-                        className="w-5 h-5 text-[#14181c]"
-                        fill="currentColor"
-                        viewBox="0 0 500 500"
-                      >
-                        <path d="M250 0C111.93 0 0 111.93 0 250s111.93 250 250 250 250-111.93 250-250S388.07 0 250 0zm0 472.73C128.52 472.73 27.27 371.48 27.27 250S128.52 27.27 250 27.27 472.73 128.52 472.73 250 371.48 472.73 250 472.73z" />
-                        <circle cx="250" cy="250" r="110" />
-                      </svg>
-                    </div>
-                  )}
-                  {media.type === "instagram" && (
-                    <div className="w-10 h-10 rounded flex items-center justify-center flex-shrink-0 bg-gradient-to-tr from-[#f58529] via-[#dd2a7b] to-[#8134af]">
-                      <svg
-                        className="w-5 h-5 text-white"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                        viewBox="0 0 24 24"
-                      >
-                        <rect x="3" y="3" width="18" height="18" rx="5" />
-                        <circle cx="12" cy="12" r="4" />
-                        <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
-                      </svg>
-                    </div>
-                  )}
-                  {media.type === "twitter" && (
-                    <div className="w-10 h-10 bg-black rounded flex items-center justify-center flex-shrink-0">
-                      <svg
-                        className="w-4 h-4 text-white"
-                        fill="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z" />
-                      </svg>
-                    </div>
-                  )}
-                  {media.type === "link" && (
-                    <div className="w-10 h-10 bg-gray-500 rounded flex items-center justify-center flex-shrink-0">
-                      <svg
-                        className="w-5 h-5 text-white"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"
-                        />
-                      </svg>
-                    </div>
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <span className="text-black text-sm font-medium truncate block">
-                      {media.label}
-                    </span>
-                    <span className="text-black/50 text-xs capitalize">
-                      {media.type}
-                    </span>
-                  </div>
-                </button>
-              ))}
-              {CURATED_BUCKETS[selectedBucket].media.length === 0 && (
-                <p className="text-black/50 text-sm text-center py-4">
-                  No links yet
-                </p>
-              )}
-              {CURATED_BUCKETS[selectedBucket].media.length > 0 && (
-                <p className="text-black/50 text-xs text-center pt-4 italic">
-                  Curated by{" "}
-                  <a
-                    href={CURATED_BUCKETS[selectedBucket].link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline"
-                  >
-                    {CURATED_BUCKETS[selectedBucket].name}
-                  </a>
-                </p>
-              )}
-            </div>
-          </div>
-          {/* Toggle button */}
-          <button
-            onClick={() => { setShowStyle(false); setSidebarOpen(!sidebarOpen); }}
-            aria-label={
-              sidebarOpen ? "Close curated links" : "Try a curated link"
-            }
-            aria-expanded={sidebarOpen}
-            className="hidden md:flex absolute top-1/2 -translate-y-1/2 -right-10 w-10 h-20 bg-[#E6E6E6]/50 backdrop-blur-md rounded-r-lg flex items-center justify-center text-black/50 hover:text-black transition-colors focus-visible:ring-2 focus-visible:ring-black"
-          >
-            <svg
-              className={`w-5 h-5 transition-transform ${sidebarOpen ? "" : "rotate-180"}`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M15 19l-7-7 7-7"
-              />
-            </svg>
-          </button>
-        </div>
       )}
 
       {/* Bottom toolbar - only show when editing */}
       {!isViewingShared && !shareUrl && (
         <div className={`editor-toolbar fixed bottom-6 left-4 right-4 md:left-auto md:right-6 flex justify-between md:justify-start gap-3 md:flex-col md:w-40 ${showStyle ? "z-50" : "z-40"}`}>
           <div className="mobile-tools flex items-center gap-2 md:hidden">
-            <button onClick={() => { setSidebarOpen(false); setShowStyle(!showStyle); }} aria-expanded={showStyle} aria-controls="bouquet-style" className="mobile-tool">
+            <button onClick={() => setShowStyle(!showStyle)} aria-expanded={showStyle} aria-controls="bouquet-style" className="mobile-tool">
               <Flower2 aria-hidden="true" className="h-4 w-4" /> Style
-            </button>
-            <button onClick={() => { setShowStyle(false); setSidebarOpen(true); }} aria-expanded={sidebarOpen} className="mobile-tool">
-              <Sparkles aria-hidden="true" className="h-4 w-4" /> Curated links
             </button>
             <span className="ml-auto text-xs text-black/55 whitespace-nowrap">{items.length} {items.length === 1 ? "link" : "links"}</span>
           </div>
@@ -2036,7 +1417,6 @@ function Home({ slug, danger }: { slug: string | null; danger: ReturnType<typeof
               onClick={() => {
                 setSaveError(null);
                 setShowStyle(false);
-                setSidebarOpen(false);
                 setShowNoteModal(true);
               }}
               disabled={items.length === 0}
