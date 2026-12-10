@@ -27,7 +27,8 @@ try {
     for (const [address, cold] of [["https://1001.digital/", false], [uncached.href, true]]) {
       const match = r => r.request().method() === "POST" && r.url().endsWith("/link-preview") &&
         r.request().postDataJSON().url === address;
-      await editor.getByRole("button", { name: "Add Link", exact: true }).last().click();
+      if (cold) await editor.getByRole("button", { name: "Add a link to your bouquet", exact: true }).click();
+      else await editor.getByText("Add your first link", { exact: true }).click();
       const input = editor.getByRole("textbox", { name: "Search or paste a link" });
       await input.fill(address);
       const first = page.waitForResponse(match);
