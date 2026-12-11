@@ -1,0 +1,13 @@
+{
+  "appId": "352a27b6-7a0c-4992-84fa-deb0e5f8e8b5",
+  "apiOrigin": "https://api.dangertesting.com",
+  "title": "Link Bouquet",
+  "buildCommand": "npm run build",
+  "outputDirectory": "out",
+  "functions": {
+    "searchSpotify": "functions/spotify.js",
+    "searchX": "functions/twitter.js",
+    "searchYouTube": "functions/youtube.js",
+    "searchLetterboxd": "functions/letterboxd.js"
+  }
+}

@@ -1,6 +1,20 @@
-"use client";
-
+import type { LinkPreview } from "@dangertesting/sdk";
+import type { Player } from "@/lib/use-danger-player";
 import { useState, useEffect } from "react";
+
+function useLinkPreview(player: Player | null, url: string) {
+  const [result, setResult] = useState<{ url: string; card: LinkPreview } | null>(null);
+  useEffect(() => {
+    let current = true;
+    if (player) {
+      void player.functions.resolveLink(url).then((card) => {
+        if (current && card) setResult({ url, card });
+      }).catch(() => { /* Keep the original link available. */ });
+    }
+    return () => { current = false; };
+  }, [player, url]);
+  return result?.url === url ? result.card : null;
+}
 
 // Instagram embed component
 export function InstagramEmbed({
@@ -40,7 +54,7 @@ export function InstagramEmbed({
   );
 }
 
-// YouTube embed component
+// YouTube requires an identifying referrer. Send only the hosted app origin.
 export function YouTubeEmbed({
   mediaId,
   isModal,
@@ -52,6 +66,7 @@ export function YouTubeEmbed({
     return (
       <iframe
         title="Media player"
+        referrerPolicy="strict-origin"
         src={`https://www.youtube.com/embed/${mediaId}?autoplay=1&playsinline=1`}
         width="560"
         height="315"
@@ -67,6 +82,7 @@ export function YouTubeEmbed({
     <div className="w-[280px] h-[158px] bg-black rounded-xl overflow-hidden shadow-lg">
       <iframe
         title="Media player"
+        referrerPolicy="strict-origin"
         src={`https://www.youtube.com/embed/${mediaId}?playsinline=1`}
         width="280"
         height="158"
@@ -161,29 +177,19 @@ export function TwitterEmbed({
 
 // Substack thumbnail component that fetches OG image
 export function SubstackEmbed({
+  player,
   url,
   isModal,
   onLinkClick,
 }: {
+  player: Player | null;
   url: string;
   isModal: boolean;
   onLinkClick?: (e: React.MouseEvent) => void;
 }) {
-  const [thumbnail, setThumbnail] = useState<string | null>(null);
-  const [title, setTitle] = useState(() => url.split("/p/")[1]?.replace(/\?.*$/, "").replace(/-/g, " ") || "Substack Article");
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    fetch(`/api/og?url=${encodeURIComponent(url)}`, { signal: controller.signal })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.image) setThumbnail(data.image);
-        if (data.title) setTitle(data.title);
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [url]);
+  const card = useLinkPreview(player, url);
+  const thumbnail = (isModal ? card?.imageUrl : card?.thumbnailUrl) || card?.thumbnailUrl;
+  const title = card?.title || url.split("/p/")[1]?.split("?")[0]?.replace(/-/g, " ") || "Substack Article";
 
   if (isModal) {
     return (
@@ -247,32 +253,19 @@ export function SubstackEmbed({
 
 // Letterboxd thumbnail component that fetches movie poster
 export function LetterboxdEmbed({
+  player,
   url,
   isModal,
   onLinkClick,
 }: {
+  player: Player | null;
   url: string;
   isModal: boolean;
   onLinkClick?: (e: React.MouseEvent) => void;
 }) {
-  const [poster, setPoster] = useState<string | null>(null);
-  const [title, setTitle] = useState(() => url.match(/letterboxd\.com\/(?:[^/]+\/)?film\/([a-zA-Z0-9-]+)/)?.[1]?.replace(/-/g, " ") || "Letterboxd");
-  const [year, setYear] = useState<string | null>(null);
-  const [rating, setRating] = useState<string | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch(`/api/letterboxd?url=${encodeURIComponent(url)}`, { signal: controller.signal })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.image) setPoster(data.image);
-        if (data.title) setTitle(data.title);
-        if (data.year) setYear(data.year);
-        if (data.rating) setRating(data.rating);
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [url]);
+  const card = useLinkPreview(player, url);
+  const poster = (isModal ? card?.imageUrl : card?.thumbnailUrl) || card?.thumbnailUrl;
+  const title = card?.title || url.split("/film/")[1]?.split("/")[0]?.replace(/-/g, " ") || "Letterboxd";
 
   if (isModal) {
     return (
@@ -307,15 +300,6 @@ export function LetterboxdEmbed({
             <h3 className="text-white font-medium text-lg capitalize">
               {title}
             </h3>
-            {year && <span className="text-[#9ab] text-sm">{year}</span>}
-            {rating && (
-              <div className="flex items-center gap-1 mt-2">
-                <span className="text-[#00e054]">
-                  {"★".repeat(Math.floor(parseFloat(rating)))}
-                </span>
-                <span className="text-[#9ab] text-sm">{rating}/5</span>
-              </div>
-            )}
           </div>
         </div>
       </a>
@@ -339,9 +323,6 @@ export function LetterboxdEmbed({
               <span className="text-white text-[10px] font-medium line-clamp-2 capitalize">
                 {title}
               </span>
-              {year && (
-                <span className="text-[#9ab] text-[9px] block">{year}</span>
-              )}
             </div>
           </div>
         ) : (
@@ -368,30 +349,19 @@ export function LetterboxdEmbed({
 
 // Generic link thumbnail component that fetches OG image
 export function LinkEmbed({
+  player,
   url,
   isModal,
   onLinkClick,
 }: {
+  player: Player | null;
   url: string;
   isModal: boolean;
   onLinkClick?: (e: React.MouseEvent) => void;
 }) {
-  const [thumbnail, setThumbnail] = useState<string | null>(null);
-  const [title, setTitle] = useState(() => {
-    try { return new URL(url).hostname.replace("www.", ""); } catch { return "Link"; }
-  });
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch(`/api/og?url=${encodeURIComponent(url)}`, { signal: controller.signal })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.image) setThumbnail(data.image);
-        if (data.title) setTitle(data.title);
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [url]);
+  const card = useLinkPreview(player, url);
+  const thumbnail = (isModal ? card?.imageUrl : card?.thumbnailUrl) || card?.thumbnailUrl;
+  const title = card?.title || url.split("/")[2]?.replace(/^www\./, "") || "Link";
 
   if (isModal) {
     return (
@@ -413,6 +383,7 @@ export function LinkEmbed({
           )}
           <div className="p-4">
             <h3 className="text-black font-medium text-lg line-clamp-2">{title}</h3>
+            {card?.description && <p className="text-sm text-gray-700 line-clamp-3">{card.description}</p>}
             <p className="text-gray-500 text-sm truncate">{url}</p>
           </div>
         </div>

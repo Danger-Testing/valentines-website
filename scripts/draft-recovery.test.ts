@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { readDraft, writeDraft, type BouquetDraft } from "../src/lib/drafts";
+import { flowerSelection, flowerUrl, matchesArrangement, readDraft, writeDraft, type BouquetDraft } from "../src/lib/drafts";
 const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
 afterEach(() => {
   if (original) Object.defineProperty(globalThis, "localStorage", original);
@@ -44,6 +44,15 @@ describe("draft recovery", () => {
     expect(readDraft("new")).toEqual(draft);
     expect(readDraft("different-bouquet")).toBe(null);
   });
+  test("keeps a pending edit that clears the last link from a saved bouquet", () => {
+    storage();
+    const cleared = { ...draft, baseVersion: 4, items: [], fromName: "",
+      note: "Happy Valentine's Day!\nI love you like the internet!" };
+    expect(writeDraft("saved", cleared)).toBe(true);
+    expect(readDraft("saved")).toEqual(cleared);
+    expect(writeDraft("new", { ...cleared, baseVersion: undefined })).toBe(true);
+    expect(readDraft("new")).toBeNull();
+  });
   test("ignores corrupt and unknown-version drafts", () => {
     const values = storage();
     for (const bad of [
@@ -66,4 +75,16 @@ describe("draft recovery", () => {
     expect(readDraft("new")).toBe(null);
     expect(writeDraft("new", draft)).toBe(false);
   });
+});
+
+test("opening and recovering a custom bouquet preserves its image until a flower is selected", () => {
+  storage();
+  const url = "data:image/png;base64,AAAA";
+  const loaded = { ...draft, flowerImage: flowerSelection(url) };
+  const saved = { items: draft.items, paths: [], image_url: url, bg_color: draft.bgColor, note: draft.note, from_name: draft.fromName };
+  expect(matchesArrangement(loaded, saved)).toBe(true);
+  expect(writeDraft("custom", { ...loaded, note: "edited" })).toBe(true);
+  expect(flowerUrl(readDraft("custom")!.flowerImage)).toBe(url);
+  expect(matchesArrangement({ ...loaded, flowerImage: "flowers" }, saved)).toBe(false);
+  expect(flowerUrl("flowers")).toBe("/flowers.png");
 });

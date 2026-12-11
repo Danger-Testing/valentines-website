@@ -1,74 +1,47 @@
-"use client";
 import { useEffect, useState } from "react";
-import {
-  connect,
-  type DangerEmbed,
-  type DangerStandalone,
-} from "@dangertesting/sdk";
-import { listingId, playerOrigins } from "./danger-bouquet";
+import { connect } from "@dangertesting/sdk";
+import { listingId, playerOrigin } from "./danger-bouquet";
 
-export type Player = DangerEmbed | DangerStandalone;
+export type Player = Awaited<ReturnType<typeof connect>>;
+type Identity = Player["auth"]["current"];
+
+export async function signInForBouquet(player: Player, from: string, email?: string) {
+  const displayName = from.trim().slice(0, 100);
+  if (player.auth.current?.kind === "guest" && displayName !== (player.auth.current.displayName ?? "")) {
+    await player.auth.updateGuest({ displayName });
+  }
+  return player.auth.signIn({ email });
+}
 
 export function useDangerPlayer() {
   const [player, setPlayer] = useState<Player | null>(null);
   const [savedStateId, setSavedStateId] = useState<string | null>(null);
-  const [viewerId, setViewerId] = useState<number | null>(null);
+  const [viewer, setViewer] = useState<Identity | null>(null);
   const [phase, setPhase] = useState<"opening" | "ready" | "failed">("opening");
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const lifetime = new AbortController();
-    async function open() {
-      const embedded = window.parent !== window;
-      const origin =
-        embedded && document.referrer
-          ? new URL(document.referrer).origin
-          : undefined;
-      // Resolve the hosting mode after hydration, before restoring an editor draft.
-      await Promise.resolve();
-      if (lifetime.signal.aborted) return;
-      if (
-        embedded &&
-        (window.name.startsWith("appdrop-world:") ||
-          !playerOrigins.includes(origin ?? ""))
-      ) {
-        setPhase("ready");
+    let close: (() => void) | undefined;
+    setPhase("opening");
+    void connect({ appId: listingId, parentOrigin: playerOrigin, signal: lifetime.signal }).then(connection => {
+      if (lifetime.signal.aborted) {
+        connection.close();
         return;
       }
-      const parentOrigin =
-        origin ||
-        playerOrigins[0];
-      setPhase(embedded ? "opening" : "ready");
-      try {
-        const connection = await connect({
-          appId: listingId,
-          presence: false,
-          parentOrigin,
-          signal: lifetime.signal,
-        });
-        if (lifetime.signal.aborted) {
-          connection.close();
-          return;
-        }
-        setPlayer(connection);
-        connection.subscribe((state) => {
-          setViewerId(state?.viewer?.id ?? null);
-          if (state) {
-            setSavedStateId(state.savedStateId ?? null);
-            setPhase("ready");
-          }
-        });
-      } catch {
-        if (!lifetime.signal.aborted && embedded) setPhase("failed");
-      }
-    }
-    void open();
-    return () => lifetime.abort();
+      setPlayer(connection);
+      setViewer(connection.auth.current);
+      setSavedStateId(connection.selection.current.savedStateId ?? null);
+      const stopAuth = connection.auth.subscribe(setViewer);
+      const stopSelection = connection.selection.subscribe(selection => setSavedStateId(selection.savedStateId ?? null));
+      close = () => { stopAuth(); stopSelection(); connection.close(); };
+      setPhase("ready");
+    }).catch(() => { if (!lifetime.signal.aborted) setPhase("failed"); });
+    return () => { close?.(); lifetime.abort(); };
   }, [attempt]);
   return {
-    player,
-    savedStateId,
-    viewerId,
-    phase,
-    retry: () => setAttempt((n) => n + 1),
+    client: player, savedStateId,
+    viewerId: viewer?.kind === "account" ? viewer.id : null,
+    viewerName: viewer?.displayName?.trim() || (viewer?.kind === "account" ? viewer.handle : "") || "",
+    phase, retry: () => setAttempt(n => n + 1),
   };
 }

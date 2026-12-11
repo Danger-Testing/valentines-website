@@ -1,48 +1,68 @@
 # Link Bouquet
 
-Create a floral collection of links, keep a local draft, and share a recipient view.
+Link Bouquet is a static React app. Danger App Saves stores bouquets, artwork, ownership, sharing, gallery publication and thank-you receipts. Unfinished edits stay in the browser. Cards for websites, Substack and Letterboxd use `danger.functions.resolveLink(url)`. The add-link drawer searches X, Spotify, YouTube and Letterboxd through Danger Functions. The provider's own search and direct URL entry are available throughout.
 
 ## Development
 
-Install with `npm ci`. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local`, then run `npm run dev`.
+Run `npm ci` and `npm run dev`. For SDK access, register the frontend origin and the [App Saves manifest](staging/app-saves.json) on the development listing. Set `VITE_DANGER_PLAYER_ORIGIN`, `VITE_DANGER_APP_ID` and `VITE_DANGER_APP_SLUG` to target that listing. The default build targets the private Link Bouquet preview.
 
-`npm run typecheck`, `npm run lint`, and `npm test` cover TypeScript, lint, and regression tests. Tests use Bun. The privacy test runs in a disposable embedded Postgres database and never connects to production. `npm run build` checks the production build.
+Run `npm test` (requires Bun), `npm run typecheck` and `npm run lint`. Run `npm run build` to generate the editor and gallery in `out/`.
 
-## Browser verification with disposable data
+## Search functions
 
-Run `npm run test:fixtures` in one terminal. In another, start the app with:
+The project registers four server entries in `danger.json`. Build with SDK 0.9.1 and deploy with Danger CLI 0.2.1 or later. Keep provider credentials in Danger. `VITE_*` settings are public.
+
+| Function | Danger secret names | Caller |
+| --- | --- | --- |
+| `searchX` | `X_API_BEARER_TOKEN` | Signed-in |
+| `searchSpotify` | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Signed-in |
+| `searchYouTube` | None | Guest or signed-in |
+| `searchLetterboxd` | None | Guest or signed-in |
+
+Set each credential on its own function through Studio or `danger secrets set <function> <name>` with the value on stdin. The default scope is draft. Add `--live` for the published app. Spotify uses the client credentials flow. Letterboxd searches IMDb suggestions and resolves the selected IMDb ID to the canonical Letterboxd film URL.
+
+## Danger preview
+
+Run `danger login` and `danger deploy --open` from the repository root. The checked-in `danger.json` targets the private `link-bouquet-preview` listing. The standalone build and versioned player use the same draft saves. Keep the whole share link, including its fragment, when sending an unlisted bouquet.
+
+## Self-hosted rehearsal
+
+Build the `site` target in [staging/Dockerfile](staging/Dockerfile) with `DANGER_PLAYER_ORIGIN`, `DANGER_APP_ID` and `DANGER_APP_SLUG`. Set the same player origin and slug at runtime. Nginx serves the static files and redirects old bouquet links to the player.
+
+## Migration and browser rehearsal
+
+The examples below use the original listing ID in an isolated rehearsal environment. Use the ID and slug registered in that environment for both the site build and importer.
+
+For a migration rehearsal, export the synthetic legacy rows and run the platform importer from the local or staging API checkout:
 
 ```sh
-NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:4110 NEXT_PUBLIC_SUPABASE_ANON_KEY=local-test-key npm run dev -- --port 3108
+bun staging/export-fixtures.ts --gallery-count 52 > /tmp/bouquet-fixtures.json
+# From the Danger platform apps/api directory
+node ace app-saves:import 6a899071-0eca-4a3b-aaa9-c9138abfb782 /tmp/bouquet-fixtures.json
 ```
 
-The test service supplies 145 public bouquets, supports saving and lookup, and keeps changes only in memory. Restart it to reset. A request to `http://127.0.0.1:4110/fail-next` makes its next request fail, for testing retry behavior. Never use these environment overrides for a deployment.
+Use `--input <file>` for another local fixture file in the same row format. Tag rows from the legacy creator-secret flow with `ownerProofFormat: "creator-secret-sha256-128"` to import the digest already present in the slug. Untagged rows retain viewer access through their aliases. Danger automatically transfers guest-owned SDK saves when the guest signs in. The importer can rerun against the same fixture set.
 
-Verify adding a link, refreshing and resuming, removing and undoing with Cmd/Ctrl+Z, note paste, save/copy/preview/keep editing, missing links, gallery retry, loading a second page, tile navigation, and mobile flower controls. Production writes are unnecessary for these checks. The original welcome card, flower palette, translucent forms, and garden view are retained.
+Exercise the registered listing, direct site and crawler responses with a disposable verified account, Mailpit and Playwright installed:
 
-For mobile forms, check 390px and 320px widths, then reduce the viewport height to 420px, 300px, and 220px to check the space available above a keyboard. Inputs should remain at least 16px, form content should scroll, and Add/Close and Back/Save should remain visible. Test an invalid link and then correct it; the field and its error should stay visible. Dialogs follow `visualViewport` resize/scroll events, including zoom and horizontal panning. Automated tests simulate keyboard resizing without a layout resize, keyboard dismissal, zoom, rotation, and cleanup. Desktop resizing does not emulate a real iOS keyboard; device checks should cover keyboard opening/closing, rotation, and intentional pinch zoom. Embedded apps also depend on their host sizing the iframe to the visible screen.
+```sh
+BOUQUET_PAGINATED=1 BOUQUET_PLAYER_ORIGIN=http://127.0.0.1:4342 \
+BOUQUET_APP_ORIGIN=http://localhost:4362 MAILPIT_ORIGIN=http://127.0.0.1:51325 \
+BOUQUET_TEST_EMAIL=sam@example.test node staging/smoke.mjs
+```
 
-For touch gestures, verify tapping with small finger movement, dragging a card then tapping it, removing a scaled card, and dragging from a gallery tile then tapping it. Pointer events use a 6px drag threshold, capture after dragging begins, and cancel cleanly when interrupted. The gallery supports one-finger panning and two-finger zoom around the midpoint. Gesture tests cover tap/drag separation, cancellation, pinch limits, and lifting one finger without a camera jump. Physical multi-touch remains a separate device check.
+Set `PLAYWRIGHT_MODULE` to an installed Playwright module path and `CHROME_CHANNEL=chrome` to use system Chrome. The pagination check uses the extra gallery fixtures. The browser check creates guest bouquets, checks ownership after sign-in, publishes to the profile, and posts a card to app chat as a separate action.
 
-## Database privacy rollout
+To check rich cards on a fresh Danger preview, run `node staging/smoke-link-previews.mjs '<player URL>' '<standalone URL>'` with Playwright available. Each signed-out browser opens the cached 1001.digital card and triggers an independent import of the Vite guide. Set `CHROMIUM_PATH` to use a system Chromium.
 
-See [supabase/README.md](supabase/README.md) for the required deployment order and migration. Unlisted bouquets are available to anyone holding their full URL. Only opted-in bouquets should be enumerable in the gallery. The migration must be applied after the updated client and any other consumers are ready.
+## Production releases
 
-## Link previews
+Keep the checked-in project linked to the private preview. From this checkout run
+`node scripts/production-build.mjs /absolute/path/to/new-release` using a new directory outside the repository.
+From the generated directory run `danger deploy out --dry-run --json`, verify the original app ID
+`6a899071-0eca-4a3b-aaa9-c9138abfb782` and all four functions, then `danger deploy out --json`.
+Test the returned versioned URL. After the one-time migration, publish a verified deployment using
+`danger publish <deployment-id> --no-remix`. The unversioned player uses live saves.
 
-Preview routes accept public HTTP(S) pages only. DNS addresses are validated during the actual connection, every redirect is revalidated, requests time out after eight seconds, and HTML is capped at 512 KiB. Successful results are cached in a bounded in-process cache for five minutes. The Letterboxd route accepts only Letterboxd hosts.
-
-## Danger player
-
-The registered app opens saved bouquets from the player's `?s=<slug>` link.
-Direct `?b=<slug>` and legacy Appdrop embeds still work. Standalone sign-in
-uses https://dangertesting.com. Gallery publication requires a comment receipt from that same origin.
-
-Set the bouquet project's **server-only** `SUPABASE_SERVICE_ROLE_KEY` in the
-hosting environment. The publish route verifies the creator's save secret and
-the signed-in Danger discussion comment before marking the original row public.
-The client stores a pending publication in its browser until both writes finish.
-Existing bouquets and link recipients never receive the creator secret.
-
-The pinned SDK tarball in `vendor/` is the platform workspace's npm pack output
-for version 0.3.0. It is included so builds work before an npm registry release.
+Use the SDK to create bouquets and share the URL returned by the save handle, including any grant fragment.
+The old direct Supabase insertion instructions are obsolete. Historical creator-secret claims are disabled.

@@ -1,0 +1,23 @@
+log_format bouquet_safe '$status $request_method $uri';
+server {
+    access_log /var/log/nginx/access.log bouquet_safe;
+    listen 8080;
+    server_name _;
+    root /usr/share/nginx/html;
+    location = /health {
+        access_log off;
+        return 200 "ok";
+    }
+    location = / {
+        if ($arg_b ~ "^[a-zA-Z0-9._-]{1,200}$") {
+            return 302 ${DANGER_PLAYER_ORIGIN}/apps/${DANGER_APP_SLUG}?s=$arg_b;
+        }
+        try_files /index.html =404;
+    }
+    location / {
+        try_files $uri $uri/ =404;
+    }
+    add_header X-Robots-Tag "noindex, nofollow" always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    add_header Content-Security-Policy "frame-ancestors 'self' ${DANGER_PLAYER_ORIGIN}" always;
+}
