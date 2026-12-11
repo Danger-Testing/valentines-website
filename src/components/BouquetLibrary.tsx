@@ -25,12 +25,13 @@ async function readLegacyOwners() {
   return owners;
 }
 
-export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, onNewBouquet }: {
+export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, freshBouquet, onNewBouquet }: {
   player: Player;
   viewerId: number | null;
   currentDraft?: string;
   currentSave?: string;
-  onNewBouquet?: () => Promise<void>;
+  freshBouquet: boolean;
+  onNewBouquet: () => Promise<void>;
 }) {
   const [legacy, setLegacy] = useState<LegacyOwner[]>([]);
   const [drafts, setDrafts] = useState<ReturnType<typeof listLocalDrafts>>([]);
@@ -100,19 +101,17 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, on
       setBusy(false);
     }
   }
-  if (!onNewBouquet && !cards.length && !drafts.length && !legacy.length && !cursor) return null;
+  if (freshBouquet && !cards.length && !drafts.length && !legacy.length && !cursor) return null;
   return (<>
     <button className="bouquet-switch" type="button" aria-label="Switch bouquet" title="Switch bouquet" popoverTarget={menuId}>
       <ChevronDown size={16} aria-hidden="true" />
     </button>
     <nav id={menuId} popover="auto" aria-label="My bouquets" className="bouquet-switch-list">
-      {onNewBouquet && (
-        <button type="button" className="bouquet-switch-new" popoverTarget={menuId} popoverTargetAction="hide"
-          onClick={() => void onNewBouquet()}>
-          New bouquet
-          <Plus size={16} aria-hidden="true" />
-        </button>
-      )}
+      <button type="button" className="bouquet-switch-new" popoverTarget={menuId} popoverTargetAction="hide"
+        onClick={() => void onNewBouquet()}>
+        New bouquet
+        <Plus size={16} aria-hidden="true" />
+      </button>
       {cards.length > 0 && (
         <ul>
           {cards.map((card) => <li key={card.id}><a href={`/?save=${encodeURIComponent(card.id)}&edit=1`}>{card.title}</a></li>)}

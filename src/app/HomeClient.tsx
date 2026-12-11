@@ -1331,7 +1331,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
           <BouquetLibrary key={JSON.stringify([danger.viewerId, activeSave?.id, draftId])}
             currentDraft={knownSave ? undefined : draftId} currentSave={activeSave?.id}
             player={danger.player} viewerId={danger.viewerId}
-            onNewBouquet={freshBouquet ? undefined : startBouquet} />
+            freshBouquet={freshBouquet} onNewBouquet={startBouquet} />
         )}
       </div>
 
