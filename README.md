@@ -10,7 +10,7 @@ Run `npm test` (requires Bun), `npm run typecheck` and `npm run lint`. Run `npm 
 
 ## Search functions
 
-The project registers four server entries in `danger.json`. Build with SDK 0.9.0 and deploy with Danger CLI 0.2.1 or later. Keep provider credentials in Danger. `VITE_*` settings are public.
+The project registers four server entries in `danger.json`. Build with SDK 0.9.1 and deploy with Danger CLI 0.2.1 or later. Keep provider credentials in Danger. `VITE_*` settings are public.
 
 | Function | Danger secret names | Caller |
 | --- | --- | --- |
