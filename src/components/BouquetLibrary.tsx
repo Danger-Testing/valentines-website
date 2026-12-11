@@ -128,6 +128,7 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, cu
         New bouquet
         <Plus size={16} aria-hidden="true" />
       </button>
+      {(entries.length > 0 || legacy.length > 0) && <hr className="mx-3 -my-1 border-black/10" />}
       {entries.length > 0 && <ul>
         {entries.map(entry => <li key={entry.id} className="bouquet-library-row">
           {entry.id === currentSave ? <span aria-current="page">{entry.title}</span> :
