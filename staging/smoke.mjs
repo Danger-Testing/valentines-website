@@ -60,7 +60,7 @@ async function createBouquet(frame, name) {
   assert.equal(await frame.getByText("Sharing options", { exact: true }).count(), 0);
   await frame.getByLabel("Personal note").fill("A note from the staging smoke test.");
   assert.equal(await frame.getByLabel("Show artwork in link previews", { exact: false }).count(), 0);
-  assert.equal(await frame.getByRole("checkbox", { name: "Publish to profile", exact: true }).isChecked(), false);
+  assert.equal(await frame.getByRole("checkbox", { name: "Publish to Gallery", exact: true }).isChecked(), false);
   await frame.getByRole("button", { name: "Get share link", exact: true }).click();
   return frame.getByLabel("Bouquet share link").inputValue();
 }
@@ -113,7 +113,7 @@ try {
   stage = "publish to profile";
   await frame.getByRole("link", { name: "Edit bouquet" }).click();
   await frame.getByRole("button", { name: "Share", exact: true }).click();
-  await frame.getByRole("checkbox", { name: "Publish to profile", exact: true }).check();
+  await frame.getByRole("checkbox", { name: "Publish to Gallery", exact: true }).check();
   await frame.getByRole("button", { name: "Publish", exact: true }).click();
   const published = await frame.getByLabel("Bouquet share link").inputValue();
   assert.equal(published, shared, "publishing preserves the viewing invitation");
