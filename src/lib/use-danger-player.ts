@@ -8,10 +8,8 @@ import { listingId, playerOrigin } from "./danger-bouquet";
 
 export type Player = DangerEmbed | DangerStandalone;
 
-// Older published SDKs ignore this optional hint and still complete sign-in.
 export function signInForBouquet(player: Player, from: string) {
-  const signIn: (options?: { suggestedDisplayName: string }) => Promise<null> = player.signIn;
-  return signIn({ suggestedDisplayName: from.trim().slice(0, 100) });
+  return player.signIn({ suggestedDisplayName: from.trim().slice(0, 100) });
 }
 
 export function useDangerPlayer() {
