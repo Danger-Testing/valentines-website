@@ -1,3 +1,4 @@
+import { readArrangement } from "@/lib/app-save-bouquet";
 import { useState } from "react";
 import { Heart, Pencil } from "lucide-react";
 import type { AppSaveHandle, AppSaveSnapshot } from "@dangertesting/sdk";
@@ -7,6 +8,7 @@ export function BouquetSaveControls({ save, snapshot, onChange }: {
   snapshot: AppSaveSnapshot;
   onChange: (snapshot: AppSaveSnapshot) => void;
 }) {
+  const { legacyLikes } = readArrangement(snapshot);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   async function run(action: () => Promise<unknown>, success: string) {
@@ -25,6 +27,7 @@ export function BouquetSaveControls({ save, snapshot, onChange }: {
   return (
     <div className="bouquet-save-actions">
       <fieldset disabled={busy} aria-label="Bouquet actions">
+        {legacyLikes && <span className="inline-flex items-center gap-1"><Heart size={16} fill="currentColor" />{legacyLikes} {legacyLikes === 1 ? "like" : "likes"}</span>}
         {snapshot.role === "owner" ? <>
           {snapshot.permissions.edit && <a href={`/?save=${encodeURIComponent(save.id)}&edit=1`}><Pencil />Edit bouquet</a>}
 

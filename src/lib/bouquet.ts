@@ -11,6 +11,7 @@ export type MediaType =
   | "letterboxd"
   | "twitter"
   | "tiktok"
+  | "ornament"
   | "link";
 
 export interface MediaItem {
@@ -25,6 +26,7 @@ export interface MediaItem {
 }
 
 export interface BouquetData {
+  legacyLikes?: number;
   custom_title?: string | null;
   image_url: string | null;
   paths: Point[][];
