@@ -410,7 +410,8 @@
   position: fixed;
   z-index: 40;
   display: flex;
-  align-items: center;
+  align-items: stretch;
+  min-height: 2.75rem;
   justify-content: center;
   gap: .25rem;
   top: max(1rem, env(safe-area-inset-top));
@@ -433,8 +434,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.bouquet-title h1 { align-content: center; }
 .bouquet-title input { font-size: inherit; }
-@media (max-width: 640px) {
+@media (max-width: 767px) {
+  .bouquet-logo { left: 50%; transform: translateX(-50%); }
   .bouquet-editor { --stage-top: calc(7.5rem + env(safe-area-inset-top)); }
   .bouquet-title { top: calc(5.5rem + env(safe-area-inset-top)); width: min(90vw, 30rem); }
 }
@@ -444,7 +447,6 @@
   display: grid;
   place-items: center;
   width: 2rem;
-  height: 2.75rem;
   border-radius: .5rem;
   cursor: pointer;
 }
@@ -502,6 +504,6 @@
   color: #555;
   font-size: .8125rem;
 }
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .bouquet-switch-list { top: calc(8.5rem + env(safe-area-inset-top)); }
 }

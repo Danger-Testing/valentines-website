@@ -5,12 +5,12 @@ import { listingId, playerOrigin } from "./danger-bouquet";
 export type Player = Awaited<ReturnType<typeof connect>>;
 type Identity = Player["auth"]["current"];
 
-export async function signInForBouquet(player: Player, from: string) {
+export async function signInForBouquet(player: Player, from: string, email?: string) {
   const displayName = from.trim().slice(0, 100);
-  if (player.auth.current?.kind === "guest" && displayName !== player.auth.current.displayName) {
+  if (player.auth.current?.kind === "guest" && displayName !== (player.auth.current.displayName ?? "")) {
     await player.auth.updateGuest({ displayName });
   }
-  return player.auth.signIn();
+  return player.auth.signIn({ email });
 }
 
 export function useDangerPlayer() {

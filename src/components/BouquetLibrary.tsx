@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Children, useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import type { AppSaveCard } from "@dangertesting/sdk";
 import { DeleteBouquetDialog, type BouquetEntry } from "./DeleteBouquetDialog";
@@ -72,6 +72,7 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, on
     ...drafts.map(({ id, draft }) => ({ kind: "local" as const, id, title: getBouquetTitle(draft.fromName, draft.toName, draft.customTitle) })),
   ];
   if (!deleting && !children && freshBouquet && !entries.length && !cursor) return null;
+  const accountActions = Children.toArray(children);
   return (<>
     <button className="bouquet-switch bouquet-control-surface" type="button" aria-label="Switch bouquet" title="Switch bouquet" popoverTarget={menuId}>
       <ChevronDown size={16} aria-hidden="true" />
@@ -98,9 +99,9 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, on
           </button>
         </li>)}
       </ul>}
-      {children && <>
+      {accountActions.length > 0 && <>
         <hr className="mx-3 border-black/10" />
-        {children}
+        {accountActions}
       </>}
       {busy && <p role="status">Loading…</p>}
       {error && <button onClick={() => void load(cursor ?? undefined)}>{error} Retry</button>}

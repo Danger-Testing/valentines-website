@@ -147,13 +147,19 @@ export function readDraft(key: string): BouquetDraft | null {
   }
 }
 
+export const DEFAULT_BOUQUET_NOTE = "A few links I thought you’d enjoy.";
+
+export function editableBouquetNote(note: string) {
+  return note === "Happy Valentine's Day!\nI love you like the internet!" ? DEFAULT_BOUQUET_NOTE : note;
+}
+
 export function isEmptyDraft(draft: BouquetDraft, defaultFrom = "") {
   return (
     !draft.items.length &&
     !draft.customTitle &&
     (!draft.fromName || draft.fromName === defaultFrom) &&
     !draft.toName &&
-    draft.note === "Happy Valentine's Day!\nI love you like the internet!" &&
+    editableBouquetNote(draft.note) === DEFAULT_BOUQUET_NOTE &&
     draft.flowerImage === DEFAULT_FLOWER_IMAGE &&
     draft.bgColor === "#ffffff"
   );
