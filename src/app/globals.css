@@ -215,11 +215,22 @@
     position: absolute;
     inset: -8px;
   }
-  /* Keep text fields readable without triggering focus zoom on iOS. */
-  input:not([type="checkbox"]):not([type="color"]),
-  textarea,
-  select {
-    font-size: 16px;
+}
+
+@layer components {
+  .bouquet-field {
+    min-width: 0;
+    border-radius: .5rem;
+    background: rgb(0 0 0 / 5%);
+    color: #141414;
+    padding: .625rem .75rem;
+    /* Keep text fields readable without triggering focus zoom on iOS. */
+    font-size: 1rem;
+  }
+
+  .bouquet-field:focus-within {
+    outline: 2px solid #9b1737;
+    outline-offset: 2px;
   }
 }
 
@@ -412,15 +423,13 @@
   min-width: 0;
   max-width: calc(100% - 3rem);
   field-sizing: content;
-  border-radius: .5rem;
   padding: .25rem .5rem;
   overflow: hidden;
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.bouquet-title input { background: #f2f2f2; padding: .45rem .75rem; }
-.bouquet-title input:focus { background: white; outline: 2px solid #db234f; }
+.bouquet-title input { background: #f2f2f2; padding: .45rem .75rem; font-size: inherit; }
 @media (max-width: 640px) {
   .bouquet-editor { --stage-top: calc(7.5rem + env(safe-area-inset-top)); }
   .bouquet-title { top: calc(5.5rem + env(safe-area-inset-top)); width: min(90vw, 30rem); }

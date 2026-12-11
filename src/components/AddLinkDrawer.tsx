@@ -131,7 +131,7 @@ export function AddLinkDrawer({
             </h2>
           </div>
 
-          <div className="flex items-center gap-2 w-full px-3.5 rounded-xl bg-black/[0.07] focus-within:ring-2 focus-within:ring-[#DB234F]/35 mb-3">
+          <div className="bouquet-field mb-3 flex w-full items-center gap-2 py-3">
             {isUrl ? (
               <Link2 className="w-4 h-4 text-black/45 shrink-0" aria-hidden="true" />
             ) : (
@@ -155,7 +155,7 @@ export function AddLinkDrawer({
               aria-invalid={Boolean(inputError)}
               aria-describedby={inputError ? "link-input-error" : undefined}
               placeholder="Search or paste a link…"
-              className="w-full py-3 bg-transparent border-none text-black placeholder:text-black/45 focus:outline-none min-w-0"
+              className="min-w-0 flex-1 placeholder:text-black/45 focus:outline-none"
               autoFocus
             />
           </div>

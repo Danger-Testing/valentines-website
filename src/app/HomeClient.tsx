@@ -36,11 +36,11 @@ import {
 import { AddLinkDrawer } from "@/components/AddLinkDrawer";
 import { createId } from "@/lib/utils";
 
-function BouquetTitleInput({ generated, custom, onChange, className }: {
-  generated: string; custom: string; onChange: (value: string) => void; className?: string;
+function BouquetTitleInput({ generated, custom, onChange }: {
+  generated: string; custom: string; onChange: (value: string) => void;
 }) {
   const [cleared, setCleared] = useState(false);
-  return <input aria-label="Bouquet title" maxLength={200} className={className}
+  return <input aria-label="Bouquet title" maxLength={200} className="bouquet-field"
     value={custom || (cleared ? "" : generated)}
     onChange={(event) => {
       const value = event.target.value;
@@ -1549,8 +1549,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
               <h2 id="save-modal-title" className="mb-4 text-xl font-medium">{knownSave ? "Save bouquet" : "Save & share bouquet"}</h2>
               <label className="mb-3 grid gap-1 text-sm text-black/65">
                 Bouquet title
-                <BouquetTitleInput generated={generatedTitle} custom={customTitle} onChange={setCustomTitle}
-                  className="min-w-0 rounded-lg bg-black/5 px-3 py-2.5 text-base text-black" />
+                <BouquetTitleInput generated={generatedTitle} custom={customTitle} onChange={setCustomTitle} />
               </label>
               <div className="mb-3 grid grid-cols-2 gap-3">
                 <label className="grid gap-1 text-sm text-black/65">
@@ -1559,17 +1558,17 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                     setFromName(event.target.value);
                     rememberGuestSender(event.target.value);
                   }}
-                    className="min-w-0 rounded-lg bg-black/5 px-3 py-2.5 text-base text-black" />
+                    className="bouquet-field" />
                 </label>
                 <label className="grid gap-1 text-sm text-black/65">
                   To
                   <input maxLength={200} value={toName} onChange={(e) => setToName(e.target.value)}
-                    className="min-w-0 rounded-lg bg-black/5 px-3 py-2.5 text-base text-black" />
+                    className="bouquet-field" />
                 </label>
               </div>
               <textarea aria-label="Personal note" maxLength={10000} value={note}
                 onChange={(e) => setNote(e.target.value)} rows={2}
-                className="block min-h-20 w-full resize-y rounded-lg bg-black/5 px-3 py-2.5 text-base leading-snug" />
+                className="bouquet-field block min-h-20 w-full resize-y leading-snug" />
               {knownSave && activeSave && saveSnapshot && danger.player ? (
                 <BouquetSaveControls inline save={activeSave} snapshot={saveSnapshot} player={danger.player}
                   from={attribution} viewerId={danger.viewerId} onPublish={openPublication}
@@ -1672,7 +1671,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                 readOnly
                 aria-label="Bouquet share link"
                 onFocus={(event) => event.currentTarget.select()}
-                className="min-w-0 flex-1 rounded-lg bg-black/5 px-3 py-3 text-sm text-black/70 focus:outline-none focus:ring-2 focus:ring-black/10"
+                className="bouquet-field flex-1 py-3"
               />
               <button
                 type="button"
