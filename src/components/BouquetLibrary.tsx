@@ -109,8 +109,8 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, on
       {onNewBouquet && (
         <button type="button" className="bouquet-switch-new" popoverTarget={menuId} popoverTargetAction="hide"
           onClick={() => void onNewBouquet()}>
-          <Plus size={16} aria-hidden="true" />
           New bouquet
+          <Plus size={16} aria-hidden="true" />
         </button>
       )}
       {cards.length > 0 && (
@@ -119,13 +119,13 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, on
         </ul>
       )}
       {drafts.length > 0 && <section>
-        <h2 className="mt-2">Drafts on this device</h2>
+        <h2>Drafts on this device</h2>
         <ul>{drafts.map(({ id, draft }) => <li key={id}><a href={`/?draft=${id}`}>
           {getBouquetTitle(draft.fromName, draft.toName, draft.customTitle)}
         </a></li>)}</ul>
       </section>}
       {legacy.length > 0 && <section>
-        <h2 className="mt-2">Earlier bouquets on this device</h2>
+        <h2>Earlier bouquets on this device</h2>
         <ul>{legacy.map((row) => <li key={row.slug}>
           <button type="button" disabled={busy} onClick={() => void claimLegacy(row)}>
             {viewerId ? "Claim" : "Sign in to claim"} {row.slug}
