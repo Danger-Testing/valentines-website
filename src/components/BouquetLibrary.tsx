@@ -26,12 +26,11 @@ async function readLegacyOwners() {
   return owners;
 }
 
-export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, currentTitle, onDeleted, freshBouquet, onNewBouquet, beforeSwitch }: {
+export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, onDeleted, freshBouquet, onNewBouquet, beforeSwitch }: {
   player: Player;
   viewerId: number | null;
   currentDraft?: string;
   currentSave?: string;
-  currentTitle: string;
   onDeleted: (entry: BouquetEntry) => void;
   freshBouquet: boolean;
   beforeSwitch: () => Promise<boolean>;
@@ -107,7 +106,8 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, cu
     }
   }
   const entries: BouquetEntry[] = [
-    ...cards.map(card => ({ kind: "save" as const, id: card.id, title: card.id === currentSave ? currentTitle : card.title })),
+    ...cards.filter(card => card.id !== currentSave)
+      .map(card => ({ kind: "save" as const, id: card.id, title: card.title })),
     ...drafts.map(({ id, draft }) => ({ kind: "local" as const, id, title: getBouquetTitle(draft.fromName, draft.toName, draft.customTitle) })),
   ];
   if (!deleting && freshBouquet && !entries.length && !legacy.length && !cursor) return null;
@@ -131,8 +131,7 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, cu
       {(entries.length > 0 || legacy.length > 0) && <hr className="mx-3 border-black/10" />}
       {entries.length > 0 && <ul>
         {entries.map(entry => <li key={entry.id} className="bouquet-library-row">
-          {entry.id === currentSave ? <span aria-current="page">{entry.title}</span> :
-            <a href={entry.kind === "save" ? `/?save=${encodeURIComponent(entry.id)}&edit=1` : `/?bouquet=${entry.id}`}>{entry.title}</a>}
+          <a href={entry.kind === "save" ? `/?save=${encodeURIComponent(entry.id)}&edit=1` : `/?bouquet=${entry.id}`}>{entry.title}</a>
           <button type="button" aria-label={`Delete ${entry.title}`} title="Delete bouquet" onClick={() => setDeleting(entry)}>
             <Trash2 aria-hidden="true" size={16} />
           </button>

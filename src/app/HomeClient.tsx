@@ -1400,7 +1400,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
         {!showNoteModal && !shareUrl && danger.player && (
           <BouquetLibrary key={danger.viewerId ?? "guest"}
             currentDraft={knownSave ? undefined : draftId} currentSave={activeSave?.id}
-            currentTitle={isViewingShared ? saveSnapshot?.title || title : title} onDeleted={bouquetDeleted}
+            onDeleted={bouquetDeleted}
             player={danger.player} viewerId={danger.viewerId}
             freshBouquet={freshBouquet} onNewBouquet={startBouquet} beforeSwitch={flushBeforeSwitch} />
         )}
