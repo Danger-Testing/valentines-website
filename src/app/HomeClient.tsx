@@ -1472,7 +1472,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
 
       {/* Bottom toolbar - only show when editing */}
       {!isViewingShared && !shareUrl && (
-        <div className={`editor-toolbar fixed bottom-6 left-4 right-4 md:left-auto md:right-6 flex justify-between md:justify-start gap-3 md:flex-col md:w-40 ${showStyle ? "z-50" : "z-40"}`}>
+        <div className={`editor-toolbar fixed bottom-6 left-4 right-4 md:left-auto md:right-6 flex justify-between md:justify-start gap-3 md:flex-col md:w-36 ${showStyle ? "z-50" : "z-40"}`}>
           <div className="mobile-tools flex items-center gap-2 md:hidden">
             <button onClick={() => setShowStyle(!showStyle)} aria-expanded={showStyle} aria-controls="bouquet-style" className="mobile-tool">
               <Flower2 aria-hidden="true" className="h-4 w-4" /> Style
@@ -1495,7 +1495,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
               </div>
             )}
             {/* Flower grid selector */}
-            <div className="flower-options grid grid-cols-3 gap-2">
+            <div className="flower-options grid grid-cols-3 gap-2 md:gap-3">
               {FLOWER_OPTIONS.map((option) => (
                 <button
                   key={option}
@@ -1516,7 +1516,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
             </div>
 
             {/* Background color picker squares */}
-            <div className="flex justify-center gap-2 md:gap-3 md:py-2">
+            <div className="flex justify-center gap-2 md:gap-3">
               {/* Pink square */}
               <button
                 onClick={() => setBgColor("#F77196")}
