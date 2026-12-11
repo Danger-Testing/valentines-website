@@ -17,6 +17,10 @@ export class BouquetAutosave {
   private requestId?: string;
   private previewPending = false;
 
+  whenIdle() {
+    return this.tail;
+  }
+
   write(player: Player, localId: string, draft: BouquetDraft, commit: (saved: SavedBouquet) => void, preparePreview = false) {
     const run = this.tail.then(async () => {
       if (!player.appSaves.supported) throw new Error("Cannot connect to Danger storage.");

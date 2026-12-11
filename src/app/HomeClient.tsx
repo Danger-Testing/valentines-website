@@ -41,6 +41,8 @@ import {
 import { AddLinkDrawer } from "@/components/AddLinkDrawer";
 import { createId } from "@/lib/utils";
 
+const AUTOSAVE_DELAY_MS = 750;
+
 function BouquetTitleInput({ generated, custom, onChange }: {
   generated: string; custom: string; onChange: (value: string) => void;
 }) {
@@ -240,6 +242,8 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     initialDraft?.note ?? "Happy Valentine's Day!\nI love you like the internet!",
   );
   const [guestDefault] = useState(() => !slug && !danger.viewerId ? guestSenderName() : "");
+  const pendingGuestSender = useRef<string | null>(null);
+  const discarded = useRef(false);
   const [fromName, setFromName] = useState(initialDraft?.fromName ?? guestDefault);
   const [toName, setToName] = useState(initialDraft?.toName || "");
   const [customTitle, setCustomTitle] = useState(initialDraft?.customTitle || "");
@@ -299,6 +303,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
 
   function bouquetDeleted(entry: BouquetEntry) {
     if (entry.kind !== "save") return;
+    if (entry.id === activeSave?.id) discarded.current = true;
     forgetBouquetSave(entry.id);
     forgetPublication(entry.id);
     if (rememberEditor(danger.viewerId) === entry.id) rememberEditor(danger.viewerId, null);
@@ -323,31 +328,22 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     else location.assign(url);
   }
 
-  useEffect(() => {
-    if (
-      isViewingShared ||
-      isLoading ||
-      loadError
-    )
-      return;
-    let success = true;
-    if (saveSnapshot && matchesArrangement(normalizedDraft, readArrangement(saveSnapshot))) {
-      try { localStorage.removeItem(draftKey); } catch { success = false; }
-    } else {
-      success = writeDraft(draftKey, { ...draft, baseVersion: writer.baseVersion ?? saveSnapshot?.version }, knownSave ? "" : guestDefault);
+  const checkpointDraft = useCallback(() => {
+    if (discarded.current) return;
+    if (pendingGuestSender.current !== null) {
+      rememberGuestSender(pendingGuestSender.current);
+      pendingGuestSender.current = null;
     }
-    // Storage is external state; report unavailable storage rather than claiming a save.
-    const timer = setTimeout(
-      () =>
-        setDraftStatus(
-          success
-            ? "Bouquet saved on this device"
-            : "Could not save this bouquet on this device",
-        ),
-      0,
-    );
-    return () => clearTimeout(timer);
-  }, [writer, normalizedDraft, draftKey, draft, knownSave, guestDefault, saveSnapshot, isViewingShared, isLoading, loadError]);
+    const current = writer.current;
+    const key = current ? draftStorageKey(current.save.id) : initialDraftKey;
+    let success = true;
+    if (current && matchesArrangement(normalizedDraft, readArrangement(current.snapshot))) {
+      try { localStorage.removeItem(key); } catch { success = false; }
+    } else {
+      success = writeDraft(key, { ...draft, baseVersion: writer.baseVersion }, knownSave ? "" : guestDefault);
+    }
+    setDraftStatus(success ? "Bouquet saved on this device" : "Could not save this bouquet on this device");
+  }, [writer, initialDraftKey, normalizedDraft, draft, knownSave, guestDefault]);
 
   // Older builds left a gallery save under the root draft key. Recover its identity
   // without interrupting editing or applying the receipt to another local draft.
@@ -530,27 +526,56 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
   }, [writer, normalizedDraft, draftId, slug, activeSave, initialDraftKey, danger.player, danger.viewerId, isLoading, isViewingShared, loadError]);
 
   useEffect(() => {
-    if (isLoading || isViewingShared || loadError || freshBouquet || checkingReceipt || isSaving) return;
+    if (isLoading || isViewingShared || loadError) return;
     let cancelled = false;
-    let delay = 400;
+    let needsCheckpoint = true;
+    const flushPendingDraft = () => {
+      if (!needsCheckpoint) return;
+      needsCheckpoint = false;
+      checkpointDraft();
+    };
+    let retryDelay = 2000;
     let timer: ReturnType<typeof setTimeout>;
     const sync = async () => {
+      flushPendingDraft();
+      if (discarded.current || freshBouquet || checkingReceipt || isSaving) return;
       try {
+        // While an earlier write finishes, a newer edit can supersede this one.
+        await writer.whenIdle();
+        if (cancelled || discarded.current) return;
         await persistBouquet();
-        if (!cancelled) setSyncError(null);
+        if (!cancelled) {
+          checkpointDraft();
+          setSyncError(null);
+        }
       } catch (error) {
         if (cancelled) return;
         setSyncError(error instanceof Error ? error : new Error("Could not sync this bouquet."));
         if (error instanceof BouquetEditConflict) return;
-        delay = Math.min(Math.max(2000, delay * 2), 30000);
-        timer = setTimeout(sync, delay);
+        schedule(retryDelay);
+        retryDelay = Math.min(retryDelay * 2, 30000);
       }
     };
-    timer = setTimeout(sync, delay);
-    const reconnect = () => { clearTimeout(timer); timer = setTimeout(sync, 0); };
+    function schedule(delay = AUTOSAVE_DELAY_MS) {
+      clearTimeout(timer);
+      timer = setTimeout(sync, delay);
+    }
+    const reconnect = () => schedule();
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") flushPendingDraft();
+    };
+    schedule();
     window.addEventListener("online", reconnect);
-    return () => { cancelled = true; clearTimeout(timer); window.removeEventListener("online", reconnect); };
-  }, [persistBouquet, isLoading, isViewingShared, loadError, freshBouquet, checkingReceipt, isSaving, syncAttempt]);
+    window.addEventListener("pagehide", flushPendingDraft);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      window.removeEventListener("online", reconnect);
+      window.removeEventListener("pagehide", flushPendingDraft);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [writer, checkpointDraft, persistBouquet, isLoading, isViewingShared, loadError, freshBouquet, checkingReceipt, isSaving, syncAttempt]);
 
   function keepBothBouquets() {
     const id = `local-${crypto.randomUUID()}`;
@@ -559,6 +584,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
       showToast("Could not keep a copy on this device.");
       return;
     }
+    discarded.current = true;
     try { localStorage.removeItem(draftKey); } catch { /* The new copy is recoverable. */ }
     location.assign(`/?bouquet=${id}`);
   }
@@ -1596,7 +1622,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                     From
                     <input maxLength={200} value={fromName} onChange={(event) => {
                       setFromName(event.target.value);
-                      rememberGuestSender(event.target.value);
+                      pendingGuestSender.current = event.target.value;
                     }} className="bouquet-field" />
                   </label>
                 )}
