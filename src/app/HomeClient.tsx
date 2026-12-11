@@ -1301,6 +1301,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
       <a
         href="/"
         aria-label="Link Bouquet home"
+        draggable={false}
         onClick={openEditor}
         className="bouquet-logo fixed top-3 left-3 sm:top-4 sm:left-4 md:top-6 md:left-6 z-20 cursor-pointer"
       >
@@ -1309,7 +1310,8 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
           alt="Link Bouquet"
           width={500}
           height={400}
-          className="h-24 sm:h-32 md:h-40 lg:h-48 xl:h-56 w-auto"
+          draggable={false}
+          className="h-22 sm:h-28 md:h-36 lg:h-44 xl:h-50 w-auto"
           style={
             flowerImage === "5"
               ? {
@@ -1345,6 +1347,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
           alt=""
           width={400}
           height={400}
+          draggable={false}
           className="w-36 h-36 object-contain"
         />
       </div>
@@ -1356,6 +1359,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
           alt="Turtle"
           width={150}
           height={150}
+          draggable={false}
           className="w-12 h-12 md:w-20 md:h-20"
         />
       </div>
@@ -1441,6 +1445,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                     alt={`Flower ${option}`}
                     width={80}
                     height={80}
+                    draggable={false}
                     className="w-full h-full object-cover"
                   />
                 </button>

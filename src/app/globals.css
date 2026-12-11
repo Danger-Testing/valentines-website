@@ -289,7 +289,7 @@
     left: max(1rem, env(safe-area-inset-left));
   }
   .bouquet-logo img {
-    height: 4.5rem;
+    height: 4rem;
   }
   .bouquet-turtle {
     top: max(1rem, env(safe-area-inset-top));
@@ -372,7 +372,7 @@
     --stage-top: max(0.5rem, env(safe-area-inset-top));
     --stage-bottom: calc(7.5rem + env(safe-area-inset-bottom));
   }
-  .bouquet-logo img { height: 3.5rem; }
+  .bouquet-logo img { height: 3.25rem; }
   .bouquet-welcome > div { padding: 0.75rem 1rem; }
   .bouquet-welcome p { margin-bottom: 0.5rem; }
   .style-panel.is-open {
@@ -406,7 +406,7 @@
   font-size: clamp(1rem, 2vw, 1.5rem);
   line-height: 1.25;
 }
-.bouquet-new { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: white; color: #141414; box-shadow: 0 1px 4px #0002; cursor: pointer; }
+.bouquet-new { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: white; color: #141414; cursor: pointer; }
 .bouquet-new:focus-visible { outline: 2px solid #db234f; }
 .bouquet-title :is(h1, input) {
   min-width: 0;
