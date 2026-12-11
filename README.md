@@ -1,6 +1,6 @@
 # Link Bouquet
 
-Link Bouquet is a static React app. Danger App Saves stores bouquets, artwork, ownership, sharing, gallery publication and thank-you receipts. Unfinished edits stay in the browser. Cards for websites, Substack and Letterboxd use `danger.linkPreviews.resolve(url)`. The add-link drawer searches X, Spotify, YouTube and Letterboxd through Danger Functions. The provider's own search and direct URL entry are available throughout.
+Link Bouquet is a static React app. Danger App Saves stores bouquets, artwork, ownership, sharing, gallery publication and thank-you receipts. Unfinished edits stay in the browser. Cards for websites, Substack and Letterboxd use `danger.functions.resolveLink(url)`. The add-link drawer searches X, Spotify, YouTube and Letterboxd through Danger Functions. The provider's own search and direct URL entry are available throughout.
 
 ## Development
 
@@ -10,7 +10,7 @@ Run `npm test` (requires Bun), `npm run typecheck` and `npm run lint`. Run `npm 
 
 ## Search functions
 
-The project registers four server entries in `danger.json`. Build with SDK 0.8.0 and deploy with Danger CLI 0.2.1 or later. Keep provider credentials in Danger. `VITE_*` settings are public.
+The project registers four server entries in `danger.json`. Build with SDK 1.0.0 and deploy with Danger CLI 0.2.1 or later. Keep provider credentials in Danger. `VITE_*` settings are public.
 
 | Function | Danger secret names | Caller |
 | --- | --- | --- |
@@ -51,6 +51,6 @@ BOUQUET_APP_ORIGIN=http://localhost:4362 MAILPIT_ORIGIN=http://127.0.0.1:51325 \
 BOUQUET_TEST_EMAIL=sam@example.test node staging/smoke.mjs
 ```
 
-Set `PLAYWRIGHT_MODULE` to an installed Playwright module path and `CHROME_CHANNEL=chrome` to use system Chrome. The pagination check uses the extra gallery fixtures. The browser check creates guest bouquets, claims them on explicit confirmation, publishes one through a discussion comment and withdraws its gallery and profile access.
+Set `PLAYWRIGHT_MODULE` to an installed Playwright module path and `CHROME_CHANNEL=chrome` to use system Chrome. The pagination check uses the extra gallery fixtures. The browser check creates guest bouquets, checks ownership after sign-in, publishes to the profile, and posts a card to app chat as a separate action.
 
 To check rich cards on a fresh Danger preview, run `node staging/smoke-link-previews.mjs '<player URL>' '<standalone URL>'` with Playwright available. Each signed-out browser opens the cached 1001.digital card and triggers an independent import of the Vite guide. Set `CHROMIUM_PATH` to use a system Chromium.

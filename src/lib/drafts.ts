@@ -74,20 +74,6 @@ export function localDraftId(value: string | null) {
 
 const lastLocalDraft = "linkbouquet:last-local-draft";
 
-const guestSenderKey = "linkbouquet:guest-sender";
-
-export function guestSenderName() {
-  try { return sessionStorage.getItem(guestSenderKey) ?? ""; }
-  catch { return ""; }
-}
-
-export function rememberGuestSender(name: string) {
-  try {
-    if (name.trim()) sessionStorage.setItem(guestSenderKey, name.trim());
-    else sessionStorage.removeItem(guestSenderKey);
-  } catch { /* The current bouquet still has its sender. */ }
-}
-
 export function lastLocalDraftId() {
   try { return localDraftId(localStorage.getItem(lastLocalDraft)) || "new"; }
   catch { return "new"; }

@@ -42,7 +42,7 @@ export function ProviderResults({ player, name, query, onAdd }: {
   if (!functions) return null;
   return <div className="mb-3 text-sm">
     <p role="status">{message}</p>
-    {signIn && <button className="underline" type="button" onClick={() => void player?.signIn().catch(() => setMessage("Open Danger to sign in."))}>Sign in to Danger</button>}
+    {signIn && <button className="underline" type="button" onClick={() => void player?.auth.signIn().catch(() => setMessage("Open Danger to sign in."))}>Sign in to Danger</button>}
     {results.map(row => <button key={row.resolve ?? row.url} type="button" disabled={busy}
       className="block w-full rounded-lg px-3 py-2 text-left hover:bg-black/5" onClick={() => void add(row)}>
       <span className="block font-medium">{row.title}</span>

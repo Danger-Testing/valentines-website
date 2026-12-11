@@ -86,8 +86,8 @@ function PreviewTile({
 }
 
 export default function GalleryClient() {
-  const { player, phase, retry } = useDangerPlayer();
-  if (phase === "failed" || (player && !player.appSaves.supported)) return (
+  const { client: player, phase, retry } = useDangerPlayer();
+  if (phase === "failed" || (player && !player.saves.supported)) return (
     <main role="alert">App Saves could not connect. <button onClick={retry}>Try again</button></main>
   );
   if (!player) return <LoadingFallback />;
@@ -96,7 +96,7 @@ export default function GalleryClient() {
 
 async function galleryPage(player: Player, cursor?: string) {
   try {
-    const page = await player.appSaves.listPublic({ kind: "bouquet", cursor });
+    const page = await player.saves.listPublic({ kind: "bouquet", cursor });
     return {
       bouquets: page.items,
       hasMore: page.nextCursor !== null, nextCursor: page.nextCursor,

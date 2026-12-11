@@ -7,7 +7,7 @@ function useLinkPreview(player: Player | null, url: string) {
   useEffect(() => {
     let current = true;
     if (player) {
-      void player.linkPreviews.resolve(url).then((card) => {
+      void player.functions.resolveLink(url).then((card) => {
         if (current && card) setResult({ url, card });
       }).catch(() => { /* Keep the original link available. */ });
     }

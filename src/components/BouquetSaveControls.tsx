@@ -32,9 +32,7 @@ export function BouquetSaveControls({ save, snapshot, player, viewerId, from, le
       <fieldset disabled={busy} aria-label="Bouquet actions">
         {snapshot.role === "owner" ? <>
           {snapshot.permissions.edit && <a href={`/?save=${encodeURIComponent(save.id)}&edit=1`}><Pencil />Edit bouquet</a>}
-          {viewerId ? snapshot.permissions.claim && (
-            <button type="button" onClick={() => void run(() => save.claim(), "Saved to your Danger account.")}><Bookmark />Save to my account</button>
-          ) : <button type="button" onClick={() => void run(() => signInForBouquet(player, from), "Sign in, then choose Save to my account.")}><LogIn />Sign in to keep this bouquet</button>}
+
         </> : (<>
           {legacyProof && (viewerId ? <button type="button" onClick={() => void run(
             () => save.claim({ proof: legacyProof }), "Attached to your Danger account.",

@@ -6,7 +6,7 @@ const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright")
 const player = process.env.BOUQUET_PLAYER_ORIGIN || "http://127.0.0.1:4342";
 const origin = process.env.BOUQUET_APP_ORIGIN || "http://localhost:4362";
 const mail = process.env.MAILPIT_ORIGIN || "http://127.0.0.1:51325";
-const root = player + "/apps/link-bouquet-6a8990710eca";
+const root = process.env.BOUQUET_PLAYER_URL || player + "/apps/link-bouquet-6a8990710eca";
 if (new URL(player).hostname === "dangertesting.com") throw new Error("Use a disposable test listing.");
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || undefined });
 const owner = await browser.newContext();
@@ -100,7 +100,7 @@ try {
   assert.equal(await frame.getByLabel("Bouquet title").inputValue(), name + " + Sam's Link Bouquet");
   await frame.getByRole("link", { name: "Link Bouquet home" }).click();
   await frame.getByRole("button", { name: "Switch bouquet" }).waitFor();
-  stage = "explicitly claim and publish";
+  stage = "consolidate guest saves on sign-in";
   await signIn(owner);
   await enter(page, shared);
   const account = await (await owner.request.get(player + "/api/account")).json();
@@ -110,15 +110,15 @@ try {
     await page.getByRole("button", { name: "Save handle" }).waitFor({ state: "hidden" });
   }
   await frame.getByRole("button", { name: "Switch bouquet", exact: true }).click();
-  await frame.getByRole("button", { name: "Save to my account" }).click();
-  await frame.getByText("Saved to your Danger account.", { exact: true }).waitFor();
-  stage = "publish discussion receipt";
+  stage = "publish to profile";
   await frame.getByRole("link", { name: "Edit bouquet" }).click();
   await frame.getByRole("button", { name: "Share", exact: true }).click();
   await frame.getByRole("checkbox", { name: "Publish to profile", exact: true }).check();
   await frame.getByRole("button", { name: "Publish", exact: true }).click();
   const published = await frame.getByLabel("Bouquet share link").inputValue();
-  assert(published !== shared && !new URL(published).hash, "published link omits the private grant");
+  assert.equal(published, shared, "publishing preserves the viewing invitation");
+  await frame.getByRole("button", { name: "Post to app chat", exact: true }).click();
+  await frame.getByText("Posted to app chat.", { exact: true }).waitFor();
   await enter(page, published);
   await frame.getByRole("button", { name: "Switch bouquet", exact: true }).click();
   stage = "public Danger profile";
@@ -128,7 +128,8 @@ try {
   await profile.goto(profileUrl);
   const featured = profile.getByRole("link", { name: new RegExp(name) });
   await featured.waitFor();
-  assert(new URL(await featured.getAttribute("href"), player).href === published);
+  const cardDestination = new URL(await featured.getAttribute("href"), player);
+  assert(!cardDestination.hash, "public cards carry no editing grant");
   stage = "public artwork and gallery";
   const publicCard = await (await guest.request.get(published)).text();
   assert(publicCard.includes('property="og:title" content="' + name));
@@ -178,6 +179,7 @@ try {
   await publishedTile.press("Enter");
   await reader.getByRole("button", { name: "Switch bouquet", exact: true }).waitFor();
   stage = "delete published bouquet";
+  await frame.getByRole("button", { name: "New bouquet", exact: true }).click();
   await frame.getByRole("button", { name: "Switch bouquet" }).click();
   await frame.getByRole("button", { name: `Delete ${name} + Sam's Link Bouquet`, exact: true }).click();
   await frame.getByRole("dialog").getByRole("button", { name: "Delete bouquet" }).click();
@@ -194,7 +196,7 @@ try {
   await loadRemainingGallery();
   evidence.withdrawnGalleryTiles = await publishedTile.count();
   assert.equal(evidence.withdrawnGalleryTiles, 0);
-  stage = "standalone artwork, device recovery, and explicit claim";
+  stage = "standalone artwork, device recovery, and account consolidation";
   const directPage = await standalone.newPage();
   await directPage.goto(origin);
   const localName = name + " standalone";
@@ -226,16 +228,15 @@ try {
   assert.match((await guest.request.get(artwork)).headers()["content-type"], /^image\//);
   await directPage.goto(standaloneUrl.href);
   await directPage.getByRole("button", { name: "Switch bouquet", exact: true }).click();
-  stage = "standalone consent and explicit claim";
+  stage = "standalone consent and account consolidation";
   await signIn(standalone);
   const popup = standalone.waitForEvent("page");
-  await directPage.getByRole("button", { name: "Sign in to keep this bouquet" }).click();
+  await directPage.getByRole("button", { name: "Sign in with Danger", exact: true }).click();
   await (await popup).getByRole("button", { name: "Connect", exact: true }).click();
   const menu = directPage.getByRole("button", { name: "Switch bouquet", exact: true });
   await menu.waitFor();
   if (!await directPage.getByRole("navigation", { name: "My bouquets" }).isVisible()) await menu.click();
-  await directPage.getByRole("button", { name: "Save to my account" }).click();
-  await directPage.getByText("Saved to your Danger account.", { exact: true }).waitFor();
+  await directPage.getByRole("button", { name: "Disconnect from Danger", exact: true }).waitFor();
   stage = "legacy creator proof";
   await directPage.evaluate(() => {
     const slug = "lilium-alba-576f18824476444ff24bae34d68eafc7";

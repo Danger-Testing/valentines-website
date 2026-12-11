@@ -58,8 +58,8 @@ export function readArrangement(snapshot: Pick<AppSaveSnapshot, "kind" | "data">
 
 export async function openBouquet(player: Player, slug: string, current: boolean) {
   const save = current
-    ? await player.appSaves.openCurrent()
-    : await player.appSaves.open(slug);
+    ? await player.saves.openCurrent()
+    : await player.saves.open(slug);
   if (!save) throw new Error("This bouquet could not be opened.");
   const snapshot = await save.read();
   return { save, snapshot, data: readArrangement(snapshot) };

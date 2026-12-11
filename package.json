@@ -11,7 +11,7 @@
     "build:staging": "npm run build"
   },
   "dependencies": {
-    "@dangertesting/sdk": "0.8.0",
+    "@dangertesting/sdk": "1.0.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.563.0",

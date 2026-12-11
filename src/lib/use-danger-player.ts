@@ -1,61 +1,47 @@
 import { useEffect, useState } from "react";
-import {
-  connect,
-  type DangerEmbed,
-  type DangerStandalone,
-} from "@dangertesting/sdk";
+import { connect } from "@dangertesting/sdk";
 import { listingId, playerOrigin } from "./danger-bouquet";
 
-export type Player = DangerEmbed | DangerStandalone;
+export type Player = Awaited<ReturnType<typeof connect>>;
+type Identity = Player["auth"]["current"];
 
-export function signInForBouquet(player: Player, from: string) {
-  return player.signIn({ suggestedDisplayName: from.trim().slice(0, 100) });
+export async function signInForBouquet(player: Player, from: string) {
+  const displayName = from.trim().slice(0, 100);
+  if (player.auth.current?.kind === "guest" && displayName !== player.auth.current.displayName) {
+    await player.auth.updateGuest({ displayName });
+  }
+  return player.auth.signIn();
 }
 
 export function useDangerPlayer() {
   const [player, setPlayer] = useState<Player | null>(null);
   const [savedStateId, setSavedStateId] = useState<string | null>(null);
-  const [viewer, setViewer] = useState<NonNullable<Player["state"]>["viewer"]>(null);
+  const [viewer, setViewer] = useState<Identity | null>(null);
   const [phase, setPhase] = useState<"opening" | "ready" | "failed">("opening");
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const lifetime = new AbortController();
-    async function open() {
-      // Internal frame navigations can have an empty or same-app referrer.
-      // The SDK verifies the parent window and its configured origin during the handshake.
-      setPhase("opening");
-      try {
-        const connection = await connect({
-          appId: listingId,
-          presence: false,
-          parentOrigin: playerOrigin,
-          signal: lifetime.signal,
-        });
-        if (lifetime.signal.aborted) {
-          connection.close();
-          return;
-        }
-        setPlayer(connection);
-        connection.subscribe((state) => {
-          setViewer(state?.viewer ?? null);
-          if (state) {
-            setSavedStateId(state.savedStateId ?? null);
-            setPhase("ready");
-          }
-        });
-      } catch {
-        if (!lifetime.signal.aborted) setPhase("failed");
+    let close: (() => void) | undefined;
+    setPhase("opening");
+    void connect({ appId: listingId, parentOrigin: playerOrigin, signal: lifetime.signal }).then(connection => {
+      if (lifetime.signal.aborted) {
+        connection.close();
+        return;
       }
-    }
-    void open();
-    return () => lifetime.abort();
+      setPlayer(connection);
+      setViewer(connection.auth.current);
+      setSavedStateId(connection.selection.current.savedStateId ?? null);
+      const stopAuth = connection.auth.subscribe(setViewer);
+      const stopSelection = connection.selection.subscribe(selection => setSavedStateId(selection.savedStateId ?? null));
+      close = () => { stopAuth(); stopSelection(); connection.close(); };
+      setPhase("ready");
+    }).catch(() => { if (!lifetime.signal.aborted) setPhase("failed"); });
+    return () => { close?.(); lifetime.abort(); };
   }, [attempt]);
   return {
-    player,
-    savedStateId,
-    viewerId: viewer?.id ?? null,
-    viewerName: viewer?.display?.trim() || viewer?.handle || "",
-    phase,
-    retry: () => setAttempt((n) => n + 1),
+    client: player, savedStateId,
+    viewerId: viewer?.kind === "account" ? viewer.id : null,
+    viewerName: viewer?.displayName?.trim() || (viewer?.kind === "account" ? viewer.handle : "") || "",
+    phase, retry: () => setAttempt(n => n + 1),
   };
 }

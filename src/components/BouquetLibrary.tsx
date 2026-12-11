@@ -58,9 +58,9 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, on
         if (request !== latestRequest.current) return;
         setLegacy(owners.filter(row => row.slug !== currentSave));
       }
-      const page = await player.appSaves.listMine({ cursor: after });
+      const page = await player.saves.listMine({ kind: "bouquet", cursor: after });
       if (request !== latestRequest.current) return;
-      const others = page.items.filter(card => card.kind === "bouquet");
+      const others = page.items;
       setCards(old => after ? [...old, ...others] : others);
       setCursor(page.nextCursor);
     } catch {
@@ -94,10 +94,10 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, on
     setError("");
     try {
       if (!viewerId) {
-        await player.signIn();
+        await player.auth.signIn();
         return;
       }
-      await player.appSaves.claim(row.slug, { proof: row.secret });
+      await player.saves.claim(row.slug, { proof: row.secret });
       localStorage.removeItem("linkbouquet:owner:" + row.slug);
       await load();
     } catch {

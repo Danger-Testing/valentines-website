@@ -23,7 +23,7 @@ export class BouquetAutosave {
 
   write(player: Player, localId: string, draft: BouquetDraft, commit: (saved: SavedBouquet) => void, preparePreview = false) {
     const run = this.tail.then(async () => {
-      if (!player.appSaves.supported) throw new Error("Cannot connect to Danger storage.");
+      if (!player.saves.supported) throw new Error("Cannot connect to Danger storage.");
       let current = this.current;
       const previous = current && readArrangement(current.snapshot);
       const bouquet = {
@@ -35,7 +35,7 @@ export class BouquetAutosave {
       const payload = arrangementPayload(bouquet);
       if (!current) {
         this.requestId ??= bouquetRequestId(localId);
-        const save = await player.appSaves.create({ kind: "bouquet", ...payload, requestId: this.requestId });
+        const save = await player.saves.create({ kind: "bouquet", ...payload, requestId: this.requestId });
         current = { save, snapshot: await save.read() };
         this.current = current;
         this.previewPending = true;
@@ -43,27 +43,19 @@ export class BouquetAutosave {
       }
       if (!matchesArrangement(draft, readArrangement(current.snapshot))) {
         const expectedVersion = this.baseVersion ?? current.snapshot.version;
+        const result = await current.save.update({ ...payload, expectedVersion });
         let snapshot: AppSaveSnapshot;
-        try {
-          snapshot = await current.save.update({ ...payload, expectedVersion });
-        } catch (error) {
-          // A lost response can mean our write succeeded. Adopt only the requested content.
-          snapshot = await current.save.read();
-          if (!matchesArrangement(draft, readArrangement(snapshot))) {
-            if (snapshot.version !== expectedVersion) throw new BouquetEditConflict();
-            throw error;
-          }
+        if (result.status === "success") {
+          snapshot = result.state;
+        } else if (result.error.code === "conflict") {
+          snapshot = result.error.state;
+          if (!matchesArrangement(draft, readArrangement(snapshot))) throw new BouquetEditConflict();
+        } else {
+          throw new Error("Could not save this bouquet (" + result.error.code + ").");
         }
         current = { save: current.save, snapshot };
         this.current = current;
         this.previewPending = true;
-        commit(current);
-      }
-      if (current.snapshot.sharing.audience === "private") {
-        const { sharing } = await current.save.setSharing({ audience: "unlisted", linkRole: "viewer" });
-        // Sharing does not advance the content version used for optimistic edits.
-        current = { ...current, snapshot: { ...current.snapshot, sharing } };
-        this.current = current;
         commit(current);
       }
       this.baseVersion = current.snapshot.version;

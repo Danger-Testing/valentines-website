@@ -13,7 +13,7 @@ async function inspect(entry: BouquetEntry, player: Player, viewer: number | nul
     return { title: getBouquetTitle(draft.fromName, draft.toName, draft.customTitle),
       notice: "This will permanently delete the bouquet from this device.", save: null };
   }
-  const save = await player.appSaves.open(id);
+  const save = await player.saves.open(id);
   const snapshot = await save.read();
   if (snapshot.role !== "owner") throw new Error("Only the owner can delete this bouquet.");
   let notice = "This will permanently delete your private bouquet.";
