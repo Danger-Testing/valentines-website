@@ -1554,11 +1554,11 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                   from={attribution} viewerId={danger.viewerId} onPublish={openPublication}
                   onChange={refreshSharing} />
               ) : (
-                <fieldset className="mt-3 grid gap-2 text-sm text-black">
-                  <legend className="mb-2 font-medium">Sharing</legend>
-                  <label><input type="radio" name="sharing" checked={!isGallery} onChange={() => setIsGallery(false)} /> Anyone with the link</label>
-                  <label><input type="radio" name="sharing" checked={isGallery} onChange={() => setIsGallery(true)} /> Publish to gallery</label>
-                </fieldset>
+                <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2 text-sm text-black">
+                  <input type="checkbox" className="size-4 accent-[#DB234F]" checked={isGallery}
+                    onChange={(event) => setIsGallery(event.target.checked)} />
+                  Publish to global chat
+                </label>
               )}
               {recoverable && recoverable.slug !== activeSave?.id && (
                 <a className="mt-3 block text-sm underline" href={`/?save=${encodeURIComponent(recoverable.slug)}&edit=1`}>Continue sharing your earlier bouquet</a>
@@ -1607,7 +1607,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
           >
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 id="share-modal-title" className="text-2xl font-medium leading-tight text-black">
-                {publishStep ? "Publish your bouquet" : "Your bouquet is ready"}
+                {publishStep ? "Publish to global chat" : "Your bouquet is ready"}
               </h2>
               <button type="button" onClick={() => setShareUrl(null)} aria-label="Close share dialog"
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/5 text-black/60 hover:bg-black/10">
@@ -1617,7 +1617,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
             {publishStep ? (
               <div className="grid gap-4">
                 <p role="status" className="text-base leading-snug text-black/65">
-                  {publication.error || signInError || (danger.viewerId ? "Attach this save to your account and post its link in the app discussion to publish it." : "Sign in to add your bouquet to the gallery and discussion.")}
+                  {publication.error || signInError || (danger.viewerId ? "Publishing adds this bouquet to your Danger account and the public gallery, and posts its link in global chat." : "Sign in to post your bouquet in global chat. Published bouquets also appear in the public gallery.")}
                 </p>
                 {!danger.viewerId ? (
                   <div className="grid gap-2">
@@ -1630,7 +1630,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                   </div>
                 ) : !publication.error ? (
                   <button className="rounded-lg bg-[#DB234F] px-4 py-3 text-white" onClick={() => void publishCurrentBouquet()}>
-                    Claim and publish bouquet
+                    Publish to global chat
                   </button>
                 ) : publication.error && (
                   <div className="grid gap-2">

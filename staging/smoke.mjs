@@ -58,6 +58,7 @@ async function createBouquet(frame, name) {
   await frame.getByRole("textbox", { name: "To", exact: true }).fill("Sam");
   await frame.getByLabel("Personal note").fill("A note from the staging smoke test.");
   assert.equal(await frame.getByLabel("Show artwork in link previews", { exact: false }).count(), 0);
+  assert.equal(await frame.getByRole("checkbox", { name: "Publish to global chat" }).isChecked(), false);
   await frame.getByRole("button", { name: "Create share link", exact: true }).click();
   return frame.getByLabel("Bouquet share link").inputValue();
 }
@@ -108,12 +109,12 @@ try {
   await frame.getByRole("button", { name: "Save to my account" }).click();
   await frame.getByText("Saved to your Danger account.", { exact: true }).waitFor();
   stage = "restore pending gallery publication";
-  await frame.getByRole("button", { name: "Publish to gallery" }).click();
+  await frame.getByRole("button", { name: "Publish to global chat" }).click();
   await enter(page, shared);
   await frame.getByText("My bouquet", { exact: true }).click();
-  await frame.getByRole("button", { name: "Publish to gallery", exact: true }).click();
+  await frame.getByRole("button", { name: "Publish to global chat", exact: true }).click();
   stage = "publish discussion receipt";
-  await frame.getByRole("button", { name: "Claim and publish bouquet" }).click();
+  await frame.getByRole("button", { name: "Publish to global chat" }).click();
   const published = await frame.getByLabel("Bouquet share link").inputValue();
   assert(published !== shared && !new URL(published).hash, "published link omits the private grant");
   assert((await frame.getByRole("link", { name: "Preview", exact: true }).getAttribute("href")) === published,
@@ -249,7 +250,7 @@ try {
   await settings.getByText("Sharing settings saved.", { exact: true }).waitFor();
   await settings.getByRole("button", { name: "Done" }).click();
   // Public visibility alone leaves gallery publication as a separate user action.
-  await directPage.getByRole("button", { name: "Publish to gallery" }).waitFor();
+  await directPage.getByRole("button", { name: "Publish to global chat" }).waitFor();
   await directPage.getByRole("button", { name: "Make private" }).click();
   await directPage.getByText("Bouquet is private.", { exact: true }).waitFor();
   assert(!(await guest.request.get(artwork)).ok());
