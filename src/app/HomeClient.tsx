@@ -1714,75 +1714,44 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                   setWantsToPublish(false);
                 }}>Just share the link</button>
               </div>
-            ) : (<>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={shareUrl}
-                readOnly
-                aria-label="Bouquet share link"
-                onFocus={(event) => event.currentTarget.select()}
-                className="bouquet-field flex-1 py-3"
-              />
-              <button
-                type="button"
-                onClick={copyShareUrl}
-                className={`flex min-w-24 items-center justify-center gap-2 rounded-lg px-4 py-3 font-medium text-white transition-colors focus:outline-none focus:ring-2 focus:ring-[#DB234F]/40 ${
-                  isShareUrlCopied
-                    ? "bg-emerald-600"
-                    : "bg-[#DB234F] hover:bg-[#B81D42]"
-                }`}
-              >
-                {isShareUrlCopied ? (
-                  <>
-                    <Check aria-hidden="true" className="h-4 w-4" />
-                    Copied
-                  </>
-                ) : (
-                  <>
-                    <Copy aria-hidden="true" className="h-4 w-4" />
-                    Copy
-                  </>
-                )}
-              </button>
-            </div>
-            <div className="mt-4 flex flex-wrap gap-3 text-sm">
-              <button
-                className="rounded-lg bg-black/5 px-4 py-3"
-                onClick={async () => {
-                  if (navigator.share) {
-                    try {
-                      await navigator.share({
-                        title: saveSnapshot?.title || title,
-                        url: shareUrl,
-                      });
-                    } catch (error) {
-                      if (
-                        !(error instanceof Error && error.name === "AbortError")
-                      )
-                        await copyShareUrl();
-                    }
-                  } else await copyShareUrl();
-                }}
-              >
-                Share
-              </button>
-              <a
-                className="rounded-lg bg-black/5 px-4 py-3"
-                href={shareUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Preview
-              </a>
-              <button className="underline" onClick={() => setShareUrl(null)}>
-                Keep editing
-              </button>
-            </div>
-            <span className="sr-only" aria-live="polite">
-              {isShareUrlCopied ? "Bouquet link copied to clipboard" : ""}
-            </span>
-            </>)}
+            ) : (
+              <>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={shareUrl}
+                    readOnly
+                    aria-label="Bouquet share link"
+                    onFocus={(event) => event.currentTarget.select()}
+                    className="bouquet-field flex-1 py-3"
+                  />
+                  <button
+                    type="button"
+                    onClick={copyShareUrl}
+                    className={`flex min-w-24 items-center justify-center gap-2 rounded-lg px-4 py-3 font-medium text-white transition-colors focus:outline-none focus:ring-2 focus:ring-[#DB234F]/40 ${
+                      isShareUrlCopied
+                        ? "bg-emerald-600"
+                        : "bg-[#DB234F] hover:bg-[#B81D42]"
+                    }`}
+                  >
+                    {isShareUrlCopied ? (
+                      <>
+                        <Check aria-hidden="true" className="h-4 w-4" />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy aria-hidden="true" className="h-4 w-4" />
+                        Copy
+                      </>
+                    )}
+                  </button>
+                </div>
+                <span className="sr-only" aria-live="polite">
+                  {isShareUrlCopied ? "Bouquet link copied to clipboard" : ""}
+                </span>
+              </>
+            )}
           </div>
         </div>
       )}

@@ -119,8 +119,6 @@ try {
   await frame.getByRole("button", { name: "Publish", exact: true }).click();
   const published = await frame.getByLabel("Bouquet share link").inputValue();
   assert(published !== shared && !new URL(published).hash, "published link omits the private grant");
-  assert((await frame.getByRole("link", { name: "Preview", exact: true }).getAttribute("href")) === published,
-    "published preview uses the new canonical link");
   await enter(page, published);
   await frame.getByRole("button", { name: "Switch bouquet", exact: true }).click();
   stage = "public Danger profile";
@@ -205,11 +203,8 @@ try {
   await directPage.getByRole("button", { name: "Copy", exact: true }).click();
   await directPage.getByRole("button", { name: "Copied", exact: true }).waitFor();
   assert((await directPage.evaluate(() => navigator.clipboard.readText())) === localLink, "clipboard retains the share fragment");
-  assert((await directPage.getByRole("link", { name: "Preview", exact: true }).getAttribute("href")) === localLink,
-    "preview retains the share fragment");
-  const openedPreview = standalone.waitForEvent("page");
-  await directPage.getByRole("link", { name: "Preview", exact: true }).click();
-  const previewPage = await openedPreview;
+  const previewPage = await standalone.newPage();
+  await previewPage.goto(localLink);
   await previewPage.frameLocator('iframe[title="Link Bouquet"]').getByText("A note from the staging smoke test.", { exact: true }).waitFor();
   await previewPage.close();
   const sharedUrl = readShare(new URL(localLink));
