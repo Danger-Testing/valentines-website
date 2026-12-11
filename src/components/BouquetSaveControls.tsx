@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Bookmark, ChevronDown, Heart, LogIn, Pencil } from "lucide-react";
+import { Bookmark, Heart, LogIn, Pencil } from "lucide-react";
 import type { AppSaveHandle, AppSaveSnapshot } from "@dangertesting/sdk";
 import { signInForBouquet, type Player } from "@/lib/use-danger-player";
 
@@ -28,11 +28,7 @@ export function BouquetSaveControls({ save, snapshot, player, viewerId, from, le
     }
   }
   return (
-    <details className="bouquet-sharing bouquet-sharing-menu">
-      <summary>
-        <span className="font-medium">{snapshot.role === "owner" ? "My bouquet" : "Bouquet actions"}</span>
-        <ChevronDown className="sharing-caret" size={16} aria-hidden="true" />
-      </summary>
+    <div className="bouquet-save-actions">
       <fieldset disabled={busy} aria-label="Bouquet actions">
         {snapshot.role === "owner" ? <>
           {snapshot.permissions.edit && <a href={`/?save=${encodeURIComponent(save.id)}&edit=1`}><Pencil />Edit bouquet</a>}
@@ -51,6 +47,6 @@ export function BouquetSaveControls({ save, snapshot, player, viewerId, from, le
         </>)}
       </fieldset>
       {message && <p role="status" className="px-3 pb-3 text-sm">{message}</p>}
-    </details>
+    </div>
   );
 }

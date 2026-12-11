@@ -1394,7 +1394,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
       </a>
 
       <div className="bouquet-title">
-        {isViewingShared ? <h1 title={saveSnapshot?.title}>{saveSnapshot?.title}</h1> : (
+        {isViewingShared ? <h1 className="bouquet-control-surface" title={saveSnapshot?.title}>{saveSnapshot?.title}</h1> : (
           <BouquetTitleInput generated={generatedTitle} custom={customTitle} onChange={setCustomTitle} />
         )}
         {!showNoteModal && !shareUrl && danger.player && (
@@ -1402,7 +1402,13 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
             currentDraft={knownSave ? undefined : draftId} currentSave={activeSave?.id}
             onDeleted={bouquetDeleted}
             player={danger.player} viewerId={danger.viewerId}
-            freshBouquet={freshBouquet} onNewBouquet={startBouquet} beforeSwitch={flushBeforeSwitch} />
+            freshBouquet={freshBouquet} onNewBouquet={startBouquet} beforeSwitch={flushBeforeSwitch}>
+            {activeSave && saveSnapshot && isViewingShared && (
+              <BouquetSaveControls save={activeSave} snapshot={saveSnapshot} player={danger.player}
+                from={savedFromName || ""} viewerId={danger.viewerId} legacyProof={legacyProof}
+                onChange={refreshSharing} />
+            )}
+          </BouquetLibrary>
         )}
       </div>
 
@@ -1452,12 +1458,6 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
             )}
           </div>
         </div>
-      )}
-
-      {activeSave && saveSnapshot && danger.player && isViewingShared && !shareUrl && (
-        <BouquetSaveControls save={activeSave} snapshot={saveSnapshot} player={danger.player}
-          from={savedFromName || ""} viewerId={danger.viewerId} legacyProof={legacyProof}
-          onChange={refreshSharing} />
       )}
 
       {showStyle && (

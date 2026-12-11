@@ -83,12 +83,12 @@ try {
   assert((await direct.text()).includes('property="og:title" content="' + name));
   const recipient = await enter(reader, shared);
   await recipient.getByText("A note from the staging smoke test.", { exact: true }).waitFor();
-  await recipient.getByText("Bouquet actions", { exact: true }).click();
+  await recipient.getByRole("button", { name: "Switch bouquet", exact: true }).click();
   await recipient.getByRole("button", { name: "Send thanks" }).click();
   await recipient.getByText("Thanks sent.", { exact: true }).waitFor();
   stage = "recover guest save";
   await enter(page, shared);
-  await frame.getByText("My bouquet", { exact: true }).waitFor();
+  await frame.getByRole("button", { name: "Switch bouquet", exact: true }).waitFor();
   stage = "switch saves from the embedded library";
   await frame.getByRole("link", { name: "Link Bouquet home" }).click();
   await frame.getByRole("button", { name: "Switch bouquet" }).waitFor();
@@ -109,7 +109,7 @@ try {
     await page.getByRole("button", { name: "Save handle" }).click();
     await page.getByRole("button", { name: "Save handle" }).waitFor({ state: "hidden" });
   }
-  await frame.getByText("My bouquet", { exact: true }).click();
+  await frame.getByRole("button", { name: "Switch bouquet", exact: true }).click();
   await frame.getByRole("button", { name: "Save to my account" }).click();
   await frame.getByText("Saved to your Danger account.", { exact: true }).waitFor();
   stage = "publish discussion receipt";
@@ -122,7 +122,7 @@ try {
   assert((await frame.getByRole("link", { name: "Preview", exact: true }).getAttribute("href")) === published,
     "published preview uses the new canonical link");
   await enter(page, published);
-  await frame.getByText("My bouquet", { exact: true }).click();
+  await frame.getByRole("button", { name: "Switch bouquet", exact: true }).click();
   stage = "public Danger profile";
   const { user } = await (await owner.request.get(player + "/api/account")).json();
   const profile = await guest.newPage();
@@ -178,7 +178,7 @@ try {
   assert.equal(await publishedTile.count(), 1);
   await publishedTile.focus();
   await publishedTile.press("Enter");
-  await reader.getByText("Bouquet actions", { exact: true }).waitFor();
+  await reader.getByRole("button", { name: "Switch bouquet", exact: true }).waitFor();
   stage = "delete published bouquet";
   await frame.getByRole("button", { name: "Switch bouquet" }).click();
   await frame.getByRole("button", { name: `Delete ${name} + Sam's Link Bouquet`, exact: true }).click();
@@ -223,22 +223,22 @@ try {
   await directReader.goto(standaloneUrl.href);
   await directReader.reload();
   await directReader.getByText("A note from the staging smoke test.", { exact: true }).waitFor();
-  await directReader.getByText("Bouquet actions", { exact: true }).waitFor();
+  await directReader.getByRole("button", { name: "Switch bouquet", exact: true }).waitFor();
   const sharedPage = await (await guest.request.get(localLink)).text();
   assert(sharedPage.includes('property="og:title" content="' + localName));
   const artwork = sharedPage.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
   assert(artwork);
   assert.match((await guest.request.get(artwork)).headers()["content-type"], /^image\//);
   await directPage.goto(standaloneUrl.href);
-  await directPage.getByText("My bouquet", { exact: true }).click();
+  await directPage.getByRole("button", { name: "Switch bouquet", exact: true }).click();
   stage = "standalone consent and explicit claim";
   await signIn(standalone);
   const popup = standalone.waitForEvent("page");
   await directPage.getByRole("button", { name: "Sign in to keep this bouquet" }).click();
   await (await popup).getByRole("button", { name: "Connect", exact: true }).click();
-  const menu = directPage.getByText("My bouquet", { exact: true });
+  const menu = directPage.getByRole("button", { name: "Switch bouquet", exact: true });
   await menu.waitFor();
-  if (!await menu.evaluate(label => label.closest("details").open)) await menu.click();
+  if (!await directPage.getByRole("navigation", { name: "My bouquets" }).isVisible()) await menu.click();
   await directPage.getByRole("button", { name: "Save to my account" }).click();
   await directPage.getByText("Saved to your Danger account.", { exact: true }).waitFor();
   stage = "legacy creator proof";
@@ -259,7 +259,7 @@ try {
   assert((await legacy.text()).includes("Ari + Nina"));
   const oldRecipient = await enter(reader, origin + "/?b=fixture-bouquet-unlisted");
   await oldRecipient.getByText("An unlisted note.", { exact: true }).waitFor();
-  await oldRecipient.getByText("Bouquet actions", { exact: true }).click();
+  await oldRecipient.getByRole("button", { name: "Switch bouquet", exact: true }).click();
   assert.equal(await oldRecipient.getByRole("button", { name: "Claim this bouquet" }).count(), 0);
   assert(!seen.some((url) => /supabase|upstash|\/api\/bouquets\/publish/.test(url)), "storage traffic uses App Saves");
   assert(grants.every((grant) => seen.every((request) => !request.includes(grant))), "HTTP URLs must omit save access grants");

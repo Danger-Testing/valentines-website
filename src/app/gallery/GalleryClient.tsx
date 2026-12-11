@@ -313,7 +313,7 @@ function Gallery({ player }: { player: Player }) {
             <p className="text-sm text-black/60">
               {error
                 ? "Please try again in a moment."
-                : "Save a bouquet, then choose Publish to gallery under My bouquet."}
+                : "Open Share on your bouquet and choose Publish to profile."}
             </p>
             {error && (
               <button

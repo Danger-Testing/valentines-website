@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import type { AppSaveCard } from "@dangertesting/sdk";
 import { DeleteBouquetDialog, type BouquetEntry } from "./DeleteBouquetDialog";
@@ -26,7 +26,8 @@ async function readLegacyOwners() {
   return owners;
 }
 
-export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, onDeleted, freshBouquet, onNewBouquet, beforeSwitch }: {
+export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, onDeleted, freshBouquet, onNewBouquet, beforeSwitch, children }: {
+  children?: ReactNode;
   player: Player;
   viewerId: number | null;
   currentDraft?: string;
@@ -110,7 +111,7 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, on
       .map(card => ({ kind: "save" as const, id: card.id, title: card.title })),
     ...drafts.map(({ id, draft }) => ({ kind: "local" as const, id, title: getBouquetTitle(draft.fromName, draft.toName, draft.customTitle) })),
   ];
-  if (!deleting && freshBouquet && !entries.length && !legacy.length && !cursor) return null;
+  if (!deleting && !children && freshBouquet && !entries.length && !legacy.length && !cursor) return null;
   return (<>
     <button className="bouquet-switch bouquet-control-surface" type="button" aria-label="Switch bouquet" title="Switch bouquet" popoverTarget={menuId}>
       <ChevronDown size={16} aria-hidden="true" />
@@ -145,6 +146,10 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, on
           </button>
         </li>)}</ul>
       </section>}
+      {children && <>
+        <hr className="mx-3 border-black/10" />
+        {children}
+      </>}
       {busy && <p role="status">Loading…</p>}
       {error && <button onClick={() => void load(cursor ?? undefined)}>{error} Retry</button>}
       {cursor && !busy && !error && <button onClick={() => void load(cursor)}>More bouquets</button>}
