@@ -1300,7 +1300,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                             1 / Math.max(0.05, item.scale * canvasScale),
                         } as React.CSSProperties
                       }
-                      className="media-remove absolute -top-2 -right-2 w-8 h-8 rounded-full bg-[#E6E6E6]/50 backdrop-blur-md border-2 border-[#EAEAEA] hover:bg-white/90 text-black flex items-center justify-center shadow-lg md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 transition-opacity focus:outline-none focus:ring-2 focus:ring-black/30"
+                      className="media-remove absolute -top-2 -right-2 w-8 h-8 rounded-full bouquet-control-surface border-2 border-[#EAEAEA] hover:bg-white/90 text-black flex items-center justify-center shadow-lg md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 transition-opacity focus:outline-none focus:ring-2 focus:ring-black/30"
                       title="Remove"
                     >
                       <svg
@@ -1342,7 +1342,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                         checkpoint();
                         setScaling(item.id);
                       }}
-                      className="absolute -bottom-2 -right-2 w-8 h-8 rounded-full bg-[#E6E6E6]/50 backdrop-blur-md border-2 border-[#EAEAEA] hover:bg-white/90 text-black flex items-center justify-center shadow-lg hidden md:flex md:opacity-0 md:group-hover:opacity-100 transition-opacity cursor-nwse-resize"
+                      className="absolute -bottom-2 -right-2 w-8 h-8 rounded-full bouquet-control-surface border-2 border-[#EAEAEA] hover:bg-white/90 text-black flex items-center justify-center shadow-lg hidden md:flex md:opacity-0 md:group-hover:opacity-100 transition-opacity cursor-nwse-resize"
                       title="Scale"
                     >
                       <svg
@@ -1433,7 +1433,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
       {/* Note display bottom right - only on sharing page */}
       {isViewingShared && (savedNote || savedFromName || savedToName) && (
         <div className="fixed bottom-4 right-4 md:bottom-6 md:right-6 z-40 max-w-xs md:max-w-sm">
-          <div className="bg-[#E6E6E6]/50 backdrop-blur-md rounded-xl p-4">
+          <div className="bouquet-control-surface rounded-xl p-4">
             {(savedFromName || savedToName) && (
               <div className="flex items-center gap-2 mb-3">
                 <span className="text-black text-sm font-normal">
@@ -1657,7 +1657,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                 onClick={() => {
                   if (!isSaving) setShowNoteModal(false);
                 }}
-                className="flex-1 px-4 py-3 bg-[#E6E6E6]/50 backdrop-blur-md text-black rounded-lg transition-colors font-medium cursor-pointer"
+                className="flex-1 px-4 py-3 bouquet-control-surface text-black rounded-lg transition-colors font-medium cursor-pointer"
               >
                 Back
               </button>

@@ -232,6 +232,11 @@
     outline: 2px solid #9b1737;
     outline-offset: 2px;
   }
+
+  .bouquet-control-surface {
+    background-color: rgb(246 246 246 / var(--bouquet-control-opacity, 50%));
+    backdrop-filter: blur(var(--blur-md));
+  }
 }
 
 @layer components {
@@ -478,10 +483,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.bouquet-control-surface {
-  background-color: rgb(230 230 230 / 50%);
-  backdrop-filter: blur(var(--blur-md));
-}
 .bouquet-title input { padding: .45rem .75rem; font-size: inherit; }
 @media (max-width: 640px) {
   .bouquet-editor { --stage-top: calc(7.5rem + env(safe-area-inset-top)); }
@@ -497,7 +498,7 @@
   border-radius: .5rem;
   cursor: pointer;
 }
-.bouquet-switch:hover { background-color: rgb(230 230 230 / 65%); }
+.bouquet-switch:hover { --bouquet-control-opacity: 65%; }
 .bouquet-switch:focus-visible { outline: 2px solid #db234f; }
 .bouquet-switch-list {
   position: fixed;
