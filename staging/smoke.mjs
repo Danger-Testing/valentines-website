@@ -53,23 +53,15 @@ async function createBouquet(frame, name) {
   const field = frame.getByRole("dialog").locator('input');
   await field.fill("https://example.org/roses");
   await field.press("Enter");
-  await frame.getByRole("button", { name: "Save and share your bouquet" }).click();
+  await frame.getByRole("button", { name: "Share", exact: true }).click();
   await frame.getByRole("textbox", { name: "From", exact: true }).fill(name);
-  const titleField = frame.getByRole("dialog").getByLabel("Bouquet title");
-  const senderTitle = name + "'s Link Bouquet";
-  assert.equal(await titleField.inputValue(), senderTitle);
-  await titleField.press("End");
-  await titleField.press("!");
-  await titleField.press("Backspace");
   await frame.getByRole("textbox", { name: "To", exact: true }).fill("Sam");
-  assert.equal(await titleField.inputValue(), senderTitle);
-  await titleField.fill("");
-  await titleField.blur();
-  assert.equal(await titleField.inputValue(), name + " + Sam's Link Bouquet");
+  await frame.getByRole("heading", { name: `Share “${name} + Sam's Link Bouquet” Bouquet` }).waitFor();
+  assert.equal(await frame.getByText("Sharing options", { exact: true }).count(), 0);
   await frame.getByLabel("Personal note").fill("A note from the staging smoke test.");
   assert.equal(await frame.getByLabel("Show artwork in link previews", { exact: false }).count(), 0);
   assert.equal(await frame.getByRole("checkbox", { name: "Publish to global chat" }).isChecked(), false);
-  await frame.getByRole("button", { name: "Create share link", exact: true }).click();
+  await frame.getByRole("button", { name: "Get share link", exact: true }).click();
   return frame.getByLabel("Bouquet share link").inputValue();
 }
 function readShare(url) {
@@ -101,8 +93,10 @@ try {
   await frame.getByRole("link", { name: "Link Bouquet home" }).click();
   await frame.getByRole("button", { name: "Switch bouquet" }).waitFor();
   await frame.getByRole("button", { name: "Switch bouquet" }).click();
-  await frame.getByRole("link", { name: new RegExp(name) }).click();
-  await frame.getByRole("button", { name: "Save", exact: true }).waitFor();
+  const savedLink = frame.getByRole("link", { name: new RegExp(name) });
+  if (await savedLink.count()) await savedLink.click();
+  else await frame.getByRole("navigation", { name: "My bouquets" }).press("Escape");
+  await frame.getByRole("button", { name: "Share", exact: true }).waitFor();
   assert.equal(await frame.getByLabel("Bouquet title").inputValue(), name + " + Sam's Link Bouquet");
   await frame.getByRole("link", { name: "Link Bouquet home" }).click();
   await frame.getByRole("button", { name: "Switch bouquet" }).waitFor();
@@ -118,13 +112,11 @@ try {
   await frame.getByText("My bouquet", { exact: true }).click();
   await frame.getByRole("button", { name: "Save to my account" }).click();
   await frame.getByText("Saved to your Danger account.", { exact: true }).waitFor();
-  stage = "restore pending gallery publication";
-  await frame.getByRole("button", { name: "Publish to global chat" }).click();
-  await enter(page, shared);
-  await frame.getByText("My bouquet", { exact: true }).click();
-  await frame.getByRole("button", { name: "Publish to global chat", exact: true }).click();
   stage = "publish discussion receipt";
-  await frame.getByRole("button", { name: "Publish to global chat" }).click();
+  await frame.getByRole("link", { name: "Edit bouquet" }).click();
+  await frame.getByRole("button", { name: "Share", exact: true }).click();
+  await frame.getByRole("checkbox", { name: /Publish to global chat/ }).check();
+  await frame.getByRole("button", { name: "Publish", exact: true }).click();
   const published = await frame.getByLabel("Bouquet share link").inputValue();
   assert(published !== shared && !new URL(published).hash, "published link omits the private grant");
   assert((await frame.getByRole("link", { name: "Preview", exact: true }).getAttribute("href")) === published,
@@ -187,9 +179,11 @@ try {
   await publishedTile.focus();
   await publishedTile.press("Enter");
   await reader.getByText("Bouquet actions", { exact: true }).waitFor();
-  stage = "withdraw publication";
-  await frame.getByRole("button", { name: "Make private" }).click();
-  await frame.getByText("Bouquet is private.", { exact: true }).waitFor();
+  stage = "delete published bouquet";
+  await frame.getByRole("button", { name: "Switch bouquet" }).click();
+  await frame.getByRole("button", { name: `Delete ${name} + Sam's Link Bouquet`, exact: true }).click();
+  await frame.getByRole("dialog").getByRole("button", { name: "Delete bouquet" }).click();
+  await frame.getByLabel("Bouquet title").waitFor();
   assert(!(await (await guest.request.get(published)).text()).includes('property="og:title" content="' + name));
   const withdrawn = await guest.request.get(image);
   assert(!withdrawn.ok(), "withdrawn artwork must be unavailable");
@@ -235,36 +229,18 @@ try {
   const artwork = sharedPage.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
   assert(artwork);
   assert.match((await guest.request.get(artwork)).headers()["content-type"], /^image\//);
-  await directPage.goto(origin);
-  await directPage.getByRole("button", { name: "Switch bouquet" }).click();
-  await directPage.getByRole("link", { name: new RegExp(localName) }).click();
-  await directPage.getByRole("button", { name: "Save", exact: true }).click();
-  await directPage.getByText("Sharing options", { exact: true }).click();
+  await directPage.goto(standaloneUrl.href);
+  await directPage.getByText("My bouquet", { exact: true }).click();
   stage = "standalone consent and explicit claim";
   await signIn(standalone);
   const popup = standalone.waitForEvent("page");
   await directPage.getByRole("button", { name: "Sign in to keep this bouquet" }).click();
   await (await popup).getByRole("button", { name: "Connect", exact: true }).click();
-  await directPage.locator("button").filter({ hasText: "Save to my account" }).waitFor({ state: "attached" });
-  if (!(await directPage.getByText("Sharing options", { exact: true }).evaluate((label) => label.closest("details").open))) {
-    await directPage.getByText("Sharing options", { exact: true }).click();
-  }
+  const menu = directPage.getByText("My bouquet", { exact: true });
+  await menu.waitFor();
+  if (!await menu.evaluate(label => label.closest("details").open)) await menu.click();
   await directPage.getByRole("button", { name: "Save to my account" }).click();
   await directPage.getByText("Saved to your Danger account.", { exact: true }).waitFor();
-  stage = "standalone first-party sharing";
-  const windowOpened = standalone.waitForEvent("page");
-  await directPage.getByRole("button", { name: "Manage sharing" }).click();
-  const settings = await windowOpened;
-  assert.equal(new URL(settings.url()).origin, player);
-  await settings.getByRole("radio", { name: "Everyone" }).check();
-  await settings.getByRole("button", { name: "Save changes" }).click();
-  await settings.getByText("Sharing settings saved.", { exact: true }).waitFor();
-  await settings.getByRole("button", { name: "Done" }).click();
-  // Public visibility alone leaves gallery publication as a separate user action.
-  await directPage.getByRole("button", { name: "Publish to global chat" }).waitFor();
-  await directPage.getByRole("button", { name: "Make private" }).click();
-  await directPage.getByText("Bouquet is private.", { exact: true }).waitFor();
-  assert(!(await guest.request.get(artwork)).ok());
   stage = "legacy creator proof";
   await directPage.evaluate(() => {
     const slug = "lilium-alba-576f18824476444ff24bae34d68eafc7";

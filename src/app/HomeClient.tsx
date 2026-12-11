@@ -26,7 +26,7 @@ import {
   type BouquetDraft,
 } from "@/lib/drafts";
 import { useDangerPlayer, signInForBouquet } from "@/lib/use-danger-player";
-import { useBouquetPublication } from "@/lib/use-bouquet-publication";
+import { forgetPublication, legacyPublication, publishBouquet } from "@/lib/bouquet-publication";
 import { useDialogViewport } from "@/lib/use-dialog-viewport";
 import { PointerDrag } from "@/lib/pointer-gestures";
 import {
@@ -190,7 +190,7 @@ function readLinkDrop(transfer: DataTransfer) {
 }
 
 function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean; slug: string | null; draftId: string; danger: ReturnType<typeof useDangerPlayer> }) {
-  const publication = useBouquetPublication(danger.player, danger.viewerId);
+  const [pendingSaveId] = useState(() => legacyPublication()?.slug);
 
   const initialDraftKey = draftStorageKey(slug || draftId);
   const [initialDraft] = useState(() => (!slug || editRequested) ? readDraft(initialDraftKey) : null);
@@ -221,7 +221,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     } catch { /* Link recipients can always view the saved bouquet. */ }
   }, [slug]);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
-  const [showLinkOnly, setShowLinkOnly] = useState(false);
+  const [publishStep, setPublishStep] = useState(false);
   const [signInError, setSignInError] = useState("");
   const [isShareUrlCopied, setIsShareUrlCopied] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -246,7 +246,8 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
   const [savedNote, setSavedNote] = useState<string | null>(null);
   const [savedFromName, setSavedFromName] = useState<string | null>(null);
   const [savedToName, setSavedToName] = useState<string | null>(null);
-  const [isGallery, setIsGallery] = useState(initialDraft?.isGallery ?? false);
+  const publicationDestination = danger.player?.state?.previewVersion ? "preview chat" : "global chat and your profile Saves";
+  const [wantsToPublish, setWantsToPublish] = useState(false);
   const [canvasScale, setCanvasScale] = useState(1);
   const [toast, setToast] = useState<{
     message: string;
@@ -259,8 +260,8 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
   const knownSave = Boolean(activeSave || slug);
   const attribution = danger.viewerId && (!knownSave || !fromName.trim()) ? danger.viewerName : fromName;
   const draft = useMemo<BouquetDraft>(() => ({
-    version: 1, items, flowerImage, bgColor, note, customTitle, fromName, toName, isGallery,
-  }), [items, flowerImage, bgColor, note, customTitle, fromName, toName, isGallery]);
+    version: 1, items, flowerImage, bgColor, note, customTitle, fromName, toName, isGallery: false,
+  }), [items, flowerImage, bgColor, note, customTitle, fromName, toName]);
   const freshBouquet = !knownSave && isEmptyDraft(draft, guestDefault);
   const normalizedDraft = useMemo(() => ({ ...draft, customTitle: customTitle.trim(), fromName: attribution.trim() }),
     [draft, customTitle, attribution]);
@@ -299,7 +300,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
   function bouquetDeleted(entry: BouquetEntry) {
     if (entry.kind !== "save") return;
     forgetBouquetSave(entry.id);
-    publication.forgetDeleted(entry.id);
+    forgetPublication(entry.id);
     if (rememberEditor(danger.viewerId) === entry.id) rememberEditor(danger.viewerId, null);
     if (entry.id === activeSave?.id) void openNewBouquet(true);
   }
@@ -350,7 +351,6 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
 
   // Older builds left a gallery save under the root draft key. Recover its identity
   // without interrupting editing or applying the receipt to another local draft.
-  const pendingSaveId = publication.pending?.slug;
   const [checkedReceipt, setCheckedReceipt] = useState<string>();
   const checkingReceipt = !activeSave && !slug && draftId === "new" && initialDraft &&
     pendingSaveId && pendingSaveId !== checkedReceipt;
@@ -570,26 +570,25 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     try {
       const { save } = await persistBouquet(true);
       const snapshot = await save.read();
-      if (isGallery && publication.pending && publication.pending.slug !== save.id)
-        throw new Error("Finish sharing your earlier bouquet first.");
-      const share = snapshot.sharing.audience === "public"
-        ? { url: danger.player.shareUrl("save." + save.id) }
-        : await save.setSharing(snapshot.sharing.audience === "private"
+      const wantsPublication = wantsToPublish && !snapshot.sharing.inGallery;
+      let url: string | null;
+      if (wantsPublication && danger.viewerId) {
+        url = await publishBouquet(danger.player, danger.viewerId, save);
+      } else if (snapshot.sharing.audience === "public") {
+        url = danger.player.shareUrl("save." + save.id);
+      } else {
+        const link = await save.setSharing(snapshot.sharing.audience === "private"
           ? { audience: "unlisted", linkRole: "viewer" } : {});
-      if (!share.url) throw new Error("The share link could not be created.");
-      const shared = await save.read();
-      refreshSharing(shared);
-      setShareUrl(share.url);
+        url = link.url;
+      }
+      if (!url) throw new Error("The share link could not be created.");
+      refreshSharing(await save.read());
+      setShareUrl(url);
       setSaveError(null);
       setShowNoteModal(false);
-      setShowLinkOnly(false);
+      setPublishStep(wantsPublication && !danger.viewerId);
+      setSignInError("");
       setIsShareUrlCopied(false);
-      if (isGallery && !shared.sharing.inGallery) {
-        const intent = { slug: save.id, url: danger.player.shareUrl("save." + save.id),
-          viewerId: danger.viewerId, clientMessageId: crypto.randomUUID() };
-        publication.remember(intent);
-        setShareUrl(intent.url);
-      }
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : "Could not prepare your share link. Please try again.");
     } finally {
@@ -1019,8 +1018,6 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     }
   };
 
-  const publishStep = !showLinkOnly && Boolean(shareUrl && publication.pending?.url === shareUrl);
-  const recoverable = publication.pending;
   function openEditor(event: React.MouseEvent<HTMLAnchorElement>) {
     if (danger.player?.isInsideDanger) rememberEditor(danger.viewerId, null);
     if (!danger.savedStateId || !danger.player?.isInsideDanger) return;
@@ -1029,45 +1026,21 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
       if (location.search || location.hash) location.replace("/");
     }).catch(() => showToast("Could not return to the editor. Please try again.", "error"));
   }
-  function openPublication() {
-    if (!activeSave || !danger.player) return;
-    if (recoverable && recoverable.slug !== activeSave.id) {
-      showToast("Finish sharing your other bouquet first.");
-      return;
-    }
-    const intent = recoverable ?? { slug: activeSave.id, url: danger.player.shareUrl("save." + activeSave.id),
-      viewerId: danger.viewerId, clientMessageId: crypto.randomUUID() };
-    publication.remember(intent);
-    setSignInError("");
-    setShowNoteModal(false);
-    setShowLinkOnly(false);
-    setShareUrl(intent.url);
-  }
   function refreshSharing(next: AppSaveSnapshot) {
     if (writer.current?.snapshot.version === next.version) writer.current.snapshot = next;
     setSaveSnapshot(next);
   }
   async function publishCurrentBouquet() {
-    await publication.retry();
-    if (activeSave) {
-      try { refreshSharing(await activeSave.read()); }
-      catch { showToast("Reopen the bouquet to refresh its sharing settings."); }
-    }
-  }
-  async function shareLinkOnly() {
+    if (!activeSave || !danger.player || !danger.viewerId || isSaving) return;
+    setIsSaving(true);
+    setSignInError("");
     try {
-      if (publication.pending && danger.player) {
-        const save = await danger.player.appSaves.open(publication.pending.slug);
-        const sharing = await save.setSharing({ audience: "unlisted", linkRole: "viewer" });
-        if (!sharing.url) throw new Error("Missing share link");
-        if (save.id === activeSave?.id) refreshSharing(await save.read());
-        setShareUrl(sharing.url);
-      }
-      await publication.keepUnlisted();
-      setShowLinkOnly(true);
-    } catch {
-      setSignInError("Could not update your sharing choice. Please try again.");
-    }
+      setShareUrl(await publishBouquet(danger.player, danger.viewerId, activeSave));
+      refreshSharing(await activeSave.read());
+      setPublishStep(false);
+    } catch (error) {
+      setSignInError(error instanceof Error ? error.message : "Could not publish your bouquet. Please try again.");
+    } finally { setIsSaving(false); }
   }
 
   async function signInToPublish() {
@@ -1457,7 +1430,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
 
       {activeSave && saveSnapshot && danger.player && isViewingShared && !shareUrl && (
         <BouquetSaveControls save={activeSave} snapshot={saveSnapshot} player={danger.player}
-          from={savedFromName || ""} viewerId={danger.viewerId} legacyProof={legacyProof} onPublish={openPublication}
+          from={savedFromName || ""} viewerId={danger.viewerId} legacyProof={legacyProof}
           onChange={refreshSharing} />
       )}
 
@@ -1574,6 +1547,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
               onClick={() => {
                 setSaveError(null);
                 setShowStyle(false);
+                setWantsToPublish(false);
                 setShowNoteModal(true);
               }}
               disabled={items.length === 0 || Boolean(checkingReceipt)}
@@ -1635,20 +1609,14 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
               <textarea aria-label="Personal note" maxLength={10000} value={note}
                 onChange={(e) => setNote(e.target.value)} rows={2}
                 className="bouquet-field block min-h-20 w-full resize-y leading-snug" />
-              {knownSave && activeSave && saveSnapshot && danger.player && (
-                <BouquetSaveControls inline save={activeSave} snapshot={saveSnapshot} player={danger.player}
-                  from={attribution} viewerId={danger.viewerId} onPublish={openPublication}
-                  onChange={refreshSharing} />
-              )}
-              {!saveSnapshot?.sharing.inGallery && (
+              {saveSnapshot?.sharing.inGallery ? (
+                <p className="mt-3 text-sm text-black/65">Published to {publicationDestination}.</p>
+              ) : (
                 <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2 text-sm text-black">
-                  <input type="checkbox" className="size-4 accent-[#DB234F]" checked={isGallery}
-                    onChange={(event) => setIsGallery(event.target.checked)} />
-                  Publish to global chat
+                  <input type="checkbox" className="size-4 accent-[#DB234F]" checked={wantsToPublish}
+                    onChange={(event) => setWantsToPublish(event.target.checked)} />
+                  {danger.player?.state?.previewVersion ? "Publish to preview chat" : "Publish to global chat and my profile Saves"}
                 </label>
-              )}
-              {recoverable && recoverable.slug !== activeSave?.id && (
-                <a className="mt-3 block text-sm underline" href={`/?save=${encodeURIComponent(recoverable.slug)}&edit=1`}>Continue sharing your earlier bouquet</a>
               )}
               {saveError && (
                 <p role="alert" className="mb-4 text-sm text-red-800">
@@ -1672,7 +1640,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                 disabled={isSaving}
                 className="flex-1 px-4 py-3 bg-[#DB234F] backdrop-blur-md text-white rounded-lg transition-colors font-medium disabled:opacity-50 cursor-pointer"
               >
-                {isSaving ? "Preparing link…" : isGallery ? "Continue" : saveSnapshot?.sharing.audience === "private" || !saveSnapshot ? "Create share link" : "Get share link"}
+                {isSaving ? "Preparing link…" : wantsToPublish && !saveSnapshot?.sharing.inGallery ? (danger.viewerId ? "Publish" : "Continue") : "Get share link"}
               </button>
             </div>
           </div>
@@ -1694,7 +1662,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
           >
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 id="share-modal-title" className="text-2xl font-medium leading-tight text-black">
-                {publishStep ? "Publish to global chat" : "Your bouquet is ready"}
+                {publishStep ? "Publish bouquet" : "Your bouquet is ready"}
               </h2>
               <button type="button" onClick={() => setShareUrl(null)} aria-label="Close share dialog"
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/5 text-black/60 hover:bg-black/10">
@@ -1704,31 +1672,21 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
             {publishStep ? (
               <div className="grid gap-4">
                 <p role="status" className="text-base leading-snug text-black/65">
-                  {publication.error || signInError || (danger.viewerId ? "Publishing adds this bouquet to your Danger account and the public gallery, and posts its link in global chat." : "Sign in to post your bouquet in global chat. Published bouquets also appear in the public gallery.")}
+                  {signInError || (danger.viewerId ? `Publish this bouquet to ${publicationDestination}.` : `Sign in to publish this bouquet to ${publicationDestination}.`)}
                 </p>
-                {!danger.viewerId ? (
-                  <div className="grid gap-2">
-                    <button className="rounded-lg bg-[#DB234F] px-4 py-3 font-medium text-white" onClick={signInToPublish}>
-                      {danger.player ? "Sign in with Danger" : "Reconnect to Danger"}
-                    </button>
-                    <button className="rounded-lg bg-black/5 px-4 py-3" onClick={shareLinkOnly}>
-                      Just share the link
-                    </button>
-                  </div>
-                ) : !publication.error ? (
-                  <button className="rounded-lg bg-[#DB234F] px-4 py-3 text-white" onClick={() => void publishCurrentBouquet()}>
-                    Publish to global chat
+                {danger.viewerId ? (
+                  <button disabled={isSaving} className="rounded-lg bg-[#DB234F] px-4 py-3 text-white" onClick={publishCurrentBouquet}>
+                    {isSaving ? "Publishing…" : "Publish"}
                   </button>
-                ) : publication.error && (
-                  <div className="grid gap-2">
-                    <button className="rounded-lg bg-[#DB234F] px-4 py-3 text-white" onClick={() => void publishCurrentBouquet()}>Retry publication</button>
-                    <button className="rounded-lg bg-black/5 px-4 py-3" onClick={shareLinkOnly}>Share the link</button>
-                  </div>
+                ) : (
+                  <button className="rounded-lg bg-[#DB234F] px-4 py-3 text-white" onClick={signInToPublish}>
+                    Sign in with Danger
+                  </button>
                 )}
-                <button className="justify-self-start text-sm underline" onClick={async () => {
-                  await publication.keepUnlisted();
-                  setShareUrl(null);
-                }}>Cancel</button>
+                <button disabled={isSaving} className="rounded-lg bg-black/5 px-4 py-3" onClick={() => {
+                  setPublishStep(false);
+                  setWantsToPublish(false);
+                }}>Just share the link</button>
               </div>
             ) : (<>
             <div className="flex gap-2">

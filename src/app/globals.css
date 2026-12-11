@@ -281,7 +281,6 @@
 
   .bouquet-sharing[open] { display: flow-root; }
   .bouquet-sharing fieldset svg { flex: none; width: 1rem; height: 1rem; color: #575757; }
-  .bouquet-sharing .sharing-private { border-top: 1px solid #eee; border-start-start-radius: 0; border-start-end-radius: 0; }
   .bouquet-sharing fieldset > :is(button, a):hover { background: #f7f6f5; }
   .bouquet-sharing fieldset > button:disabled { opacity: .55; cursor: wait; }
 }

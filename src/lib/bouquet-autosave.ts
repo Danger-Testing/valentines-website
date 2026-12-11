@@ -55,6 +55,13 @@ export class BouquetAutosave {
         this.previewPending = true;
         commit(current);
       }
+      if (current.snapshot.sharing.audience === "private") {
+        const { sharing } = await current.save.setSharing({ audience: "unlisted", linkRole: "viewer" });
+        // Sharing does not advance the content version used for optimistic edits.
+        current = { ...current, snapshot: { ...current.snapshot, sharing } };
+        this.current = current;
+        commit(current);
+      }
       this.baseVersion = current.snapshot.version;
       if (this.previewPending || preparePreview) {
         await setArtwork(current.save, bouquet);
