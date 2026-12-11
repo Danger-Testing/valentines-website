@@ -55,7 +55,17 @@ async function createBouquet(frame, name) {
   await field.press("Enter");
   await frame.getByRole("button", { name: "Save and share your bouquet" }).click();
   await frame.getByRole("textbox", { name: "From", exact: true }).fill(name);
+  const titleField = frame.getByRole("dialog").getByLabel("Bouquet title");
+  const senderTitle = name + "'s Link Bouquet";
+  assert.equal(await titleField.inputValue(), senderTitle);
+  await titleField.press("End");
+  await titleField.press("!");
+  await titleField.press("Backspace");
   await frame.getByRole("textbox", { name: "To", exact: true }).fill("Sam");
+  assert.equal(await titleField.inputValue(), senderTitle);
+  await titleField.fill("");
+  await titleField.blur();
+  assert.equal(await titleField.inputValue(), name + " + Sam's Link Bouquet");
   await frame.getByLabel("Personal note").fill("A note from the staging smoke test.");
   assert.equal(await frame.getByLabel("Show artwork in link previews", { exact: false }).count(), 0);
   assert.equal(await frame.getByRole("checkbox", { name: "Publish to global chat" }).isChecked(), false);

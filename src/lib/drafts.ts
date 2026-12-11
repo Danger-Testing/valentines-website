@@ -73,6 +73,20 @@ export function localDraftId(value: string | null) {
 
 const lastLocalDraft = "linkbouquet:last-local-draft";
 
+const guestSenderKey = "linkbouquet:guest-sender";
+
+export function guestSenderName() {
+  try { return sessionStorage.getItem(guestSenderKey) ?? ""; }
+  catch { return ""; }
+}
+
+export function rememberGuestSender(name: string) {
+  try {
+    if (name.trim()) sessionStorage.setItem(guestSenderKey, name.trim());
+    else sessionStorage.removeItem(guestSenderKey);
+  } catch { /* The current bouquet still has its sender. */ }
+}
+
 export function lastLocalDraftId() {
   try { return localDraftId(localStorage.getItem(lastLocalDraft)) || "new"; }
   catch { return "new"; }
@@ -110,13 +124,13 @@ export function readDraft(key: string): BouquetDraft | null {
   }
 }
 
-export function writeDraft(key: string, draft: BouquetDraft): boolean {
+export function writeDraft(key: string, draft: BouquetDraft, defaultFrom = ""): boolean {
   try {
     if (!validDraft(draft)) return false;
     if (
       !draft.items.length &&
       !draft.customTitle &&
-      !draft.fromName &&
+      (!draft.fromName || draft.fromName === defaultFrom) &&
       !draft.toName &&
       draft.note === "Happy Valentine's Day!\nI love you like the internet!" &&
       draft.flowerImage === DEFAULT_FLOWER_IMAGE &&

@@ -9,6 +9,8 @@ import type { MediaItem, MediaType } from "@/lib/bouquet";
 import {
   DEFAULT_FLOWER_IMAGE,
   readDraft,
+  guestSenderName,
+  rememberGuestSender,
   localDraftId,
   lastLocalDraftId,
   rememberLocalDraft,
@@ -42,7 +44,7 @@ function BouquetTitleInput({ generated, custom, onChange, className }: {
     onChange={(event) => {
       const value = event.target.value;
       setCleared(value === "");
-      onChange(value === generated ? "" : value);
+      onChange(value);
     }}
     onBlur={() => {
       setCleared(false);
@@ -226,7 +228,8 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
   const [note, setNote] = useState(
     initialDraft?.note ?? "Happy Valentine's Day!\nI love you like the internet!",
   );
-  const [fromName, setFromName] = useState(initialDraft?.fromName || "");
+  const [guestDefault] = useState(() => !slug && !danger.viewerId ? guestSenderName() : "");
+  const [fromName, setFromName] = useState(initialDraft?.fromName ?? guestDefault);
   const [toName, setToName] = useState(initialDraft?.toName || "");
   const [customTitle, setCustomTitle] = useState(initialDraft?.customTitle || "");
   const [savedNote, setSavedNote] = useState<string | null>(null);
@@ -281,7 +284,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     if (saveSnapshot && matchesArrangement(draft, readArrangement(saveSnapshot))) {
       try { localStorage.removeItem(draftKey); } catch { success = false; }
     } else {
-      success = writeDraft(draftKey, draft);
+      success = writeDraft(draftKey, draft, knownSave ? "" : guestDefault);
     }
     // Storage is external state; report unavailable storage rather than claiming a save.
     const timer = setTimeout(
@@ -296,6 +299,8 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     return () => clearTimeout(timer);
   }, [
     draftKey,
+    knownSave,
+    guestDefault,
     customTitle,
     saveSnapshot,
     isViewingShared,
@@ -1554,7 +1559,10 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
               <div className="mb-3 grid grid-cols-2 gap-3">
                 <label className="grid gap-1 text-sm text-black/65">
                   From
-                  <input maxLength={200} value={attribution} readOnly={Boolean(danger.viewerId)} onChange={(e) => setFromName(e.target.value)}
+                  <input maxLength={200} value={attribution} readOnly={Boolean(danger.viewerId)} onChange={(event) => {
+                    setFromName(event.target.value);
+                    rememberGuestSender(event.target.value);
+                  }}
                     className="min-w-0 rounded-lg bg-black/5 px-3 py-2.5 text-base text-black" />
                 </label>
                 <label className="grid gap-1 text-sm text-black/65">
