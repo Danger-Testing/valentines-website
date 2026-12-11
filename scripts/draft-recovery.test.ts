@@ -44,6 +44,15 @@ describe("draft recovery", () => {
     expect(readDraft("new")).toEqual(draft);
     expect(readDraft("different-bouquet")).toBe(null);
   });
+  test("keeps a pending edit that clears the last link from a saved bouquet", () => {
+    storage();
+    const cleared = { ...draft, baseVersion: 4, items: [], fromName: "",
+      note: "Happy Valentine's Day!\nI love you like the internet!" };
+    expect(writeDraft("saved", cleared)).toBe(true);
+    expect(readDraft("saved")).toEqual(cleared);
+    expect(writeDraft("new", { ...cleared, baseVersion: undefined })).toBe(true);
+    expect(readDraft("new")).toBeNull();
+  });
   test("ignores corrupt and unknown-version drafts", () => {
     const values = storage();
     for (const bad of [

@@ -1,5 +1,6 @@
 import type { AppSaveHandle, AppSaveSnapshot } from "@dangertesting/sdk";
-import { openBouquet, readArrangement, saveArrangement, setArtwork } from "@/lib/app-save-bouquet";
+import { openBouquet, readArrangement } from "@/lib/app-save-bouquet";
+import { BouquetAutosave, BouquetEditConflict } from "@/lib/bouquet-autosave";
 import { getBouquetTitle } from "@/lib/bouquet-title";
 import { BouquetLibrary } from "@/components/BouquetLibrary";
 import { BouquetSaveControls } from "@/components/BouquetSaveControls";
@@ -12,6 +13,8 @@ import {
   guestSenderName,
   rememberGuestSender,
   localDraftId,
+  bouquetSaveId,
+  rememberBouquetSave,
   lastLocalDraftId,
   rememberLocalDraft,
   draftStorageKey,
@@ -64,7 +67,7 @@ export function LoadingFallback() {
 
 // A player reload recreates its iframe at the app root. Keep the current edit
 // route in this tab, scoped to the connected viewer.
-function embeddedEdit(viewerId: number | null, saveId?: string | null) {
+function rememberEditor(viewerId: number | null, saveId?: string | null) {
   const key = `linkbouquet:editor:${viewerId ?? "guest"}`;
   try {
     if (saveId === undefined) return sessionStorage.getItem(key);
@@ -84,13 +87,17 @@ export default function HomeClient() {
 function ConnectedHome({ danger }: { danger: ReturnType<typeof useDangerPlayer> }) {
   const [params] = useState(() => new URLSearchParams(location.search));
   const [lastDraftId] = useState(lastLocalDraftId);
-  const [lastEdit] = useState(() => danger.player?.isInsideDanger
-    ? { viewerId: danger.viewerId, id: embeddedEdit(danger.viewerId) } : null);
-  const draftId = localDraftId(params.get("draft"));
+  const [lastEdit] = useState(() => ({ viewerId: danger.viewerId, id: rememberEditor(danger.viewerId) }));
+  const draftId = localDraftId(params.get("bouquet") ?? params.get("draft"));
   let slug = params.get("save") || params.get("b") || (draftId ? null : danger.savedStateId) || params.get("s");
   let editRequested = params.get("edit") === "1";
   if (!slug && !draftId && lastEdit?.viewerId === danger.viewerId && lastEdit.id) {
     slug = lastEdit.id;
+    editRequested = true;
+  }
+  const [linkedSave] = useState(() => bouquetSaveId(draftId || lastDraftId, danger.viewerId));
+  if (!slug && linkedSave) {
+    slug = linkedSave;
     editRequested = true;
   }
   return <Home editRequested={editRequested} key={JSON.stringify([params.toString(), slug])} slug={slug} draftId={draftId || lastDraftId} danger={danger} />;
@@ -200,8 +207,9 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
 
   const [activeSave, setActiveSave] = useState<AppSaveHandle | null>(null);
   const [saveSnapshot, setSaveSnapshot] = useState<AppSaveSnapshot | null>(null);
-  const createRequest = useRef<string | null>(null);
-  const writeVersion = useRef<number | null>(null);
+  const [writer] = useState(() => new BouquetAutosave());
+  const [syncError, setSyncError] = useState<Error | null>(null);
+  const [syncAttempt, setSyncAttempt] = useState(0);
   const [legacyProof, setLegacyProof] = useState<string>();
   useEffect(() => {
     if (!slug) return;
@@ -252,6 +260,8 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     version: 1, items, flowerImage, bgColor, note, customTitle, fromName, toName, isGallery,
   }), [items, flowerImage, bgColor, note, customTitle, fromName, toName, isGallery]);
   const freshBouquet = !knownSave && isEmptyDraft(draft, guestDefault);
+  const normalizedDraft = useMemo(() => ({ ...draft, customTitle: customTitle.trim(), fromName: attribution.trim() }),
+    [draft, customTitle, attribution]);
   const generatedTitle = freshBouquet && !attribution.trim()
     ? "New Link Bouquet" : getBouquetTitle(attribution, toName);
   const title = customTitle.trim() || generatedTitle;
@@ -261,21 +271,36 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
 
   useEffect(() => {
     if (!slug && !activeSave) rememberLocalDraft(draftId);
-    if (!danger.player?.isInsideDanger || isViewingShared || isLoading) return;
-    embeddedEdit(danger.viewerId, activeSave?.id ?? null);
-  }, [slug, activeSave, draftId, isViewingShared, isLoading, danger.player, danger.viewerId]);
+    if (isViewingShared || isLoading || loadError) return;
+    rememberEditor(danger.viewerId, activeSave?.id ?? null);
+  }, [slug, activeSave, draftId, isViewingShared, isLoading, loadError, danger.viewerId]);
+
+  async function flushBeforeSwitch() {
+    if (freshBouquet || checkingReceipt || isViewingShared || isLoading || loadError) return true;
+    try {
+      await persistBouquet();
+      return true;
+    } catch {
+      const current = writer.current;
+      const key = current ? draftStorageKey(current.save.id) : draftKey;
+      if (writeDraft(key, { ...draft, baseVersion: writer.baseVersion }, guestDefault)) return true;
+      showToast("Could not save your changes. Try again before switching bouquets.");
+      return false;
+    }
+  }
 
   async function startBouquet() {
-    if (danger.player?.isInsideDanger) embeddedEdit(danger.viewerId, null);
+    if (!await flushBeforeSwitch()) return;
+    rememberEditor(danger.viewerId, null);
     const next = `local-${crypto.randomUUID()}`;
     if (danger.savedStateId && danger.player?.isInsideDanger) {
       rememberLocalDraft(next);
       try { await danger.player.openRoot(); }
       catch { showToast("Could not open a new bouquet. Please try again."); return; }
-    } else if (!knownSave && !new URLSearchParams(location.search).has("draft")) {
-      history.replaceState(history.state, "", `/?draft=${draftId}`);
+    } else if (!writer.current && !knownSave && !location.search) {
+      history.replaceState(history.state, "", `/?bouquet=${draftId}`);
     }
-    location.assign(`/?draft=${next}`);
+    location.assign(`/?bouquet=${next}`);
   }
 
   useEffect(() => {
@@ -286,40 +311,45 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     )
       return;
     let success = true;
-    if (saveSnapshot && matchesArrangement(draft, readArrangement(saveSnapshot))) {
+    if (saveSnapshot && matchesArrangement(normalizedDraft, readArrangement(saveSnapshot))) {
       try { localStorage.removeItem(draftKey); } catch { success = false; }
     } else {
-      success = writeDraft(draftKey, draft, knownSave ? "" : guestDefault);
+      success = writeDraft(draftKey, { ...draft, baseVersion: writer.baseVersion ?? saveSnapshot?.version }, knownSave ? "" : guestDefault);
     }
     // Storage is external state; report unavailable storage rather than claiming a save.
     const timer = setTimeout(
       () =>
         setDraftStatus(
           success
-            ? "Draft saved on this device"
-            : "Draft could not be saved on this device",
+            ? "Bouquet saved on this device"
+            : "Could not save this bouquet on this device",
         ),
       0,
     );
     return () => clearTimeout(timer);
-  }, [draftKey, draft, knownSave, guestDefault, saveSnapshot, isViewingShared, isLoading, loadError]);
+  }, [writer, normalizedDraft, draftKey, draft, knownSave, guestDefault, saveSnapshot, isViewingShared, isLoading, loadError]);
 
   // Older builds left a gallery save under the root draft key. Recover its identity
   // without interrupting editing or applying the receipt to another local draft.
   const pendingSaveId = publication.pending?.slug;
+  const [checkedReceipt, setCheckedReceipt] = useState<string>();
+  const checkingReceipt = !activeSave && !slug && draftId === "new" && initialDraft &&
+    pendingSaveId && pendingSaveId !== checkedReceipt;
   useEffect(() => {
-    if (activeSave || slug || draftId !== "new" || !initialDraft || !pendingSaveId || !danger.player) return;
+    if (!checkingReceipt || !initialDraft || !pendingSaveId || !danger.player) return;
     let cancelled = false;
     void openBouquet(danger.player, pendingSaveId, false).then(({ save, snapshot, data }) => {
       if (cancelled || !snapshot.permissions.edit || !matchesArrangement(initialDraft, data)) return;
       setActiveSave(save);
       setSaveSnapshot(snapshot);
-      writeVersion.current = snapshot.version;
+      writer.current = { save, snapshot };
       history.replaceState(history.state, "", `/?save=${encodeURIComponent(save.id)}&edit=1`);
       try { localStorage.removeItem(initialDraftKey); } catch { /* The edit URL retains the identity. */ }
-    }).catch(() => { /* Keep editing the local copy. */ });
+    }).catch(() => { /* Keep editing the local copy. */ }).finally(() => {
+      if (!cancelled) setCheckedReceipt(pendingSaveId);
+    });
     return () => { cancelled = true; };
-  }, [activeSave, slug, draftId, initialDraft, initialDraftKey, pendingSaveId, danger.player]);
+  }, [checkingReceipt, initialDraft, initialDraftKey, pendingSaveId, danger.player, writer]);
   const copyResetTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
@@ -390,7 +420,8 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
           setActiveSave(opened.save);
           setSaveSnapshot(opened.snapshot);
           isEditMode &&= opened.snapshot.permissions.edit;
-          writeVersion.current = opened.snapshot.version;
+          writer.current = opened;
+          writer.baseVersion = initialDraft?.baseVersion ?? opened.snapshot.version;
         }
         return opened.data;
       };
@@ -434,7 +465,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
         cancelled = true;
       };
     }
-  }, [slug, editRequested, initialDraft, retryKey, danger.player, danger.savedStateId]);
+  }, [slug, editRequested, initialDraft, retryKey, danger.player, danger.savedStateId, writer]);
 
   useEffect(() => {
     if (!activeSave || !isViewingShared) return;
@@ -446,7 +477,6 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
       const updated = readArrangement(snapshot);
       setLoadError(null);
       setSaveSnapshot(snapshot);
-      writeVersion.current = snapshot.version;
       setItems(updated.items);
       setCustomTitle(updated.custom_title || "");
       setSavedNote(updated.note || null);
@@ -457,68 +487,92 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     });
   }, [activeSave, isViewingShared]);
 
-  const handleSave = async () => {
-    if (isSaving || items.length === 0) return;
+  const persistBouquet = useCallback(async (preparePreview = false) => {
+    if (!danger.player || isViewingShared || isLoading || loadError) throw new Error("Cannot edit this bouquet.");
+    return writer.write(danger.player, draftId, normalizedDraft, ({ save, snapshot }) => {
+      if (!slug && !activeSave) {
+        if (danger.viewerId) setFromName(normalizedDraft.fromName);
+        rememberBouquetSave(draftId, danger.viewerId, save.id);
+        const url = new URL(location.href);
+        url.searchParams.delete("draft");
+        url.searchParams.delete("bouquet");
+        url.searchParams.set("save", save.id);
+        url.searchParams.set("edit", "1");
+        history.replaceState(history.state, "", url);
+        try {
+          const pending = localStorage.getItem(initialDraftKey);
+          if (pending) localStorage.setItem(draftStorageKey(save.id), pending);
+          localStorage.removeItem(initialDraftKey);
+        } catch { /* The edit URL still identifies the bouquet. */ }
+      }
+      setActiveSave(save);
+      setSaveSnapshot(snapshot);
+    }, preparePreview);
+  }, [writer, normalizedDraft, draftId, slug, activeSave, initialDraftKey, danger.player, danger.viewerId, isLoading, isViewingShared, loadError]);
+
+  useEffect(() => {
+    if (isLoading || isViewingShared || loadError || freshBouquet || checkingReceipt || isSaving) return;
+    let cancelled = false;
+    let delay = 400;
+    let timer: ReturnType<typeof setTimeout>;
+    const sync = async () => {
+      try {
+        await persistBouquet();
+        if (!cancelled) setSyncError(null);
+      } catch (error) {
+        if (cancelled) return;
+        setSyncError(error instanceof Error ? error : new Error("Could not sync this bouquet."));
+        if (error instanceof BouquetEditConflict) return;
+        delay = Math.min(Math.max(2000, delay * 2), 30000);
+        timer = setTimeout(sync, delay);
+      }
+    };
+    timer = setTimeout(sync, delay);
+    const reconnect = () => { clearTimeout(timer); timer = setTimeout(sync, 0); };
+    window.addEventListener("online", reconnect);
+    return () => { cancelled = true; clearTimeout(timer); window.removeEventListener("online", reconnect); };
+  }, [persistBouquet, isLoading, isViewingShared, loadError, freshBouquet, checkingReceipt, isSaving, syncAttempt]);
+
+  function keepBothBouquets() {
+    const id = `local-${crypto.randomUUID()}`;
+    const key = draftStorageKey(id);
+    if (!writeDraft(key, normalizedDraft) || !readDraft(key)) {
+      showToast("Could not keep a copy on this device.");
+      return;
+    }
+    try { localStorage.removeItem(draftKey); } catch { /* The new copy is recoverable. */ }
+    location.assign(`/?bouquet=${id}`);
+  }
+
+  const handleShare = async () => {
+    if (isSaving || !items.length || !danger.player) return;
     setIsSaving(true);
     setSaveError(null);
     try {
-      if (!knownSave && isGallery && publication.pending) {
-        setSaveError("Finish publishing your saved bouquet first.");
-        return;
-      }
-      const bouquetData = {
-        custom_title: customTitle.trim() || null,
-        image_url: `/${flowerImage}.png`,
-        paths: saveSnapshot ? readArrangement(saveSnapshot).paths : [],
-        items,
-        note: note.trim() ? note : null,
-        bg_color: bgColor,
-        from_name: attribution.trim() || null,
-        to_name: toName.trim() ? toName : null,
-      };
-
-      if (!danger.player?.appSaves.supported) throw new Error("App Saves is unavailable.");
-
-      const previous = activeSave && writeVersion.current !== null
-        ? { save: activeSave, version: writeVersion.current } : null;
-      if (!previous) createRequest.current ??= crypto.randomUUID();
-      const save = await saveArrangement(danger.player, bouquetData, createRequest.current, previous);
-      setFromName(attribution);
-      setActiveSave(save);
+      const { save } = await persistBouquet(true);
       const snapshot = await save.read();
-      writeVersion.current = snapshot.version;
-      setSaveSnapshot(snapshot);
-      await setArtwork(save, bouquetData);
-      if (previous && !createRequest.current) {
-        setShowNoteModal(false);
-        showToast("Bouquet saved.", "success");
-        return;
-      }
-      const share = await save.setSharing({ audience: "unlisted", linkRole: "viewer" });
+      if (isGallery && publication.pending && publication.pending.slug !== save.id)
+        throw new Error("Finish sharing your earlier bouquet first.");
+      const share = snapshot.sharing.audience === "public"
+        ? { url: danger.player.shareUrl("save." + save.id) }
+        : await save.setSharing(snapshot.sharing.audience === "private"
+          ? { audience: "unlisted", linkRole: "viewer" } : {});
       if (!share.url) throw new Error("The share link could not be created.");
       const shared = await save.read();
-      writeVersion.current = shared.version;
-      setSaveSnapshot(shared);
-      createRequest.current = null;
-      const editUrl = new URL(location.href);
-      editUrl.searchParams.delete("draft");
-      editUrl.searchParams.set("save", save.id);
-      editUrl.searchParams.set("edit", "1");
-      history.replaceState(history.state, "", editUrl);
-      try { localStorage.removeItem(initialDraftKey); } catch { /* The URL retains the save identity. */ }
+      refreshSharing(shared);
       setShareUrl(share.url);
       setSaveError(null);
       setShowNoteModal(false);
       setShowLinkOnly(false);
       setIsShareUrlCopied(false);
-      if (isGallery) {
+      if (isGallery && !shared.sharing.inGallery) {
         const intent = { slug: save.id, url: danger.player.shareUrl("save." + save.id),
           viewerId: danger.viewerId, clientMessageId: crypto.randomUUID() };
         publication.remember(intent);
         setShareUrl(intent.url);
       }
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message : "Your bouquet hasn’t been saved yet. Please try again.");
+      setSaveError(error instanceof Error ? error.message : "Could not prepare your share link. Please try again.");
     } finally {
       setIsSaving(false);
     }
@@ -949,7 +1003,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
   const publishStep = !showLinkOnly && Boolean(shareUrl && publication.pending?.url === shareUrl);
   const recoverable = publication.pending;
   function openEditor(event: React.MouseEvent<HTMLAnchorElement>) {
-    if (danger.player?.isInsideDanger) embeddedEdit(danger.viewerId, null);
+    if (danger.player?.isInsideDanger) rememberEditor(danger.viewerId, null);
     if (!danger.savedStateId || !danger.player?.isInsideDanger) return;
     event.preventDefault();
     void danger.player.openRoot().then(() => {
@@ -971,9 +1025,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     setShareUrl(intent.url);
   }
   function refreshSharing(next: AppSaveSnapshot) {
-    if (saveSnapshot && JSON.stringify(next.data) === JSON.stringify(saveSnapshot.data)) {
-      writeVersion.current = next.version;
-    }
+    if (writer.current?.snapshot.version === next.version) writer.current.snapshot = next;
     setSaveSnapshot(next);
   }
   async function publishCurrentBouquet() {
@@ -1328,10 +1380,10 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
           <BouquetTitleInput generated={generatedTitle} custom={customTitle} onChange={setCustomTitle} />
         )}
         {!showNoteModal && !shareUrl && danger.player && (
-          <BouquetLibrary key={JSON.stringify([danger.viewerId, activeSave?.id, draftId])}
+          <BouquetLibrary key={danger.viewerId ?? "guest"}
             currentDraft={knownSave ? undefined : draftId} currentSave={activeSave?.id}
             player={danger.player} viewerId={danger.viewerId}
-            freshBouquet={freshBouquet} onNewBouquet={startBouquet} />
+            freshBouquet={freshBouquet} onNewBouquet={startBouquet} beforeSwitch={flushBeforeSwitch} />
         )}
       </div>
 
@@ -1386,10 +1438,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
       {activeSave && saveSnapshot && danger.player && isViewingShared && !shareUrl && (
         <BouquetSaveControls save={activeSave} snapshot={saveSnapshot} player={danger.player}
           from={savedFromName || ""} viewerId={danger.viewerId} legacyProof={legacyProof} onPublish={openPublication}
-          onChange={(next) => {
-            setSaveSnapshot(next);
-            writeVersion.current = next.version;
-          }} />
+          onChange={refreshSharing} />
       )}
 
       {showStyle && (
@@ -1489,7 +1538,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
             </div>
           </div>
 
-          {/* Right column on mobile / Bottom on desktop: Add Link + Save & Share */}
+          {/* Right column on mobile / Bottom on desktop: Add Link + Share */}
           <div className="editor-actions flex gap-2 md:flex-col md:gap-3 w-full md:flex-none justify-end md:justify-start">
             {/* Add link button */}
             <button
@@ -1500,19 +1549,19 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
               <Plus aria-hidden="true" className="h-4 w-4 mr-2" /><span className="font-medium text-sm md:text-base">Add Link</span>
             </button>
 
-            {/* Save button */}
+            {/* Share button */}
             <button
               onClick={() => {
                 setSaveError(null);
                 setShowStyle(false);
                 setShowNoteModal(true);
               }}
-              disabled={items.length === 0}
-              aria-label={knownSave ? "Save" : "Save and share your bouquet"}
+              disabled={items.length === 0 || Boolean(checkingReceipt)}
+              aria-label="Share"
               className="h-12 w-full rounded-lg bg-[#DB234F] hover:bg-[#B81D42] transition-all flex items-center justify-center text-white disabled:opacity-50 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#DB234F]/50"
             >
               <span className="font-medium text-sm md:text-base">
-                {knownSave ? "Save" : "Save & Share ⚘"}
+                Share
               </span>
             </button>
           </div>
@@ -1524,7 +1573,12 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
           {draftStatus}
         </p>
       )}
-      {/* Note Modal for Save */}
+      {syncError && !isViewingShared && <div role="alert" className="fixed bottom-3 left-1/2 z-50 max-w-sm -translate-x-1/2 rounded-lg bg-white p-3 text-sm">
+        {syncError.message} {syncError instanceof BouquetEditConflict
+          ? <button type="button" className="underline" onClick={keepBothBouquets}>Keep my edits as a new bouquet</button>
+          : <button type="button" className="underline" onClick={() => setSyncAttempt(n => n + 1)}>Retry sync</button>}
+      </div>}
+      {/* Share dialog */}
       {showNoteModal && (
         <div
           role="dialog"
@@ -1541,7 +1595,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
             onClick={(e) => e.stopPropagation()}
           >
             <div className="min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-6">
-              <h2 id="save-modal-title" className="mb-4 text-xl font-medium">{knownSave ? "Save bouquet" : "Save & share bouquet"}</h2>
+              <h2 id="save-modal-title" className="mb-4 text-xl font-medium">Share bouquet</h2>
               <label className="mb-3 grid gap-1 text-sm text-black/65">
                 Bouquet title
                 <BouquetTitleInput generated={generatedTitle} custom={customTitle} onChange={setCustomTitle} />
@@ -1564,11 +1618,12 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
               <textarea aria-label="Personal note" maxLength={10000} value={note}
                 onChange={(e) => setNote(e.target.value)} rows={2}
                 className="bouquet-field block min-h-20 w-full resize-y leading-snug" />
-              {knownSave && activeSave && saveSnapshot && danger.player ? (
+              {knownSave && activeSave && saveSnapshot && danger.player && (
                 <BouquetSaveControls inline save={activeSave} snapshot={saveSnapshot} player={danger.player}
                   from={attribution} viewerId={danger.viewerId} onPublish={openPublication}
                   onChange={refreshSharing} />
-              ) : (
+              )}
+              {!saveSnapshot?.sharing.inGallery && (
                 <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2 text-sm text-black">
                   <input type="checkbox" className="size-4 accent-[#DB234F]" checked={isGallery}
                     onChange={(event) => setIsGallery(event.target.checked)} />
@@ -1596,11 +1651,11 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                 Back
               </button>
               <button
-                onClick={handleSave}
+                onClick={handleShare}
                 disabled={isSaving}
                 className="flex-1 px-4 py-3 bg-[#DB234F] backdrop-blur-md text-white rounded-lg transition-colors font-medium disabled:opacity-50 cursor-pointer"
               >
-                {isSaving ? "Saving…" : knownSave ? "Save" : isGallery ? "Continue" : "Create share link"}
+                {isSaving ? "Preparing link…" : isGallery ? "Continue" : saveSnapshot?.sharing.audience === "private" || !saveSnapshot ? "Create share link" : "Get share link"}
               </button>
             </div>
           </div>

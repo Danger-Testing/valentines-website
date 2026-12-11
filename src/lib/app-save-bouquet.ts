@@ -65,12 +65,7 @@ export async function openBouquet(player: Player, slug: string, current: boolean
   return { save, snapshot, data: readArrangement(snapshot) };
 }
 
-export async function saveArrangement(
-  player: Player,
-  bouquet: BouquetData,
-  requestId: string | null,
-  previous: { save: AppSaveHandle; version: number } | null,
-) {
+export function arrangementPayload(bouquet: BouquetData) {
   const title = getBouquetTitle(bouquet.from_name || "", bouquet.to_name || "", bouquet.custom_title);
   const data = {
     custom_title: bouquet.custom_title?.trim() || null,
@@ -79,9 +74,7 @@ export async function saveArrangement(
     paths: bouquet.paths.map((path) => path.map((point) => ({ ...point }))),
     from_name: bouquet.from_name ?? null, to_name: bouquet.to_name ?? null, note: bouquet.note ?? null,
   };
-  const save = previous?.save ?? await player.appSaves.create({ kind: "bouquet", title, data, requestId: requestId ?? undefined });
-  if (previous) await save.update({ title, data, expectedVersion: previous.version });
-  return save;
+  return { title, data };
 }
 
 export async function setArtwork(save: AppSaveHandle, bouquet: BouquetData) {

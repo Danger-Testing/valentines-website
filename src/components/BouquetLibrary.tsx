@@ -25,12 +25,13 @@ async function readLegacyOwners() {
   return owners;
 }
 
-export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, freshBouquet, onNewBouquet }: {
+export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, freshBouquet, onNewBouquet, beforeSwitch }: {
   player: Player;
   viewerId: number | null;
   currentDraft?: string;
   currentSave?: string;
   freshBouquet: boolean;
+  beforeSwitch: () => Promise<boolean>;
   onNewBouquet: () => Promise<void>;
 }) {
   const [legacy, setLegacy] = useState<LegacyOwner[]>([]);
@@ -106,23 +107,27 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, fr
     <button className="bouquet-switch" type="button" aria-label="Switch bouquet" title="Switch bouquet" popoverTarget={menuId}>
       <ChevronDown size={16} aria-hidden="true" />
     </button>
-    <nav id={menuId} popover="auto" aria-label="My bouquets" className="bouquet-switch-list">
+    <nav id={menuId} popover="auto" aria-label="My bouquets" className="bouquet-switch-list"
+      onClick={(event) => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        const anchor = (event.target as Element).closest("a");
+        if (!anchor) return;
+        event.preventDefault();
+        void beforeSwitch().then(ready => { if (ready) location.assign(anchor.href); });
+      }}>
       <button type="button" className="bouquet-switch-new" popoverTarget={menuId} popoverTargetAction="hide"
         onClick={() => void onNewBouquet()}>
         New bouquet
         <Plus size={16} aria-hidden="true" />
       </button>
-      {cards.length > 0 && (
+      {(cards.length > 0 || drafts.length > 0) && (
         <ul>
           {cards.map((card) => <li key={card.id}><a href={`/?save=${encodeURIComponent(card.id)}&edit=1`}>{card.title}</a></li>)}
+          {drafts.map(({ id, draft }) => <li key={id}><a href={`/?bouquet=${id}`}>
+            {getBouquetTitle(draft.fromName, draft.toName, draft.customTitle)}
+          </a></li>)}
         </ul>
       )}
-      {drafts.length > 0 && <section>
-        <h2>Drafts on this device</h2>
-        <ul>{drafts.map(({ id, draft }) => <li key={id}><a href={`/?draft=${id}`}>
-          {getBouquetTitle(draft.fromName, draft.toName, draft.customTitle)}
-        </a></li>)}</ul>
-      </section>}
       {legacy.length > 0 && <section>
         <h2>Earlier bouquets on this device</h2>
         <ul>{legacy.map((row) => <li key={row.slug}>

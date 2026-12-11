@@ -2,6 +2,7 @@ import type { BouquetData, MediaItem } from "./bouquet";
 
 export interface BouquetDraft {
   version: 1;
+  baseVersion?: number;
   items: MediaItem[];
   flowerImage: string;
   bgColor: string;
@@ -100,6 +101,29 @@ export function draftStorageKey(id: string) {
   return draftPrefix + id;
 }
 
+// A local edit URL can survive reloads, bookmarks and an interrupted first save.
+export function bouquetSaveId(id: string, viewer: number | null) {
+  try { return localStorage.getItem(`linkbouquet:save:${viewer ?? "guest"}:${id}`); }
+  catch { return null; }
+}
+
+export function rememberBouquetSave(id: string, viewer: number | null, save: string) {
+  try { localStorage.setItem(`linkbouquet:save:${viewer ?? "guest"}:${id}`, save); }
+  catch { /* The edit URL also identifies the save. */ }
+}
+
+export function bouquetRequestId(id: string) {
+  if (id.startsWith("local-")) return id.slice(6);
+  const key = "linkbouquet:create:" + id;
+  const next = crypto.randomUUID();
+  try {
+    const prior = localStorage.getItem(key);
+    if (prior) return prior;
+    localStorage.setItem(key, next);
+  } catch { /* The editor retains the request ID for this session. */ }
+  return next;
+}
+
 export function listLocalDrafts() {
   const drafts: { id: string; draft: BouquetDraft }[] = [];
   try {
@@ -139,7 +163,7 @@ export function isEmptyDraft(draft: BouquetDraft, defaultFrom = "") {
 export function writeDraft(key: string, draft: BouquetDraft, defaultFrom = ""): boolean {
   try {
     if (!validDraft(draft)) return false;
-    if (isEmptyDraft(draft, defaultFrom))
+    if (draft.baseVersion === undefined && isEmptyDraft(draft, defaultFrom))
       localStorage.removeItem(key);
     else localStorage.setItem(key, JSON.stringify(draft));
     return true;

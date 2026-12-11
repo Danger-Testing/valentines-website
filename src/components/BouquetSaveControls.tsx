@@ -49,7 +49,7 @@ export function BouquetSaveControls({ save, snapshot, player, viewerId, from, in
           {viewerId ? snapshot.permissions.claim && (
             <button type="button" onClick={() => void run(() => save.claim(), "Saved to your Danger account.")}><Bookmark />Save to my account</button>
           ) : <button type="button" onClick={() => void run(() => signInForBouquet(player, from), "Sign in, then choose Save to my account.")}><LogIn />Sign in to keep this bouquet</button>}
-          {!snapshot.sharing.inGallery && <button type="button" onClick={onPublish}><MessageCircle />Publish to global chat</button>}
+          {!inline && !snapshot.sharing.inGallery && <button type="button" onClick={onPublish}><MessageCircle />Publish to global chat</button>}
           {snapshot.sharing.audience !== "private" && <button className="sharing-private" type="button" onClick={() => void run(
             () => save.setSharing({ audience: "private" }),
             "Bouquet is private.",
