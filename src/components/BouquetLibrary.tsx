@@ -112,7 +112,7 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, cu
   ];
   if (!deleting && freshBouquet && !entries.length && !legacy.length && !cursor) return null;
   return (<>
-    <button className="bouquet-switch" type="button" aria-label="Switch bouquet" title="Switch bouquet" popoverTarget={menuId}>
+    <button className="bouquet-switch bouquet-control-surface" type="button" aria-label="Switch bouquet" title="Switch bouquet" popoverTarget={menuId}>
       <ChevronDown size={16} aria-hidden="true" />
     </button>
     <nav id={menuId} popover="auto" aria-label="My bouquets" className="bouquet-switch-list"

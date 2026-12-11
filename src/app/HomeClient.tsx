@@ -47,7 +47,7 @@ function BouquetTitleInput({ generated, custom, onChange }: {
   generated: string; custom: string; onChange: (value: string) => void;
 }) {
   const [cleared, setCleared] = useState(false);
-  return <input aria-label="Bouquet title" maxLength={200} className="bouquet-field"
+  return <input aria-label="Bouquet title" maxLength={200} className="bouquet-field bouquet-control-surface"
     value={custom || (cleared ? "" : generated)}
     onChange={(event) => {
       const value = event.target.value;
@@ -1501,7 +1501,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                   key={option}
                   aria-pressed={flowerImage === option}
                   onClick={() => setFlowerImage(option)}
-                  className={`flower-option w-12 h-12 md:w-10 md:h-10 rounded-lg overflow-hidden cursor-pointer transition-all ${flowerImage === option ? "ring-2 ring-[#DB234F] bg-white scale-105" : "bg-[#E6E6E6]/50 backdrop-blur-md hover:scale-110"}`}
+                  className={`flower-option w-12 h-12 md:w-10 md:h-10 rounded-lg overflow-hidden cursor-pointer transition-all ${flowerImage === option ? "ring-2 ring-[#DB234F] bg-white scale-105" : "bouquet-control-surface hover:scale-110"}`}
                 >
                   <img
                     src={`/${option}.png`}
@@ -1520,7 +1520,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
               {/* Pink square */}
               <button
                 onClick={() => setBgColor("#F77196")}
-                className="w-11 h-11 md:w-10 md:h-10 rounded-lg bg-[#E6E6E6]/50 backdrop-blur-md hover:scale-110 transition-transform cursor-pointer flex items-center justify-center"
+                className="w-11 h-11 md:w-10 md:h-10 rounded-lg bouquet-control-surface hover:scale-110 transition-transform cursor-pointer flex items-center justify-center"
                 aria-label="Pink background"
                 aria-pressed={bgColor === "#F77196"}
                 title="Pink background"
@@ -1530,7 +1530,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
               {/* Red square */}
               <button
                 onClick={() => setBgColor("#C2021B")}
-                className="w-11 h-11 md:w-10 md:h-10 rounded-lg bg-[#E6E6E6]/50 backdrop-blur-md hover:scale-110 transition-transform cursor-pointer flex items-center justify-center"
+                className="w-11 h-11 md:w-10 md:h-10 rounded-lg bouquet-control-surface hover:scale-110 transition-transform cursor-pointer flex items-center justify-center"
                 aria-label="Red background"
                 aria-pressed={bgColor === "#C2021B"}
                 title="Red background"
@@ -1538,7 +1538,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                 <div className="w-5 h-5 md:w-6 md:h-6 rounded bg-[#C2021B]" />
               </button>
               {/* Custom color picker square */}
-              <div className="relative w-11 h-11 md:w-10 md:h-10 rounded-lg bg-[#E6E6E6]/50 backdrop-blur-md hover:scale-110 transition-transform cursor-pointer flex items-center justify-center">
+              <div className="relative w-11 h-11 md:w-10 md:h-10 rounded-lg bouquet-control-surface hover:scale-110 transition-transform cursor-pointer flex items-center justify-center">
                 <input
                   type="color"
                   value={bgColor}
@@ -1563,7 +1563,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
             <button
               onClick={openLinkInput}
               aria-label="Add a link to your bouquet"
-              className="h-12 w-full rounded-lg bg-[#E6E6E6]/50 backdrop-blur-md transition-all flex items-center justify-center text-black cursor-pointer focus:outline-none focus:ring-2 focus:ring-black/30"
+              className="h-12 w-full rounded-lg bouquet-control-surface transition-all flex items-center justify-center text-black cursor-pointer focus:outline-none focus:ring-2 focus:ring-black/30"
             >
               <Plus aria-hidden="true" className="h-4 w-4 mr-2" /><span className="font-medium text-sm md:text-base">Add Link</span>
             </button>

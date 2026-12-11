@@ -478,8 +478,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.bouquet-title input,
-.bouquet-switch { background: #f2f2f2; }
+.bouquet-control-surface {
+  background-color: rgb(230 230 230 / 50%);
+  backdrop-filter: blur(var(--blur-md));
+}
 .bouquet-title input { padding: .45rem .75rem; font-size: inherit; }
 @media (max-width: 640px) {
   .bouquet-editor { --stage-top: calc(7.5rem + env(safe-area-inset-top)); }
@@ -495,7 +497,7 @@
   border-radius: .5rem;
   cursor: pointer;
 }
-.bouquet-switch:hover { background: #e6e6e6; }
+.bouquet-switch:hover { background-color: rgb(230 230 230 / 65%); }
 .bouquet-switch:focus-visible { outline: 2px solid #db234f; }
 .bouquet-switch-list {
   position: fixed;
