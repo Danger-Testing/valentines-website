@@ -1,6 +1,13 @@
 import { useState } from "react";
+import { Bookmark, ChevronDown, Heart, LockKeyhole, LogIn, MessageCircle, Pencil, Settings2 } from "lucide-react";
 import type { AppSaveHandle, AppSaveSnapshot } from "@dangertesting/sdk";
 import { signInForBouquet, type Player } from "@/lib/use-danger-player";
+
+const audienceLabels = {
+  private: "Private",
+  unlisted: "Anyone with the link",
+  public: "Public",
+} as const;
 
 export function BouquetSaveControls({ save, snapshot, player, viewerId, from, inline, legacyProof, onPublish, onChange }: {
   save: AppSaveHandle;
@@ -29,32 +36,36 @@ export function BouquetSaveControls({ save, snapshot, player, viewerId, from, in
     }
   }
   return (
-    <details className={inline ? "mt-3 border-t border-black/10 pt-3 text-sm text-black" : "fixed top-3 right-3 z-[65] max-w-[85vw] rounded-xl bg-white p-3 text-sm text-black shadow"}>
-      <summary className="cursor-pointer">{inline ? "Sharing options" : snapshot.role === "owner" ? "My bouquet" : "Bouquet actions"}</summary>
-      <fieldset disabled={busy} className="mt-2 grid gap-2 text-left">
+    <details className={inline ? "bouquet-sharing mt-4" : "bouquet-sharing bouquet-sharing-menu"}>
+      <summary>
+        <span className="font-medium">{inline ? "Sharing options" : snapshot.role === "owner" ? "My bouquet" : "Bouquet actions"}</span>
+        {inline && <span className="ms-auto text-end text-xs text-black/60">{audienceLabels[snapshot.sharing.audience]}</span>}
+        <ChevronDown className="sharing-caret" size={16} aria-hidden="true" />
+      </summary>
+      <fieldset disabled={busy} aria-label="Bouquet actions">
         {snapshot.role === "owner" ? <>
-          {!inline && snapshot.permissions.edit && <a href={`/?save=${encodeURIComponent(save.id)}&edit=1`}>Edit bouquet</a>}
-          <button type="button" onClick={() => void run(() => save.manageSharing(), "")}>Manage sharing</button>
+          {!inline && snapshot.permissions.edit && <a href={`/?save=${encodeURIComponent(save.id)}&edit=1`}><Pencil />Edit bouquet</a>}
+          <button type="button" onClick={() => void run(() => save.manageSharing(), "")}><Settings2 />Manage sharing</button>
           {viewerId ? snapshot.permissions.claim && (
-            <button type="button" onClick={() => void run(() => save.claim(), "Saved to your Danger account.")}>Save to my account</button>
-          ) : <button type="button" onClick={() => void run(() => signInForBouquet(player, from), "Sign in, then choose Save to my account.")}>Sign in to keep this bouquet</button>}
-          {!snapshot.sharing.inGallery && <button type="button" onClick={onPublish}>Publish to global chat</button>}
-          {snapshot.sharing.audience !== "private" && <button type="button" onClick={() => void run(
+            <button type="button" onClick={() => void run(() => save.claim(), "Saved to your Danger account.")}><Bookmark />Save to my account</button>
+          ) : <button type="button" onClick={() => void run(() => signInForBouquet(player, from), "Sign in, then choose Save to my account.")}><LogIn />Sign in to keep this bouquet</button>}
+          {!snapshot.sharing.inGallery && <button type="button" onClick={onPublish}><MessageCircle />Publish to global chat</button>}
+          {snapshot.sharing.audience !== "private" && <button className="sharing-private" type="button" onClick={() => void run(
             () => save.setSharing({ audience: "private" }),
             "Bouquet is private.",
-          )}>Make private</button>}
+          )}><LockKeyhole />Make private</button>}
         </> : (<>
           {legacyProof && (viewerId ? <button type="button" onClick={() => void run(
             () => save.claim({ proof: legacyProof }), "Attached to your Danger account.",
-          )}>Claim this bouquet</button> : <button type="button" onClick={() => void run(
+          )}><Bookmark />Claim this bouquet</button> : <button type="button" onClick={() => void run(
             () => signInForBouquet(player, from), "Sign in, then choose Claim this bouquet.",
-          )}>Sign in to claim your bouquet</button>)}
+          )}><LogIn />Sign in to claim your bouquet</button>)}
           <button type="button" onClick={() => void run(
             () => save.actions.perform("send-thanks"), "Thanks sent.",
-          )}>Send thanks</button>
+          )}><Heart />Send thanks</button>
         </>)}
       </fieldset>
-      {message && <p role="status" className="mt-2">{message}</p>}
+      {message && <p role="status" className="px-3 pb-3 text-sm">{message}</p>}
     </details>
   );
 }

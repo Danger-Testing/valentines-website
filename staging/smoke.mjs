@@ -246,7 +246,7 @@ try {
   await directPage.getByRole("button", { name: "Sign in to keep this bouquet" }).click();
   await (await popup).getByRole("button", { name: "Connect", exact: true }).click();
   await directPage.locator("button").filter({ hasText: "Save to my account" }).waitFor({ state: "attached" });
-  if (!(await directPage.getByText("Sharing options", { exact: true }).evaluate((summary) => summary.parentElement.open))) {
+  if (!(await directPage.getByText("Sharing options", { exact: true }).evaluate((label) => label.closest("details").open))) {
     await directPage.getByText("Sharing options", { exact: true }).click();
   }
   await directPage.getByRole("button", { name: "Save to my account" }).click();
