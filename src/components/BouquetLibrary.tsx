@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, Plus } from "lucide-react";
+import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import type { AppSaveCard } from "@dangertesting/sdk";
+import { DeleteBouquetDialog, type BouquetEntry } from "./DeleteBouquetDialog";
 import { publishSuffix } from "@/lib/danger-bouquet";
 import type { Player } from "@/lib/use-danger-player";
 
@@ -25,11 +26,13 @@ async function readLegacyOwners() {
   return owners;
 }
 
-export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, freshBouquet, onNewBouquet, beforeSwitch }: {
+export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, currentTitle, onDeleted, freshBouquet, onNewBouquet, beforeSwitch }: {
   player: Player;
   viewerId: number | null;
   currentDraft?: string;
   currentSave?: string;
+  currentTitle: string;
+  onDeleted: (entry: BouquetEntry) => void;
   freshBouquet: boolean;
   beforeSwitch: () => Promise<boolean>;
   onNewBouquet: () => Promise<void>;
@@ -40,6 +43,7 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, fr
   const [cursor, setCursor] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [deleting, setDeleting] = useState<BouquetEntry | null>(null);
   const menuId = useId();
   const latestRequest = useRef<symbol | null>(null);
   const load = useCallback(async (after?: string) => {
@@ -56,7 +60,7 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, fr
       }
       const page = await player.appSaves.listMine({ cursor: after });
       if (request !== latestRequest.current) return;
-      const others = page.items.filter(card => card.id !== currentSave && card.kind === "bouquet");
+      const others = page.items.filter(card => card.kind === "bouquet");
       setCards(old => after ? [...old, ...others] : others);
       setCursor(page.nextCursor);
     } catch {
@@ -102,7 +106,11 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, fr
       setBusy(false);
     }
   }
-  if (freshBouquet && !cards.length && !drafts.length && !legacy.length && !cursor) return null;
+  const entries: BouquetEntry[] = [
+    ...cards.map(card => ({ kind: "save" as const, id: card.id, title: card.id === currentSave ? currentTitle : card.title })),
+    ...drafts.map(({ id, draft }) => ({ kind: "local" as const, id, title: getBouquetTitle(draft.fromName, draft.toName, draft.customTitle) })),
+  ];
+  if (!deleting && freshBouquet && !entries.length && !legacy.length && !cursor) return null;
   return (<>
     <button className="bouquet-switch" type="button" aria-label="Switch bouquet" title="Switch bouquet" popoverTarget={menuId}>
       <ChevronDown size={16} aria-hidden="true" />
@@ -120,14 +128,15 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, fr
         New bouquet
         <Plus size={16} aria-hidden="true" />
       </button>
-      {(cards.length > 0 || drafts.length > 0) && (
-        <ul>
-          {cards.map((card) => <li key={card.id}><a href={`/?save=${encodeURIComponent(card.id)}&edit=1`}>{card.title}</a></li>)}
-          {drafts.map(({ id, draft }) => <li key={id}><a href={`/?bouquet=${id}`}>
-            {getBouquetTitle(draft.fromName, draft.toName, draft.customTitle)}
-          </a></li>)}
-        </ul>
-      )}
+      {entries.length > 0 && <ul>
+        {entries.map(entry => <li key={entry.id} className="bouquet-library-row">
+          {entry.id === currentSave ? <span aria-current="page">{entry.title}</span> :
+            <a href={entry.kind === "save" ? `/?save=${encodeURIComponent(entry.id)}&edit=1` : `/?bouquet=${entry.id}`}>{entry.title}</a>}
+          <button type="button" aria-label={`Delete ${entry.title}`} title="Delete bouquet" onClick={() => setDeleting(entry)}>
+            <Trash2 aria-hidden="true" size={16} />
+          </button>
+        </li>)}
+      </ul>}
       {legacy.length > 0 && <section>
         <h2>Earlier bouquets on this device</h2>
         <ul>{legacy.map((row) => <li key={row.slug}>
@@ -140,5 +149,12 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, fr
       {error && <button onClick={() => void load(cursor ?? undefined)}>{error} Retry</button>}
       {cursor && !busy && !error && <button onClick={() => void load(cursor)}>More bouquets</button>}
     </nav>
+    {deleting && <DeleteBouquetDialog entry={deleting} player={player} viewer={viewerId}
+      onCancel={() => setDeleting(null)} onDeleted={entry => {
+        setDeleting(null);
+        setCards(old => old.filter(card => card.id !== entry.id));
+        onDeleted(entry);
+        void load();
+      }} />}
   </>);
 }

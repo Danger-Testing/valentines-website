@@ -2,6 +2,7 @@ import type { AppSaveHandle, AppSaveSnapshot } from "@dangertesting/sdk";
 import { openBouquet, readArrangement } from "@/lib/app-save-bouquet";
 import { BouquetAutosave, BouquetEditConflict } from "@/lib/bouquet-autosave";
 import { getBouquetTitle } from "@/lib/bouquet-title";
+import type { BouquetEntry } from "@/components/DeleteBouquetDialog";
 import { BouquetLibrary } from "@/components/BouquetLibrary";
 import { BouquetSaveControls } from "@/components/BouquetSaveControls";
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
@@ -15,6 +16,7 @@ import {
   localDraftId,
   bouquetSaveId,
   rememberBouquetSave,
+  forgetBouquetSave,
   lastLocalDraftId,
   rememberLocalDraft,
   draftStorageKey,
@@ -291,16 +293,33 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
 
   async function startBouquet() {
     if (!await flushBeforeSwitch()) return;
+    await openNewBouquet();
+  }
+
+  function bouquetDeleted(entry: BouquetEntry) {
+    if (entry.kind !== "save") return;
+    forgetBouquetSave(entry.id);
+    publication.forgetDeleted(entry.id);
+    if (rememberEditor(danger.viewerId) === entry.id) rememberEditor(danger.viewerId, null);
+    if (entry.id === activeSave?.id) void openNewBouquet(true);
+  }
+
+  async function openNewBouquet(replace = false) {
     rememberEditor(danger.viewerId, null);
     const next = `local-${crypto.randomUUID()}`;
     if (danger.savedStateId && danger.player?.isInsideDanger) {
       rememberLocalDraft(next);
       try { await danger.player.openRoot(); }
-      catch { showToast("Could not open a new bouquet. Please try again."); return; }
+      catch {
+        if (!replace) { showToast("Could not open a new bouquet. Please try again."); return; }
+        // The deleted save cannot be reopened. An explicit local edit route still works.
+      }
     } else if (!writer.current && !knownSave && !location.search) {
       history.replaceState(history.state, "", `/?bouquet=${draftId}`);
     }
-    location.assign(`/?bouquet=${next}`);
+    const url = `/?bouquet=${next}`;
+    if (replace) location.replace(url);
+    else location.assign(url);
   }
 
   useEffect(() => {
@@ -1382,6 +1401,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
         {!showNoteModal && !shareUrl && danger.player && (
           <BouquetLibrary key={danger.viewerId ?? "guest"}
             currentDraft={knownSave ? undefined : draftId} currentSave={activeSave?.id}
+            currentTitle={isViewingShared ? saveSnapshot?.title || title : title} onDeleted={bouquetDeleted}
             player={danger.player} viewerId={danger.viewerId}
             freshBouquet={freshBouquet} onNewBouquet={startBouquet} beforeSwitch={flushBeforeSwitch} />
         )}

@@ -112,6 +112,19 @@ export function rememberBouquetSave(id: string, viewer: number | null, save: str
   catch { /* The edit URL also identifies the save. */ }
 }
 
+export function forgetBouquetSave(saveId: string) {
+  try {
+    localStorage.removeItem(draftStorageKey(saveId));
+    for (const key of Object.keys(localStorage)) {
+      if (!key.startsWith("linkbouquet:save:") || localStorage.getItem(key) !== saveId) continue;
+      const localId = key.slice(key.lastIndexOf(":") + 1);
+      localStorage.removeItem(key);
+      localStorage.removeItem(draftStorageKey(localId));
+      localStorage.removeItem("linkbouquet:create:" + localId);
+    }
+  } catch { /* Danger has already deleted the save. */ }
+}
+
 export function bouquetRequestId(id: string) {
   if (id.startsWith("local-")) return id.slice(6);
   const key = "linkbouquet:create:" + id;

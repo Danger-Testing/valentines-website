@@ -97,5 +97,12 @@ export function useBouquetPublication(
       }
     });
   }
-  return { pending, remember, error, publishedSlug, retry: publish, keepUnlisted };
+  function forgetDeleted(slug: string) {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (raw && JSON.parse(raw).slug === slug) localStorage.removeItem(storageKey);
+    } catch { /* Storage can be unavailable. */ }
+    setPending(current => current?.slug === slug ? null : current);
+  }
+  return { pending, remember, forgetDeleted, error, publishedSlug, retry: publish, keepUnlisted };
 }
