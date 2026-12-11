@@ -35,3 +35,9 @@ test("uses a saved title override and preserves envelope-only titles from earlie
   expect(readArrangement({ ...snapshot, title: "Mira + Jo's Link Bouquet" }).custom_title).toBeNull();
   expect(readArrangement({ ...snapshot, data: { ...snapshot.data, custom_title: "New title" } }).custom_title).toBe("New title");
 });
+
+test("historical likes and custom raster artwork survive loading", () => {
+  const imported = { items: [], legacyLikes: 2, image_url: "data:image/png;base64,AAAA" };
+  expect(readArrangement({kind: "bouquet", data: imported})).toMatchObject(imported);
+  expect(readArrangement({kind: "bouquet", data: {items: [], image_url: "data:image/svg+xml;base64,AAAA"}}).image_url).toBe("/flowers.png");
+});

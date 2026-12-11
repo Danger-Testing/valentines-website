@@ -30,6 +30,7 @@ export class BouquetAutosave {
         custom_title: draft.customTitle || null, from_name: draft.fromName || null,
         to_name: draft.toName || null, note: draft.note || null,
         bg_color: draft.bgColor, image_url: `/${draft.flowerImage}.png`,
+        legacyLikes: previous?.legacyLikes,
         items: draft.items, paths: previous?.paths ?? [],
       };
       const payload = arrangementPayload(bouquet);

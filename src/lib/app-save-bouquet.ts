@@ -17,6 +17,7 @@ function validMedia(value: unknown): value is MediaItem {
     case "substack":
     case "letterboxd":
       return /^https?:\/\//i.test(value.mediaId);
+    case "ornament":
     case "tiktok":
     case "youtube":
     case "twitter":
@@ -43,10 +44,11 @@ export function readArrangement(snapshot: Pick<AppSaveSnapshot, "kind" | "data">
   const legacyTitle = snapshot.title !== getBouquetTitle(from || "", to || "") ? snapshot.title : null;
   return {
     custom_title: typeof data.custom_title === "string" ? data.custom_title : legacyTitle ?? null,
+    ...(typeof data.legacyLikes === "number" && Number.isSafeInteger(data.legacyLikes) && data.legacyLikes > 0 ? { legacyLikes: data.legacyLikes } : {}),
     items: data.items,
     paths: Array.isArray(data.paths) && data.paths.every(validPath)
       ? data.paths.map((path) => path.map(({ x, y }) => ({ x, y }))) : [],
-    image_url: typeof data.image_url === "string" && /^\/(flowers2?|[1-7])\.png$/.test(data.image_url)
+    image_url: typeof data.image_url === "string" && (/^\/(flowers2?|[1-7])\.png$/.test(data.image_url) || /^data:image\/(?:png|jpeg|webp);base64,[a-zA-Z0-9+/]+=*$/.test(data.image_url))
       ? data.image_url : "/flowers.png",
     bg_color: typeof data.bg_color === "string" && /^#[\da-f]{6}$/i.test(data.bg_color)
       ? data.bg_color : "#ffffff",
@@ -68,6 +70,7 @@ export async function openBouquet(player: Player, slug: string, current: boolean
 export function arrangementPayload(bouquet: BouquetData) {
   const title = getBouquetTitle(bouquet.from_name || "", bouquet.to_name || "", bouquet.custom_title);
   const data = {
+    ...(bouquet.legacyLikes ? { legacyLikes: bouquet.legacyLikes } : {}),
     custom_title: bouquet.custom_title?.trim() || null,
     image_url: bouquet.image_url, bg_color: bouquet.bg_color ?? null,
     items: bouquet.items.map((item) => ({ ...item })),

@@ -37,6 +37,7 @@ export function validDraft(value: unknown): value is BouquetDraft {
           "letterboxd",
           "link",
           "tiktok",
+          "ornament",
         ].includes(item.type) &&
         [item.x, item.y, item.rotation, item.scale].every(Number.isFinite) &&
         item.scale > 0 &&

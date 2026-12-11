@@ -2,6 +2,7 @@ import type { MediaItem, MediaType } from "./bouquet";
 
 export const artworkSize = 800;
 const markerStyles: Record<MediaType, [string, string]> = {
+  ornament: ["#db234f", '<circle fill="white" r="6"/>'],
   youtube: ["#ff0000", '<path fill="white" d="M-5-8 9 0-5 8z"/>'],
   instagram: [
     "url(#instagram)",

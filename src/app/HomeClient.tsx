@@ -241,6 +241,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
   const [isViewingShared, setIsViewingShared] = useState(
     Boolean(slug) && !editRequested,
   );
+  const [originalImage, setOriginalImage] = useState<string>();
   const [flowerImage, setFlowerImage] =
     useState<FlowerOption>(initialDraft?.flowerImage as FlowerOption || DEFAULT_FLOWER_IMAGE);
   const [bgColor, setBgColor] = useState(initialDraft?.bgColor || "#ffffff");
@@ -465,7 +466,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
             setFromName(draft?.fromName ?? result.from_name ?? "");
             setToName(draft?.toName ?? result.to_name ?? "");
           }
-          // Set the flower image based on saved image_url
+          setOriginalImage(result.image_url || undefined);
           const match = FLOWER_OPTIONS.find(
             (opt) => result.image_url === `/${opt}.png`,
           );
@@ -525,6 +526,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     setSavedFromName(updated.from_name || null);
     setSavedToName(updated.to_name || null);
     setBgColor(updated.bg_color || "#ffffff");
+    setOriginalImage(updated.image_url || undefined);
     setFlowerImage(FLOWER_OPTIONS.find((opt) => updated.image_url === `/${opt}.png`) || "flowers");
   });
   useEffect(() => activeSave?.subscribe(snapshot => receiveSave(snapshot)), [activeSave]);
@@ -1018,6 +1020,10 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
 
   const renderEmbed = (item: MediaItem, isModal: boolean = false) => {
     switch (item.type) {
+      case "ornament": {
+        const icons = new Map([["moon","🌙"],["snowflake","❄️"],["bird","🕊️"],["gingerbread-house","🏠"],["night-star","⭐"],["gingerbread","🍪"],["celestial-heart","💖"]]);
+        return <span className="text-6xl" role="img" aria-label={item.mediaId}>{icons.get(item.mediaId) ?? "🔴"}</span>;
+      }
       case "instagram":
         return <InstagramEmbed mediaId={item.mediaId} isModal={isModal} />;
       case "youtube":
@@ -1186,7 +1192,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
           {flowerImage !== "5" && (
             <div className="absolute inset-0">
               <img
-                src={`/${flowerImage}.png`}
+                src={isViewingShared && originalImage?.startsWith("data:image/") ? originalImage : `/${flowerImage}.png`}
                 alt="Flower bouquet"
                 className="absolute inset-0 w-full h-full object-contain select-none"
                 draggable={false}

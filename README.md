@@ -54,3 +54,15 @@ BOUQUET_TEST_EMAIL=sam@example.test node staging/smoke.mjs
 Set `PLAYWRIGHT_MODULE` to an installed Playwright module path and `CHROME_CHANNEL=chrome` to use system Chrome. The pagination check uses the extra gallery fixtures. The browser check creates guest bouquets, checks ownership after sign-in, publishes to the profile, and posts a card to app chat as a separate action.
 
 To check rich cards on a fresh Danger preview, run `node staging/smoke-link-previews.mjs '<player URL>' '<standalone URL>'` with Playwright available. Each signed-out browser opens the cached 1001.digital card and triggers an independent import of the Vite guide. Set `CHROMIUM_PATH` to use a system Chromium.
+
+## Production releases
+
+Keep the checked-in project linked to the private preview. From this checkout run
+`node scripts/production-build.mjs /absolute/path/to/new-release` using a new directory outside the repository.
+From the generated directory run `danger deploy out --dry-run --json`, verify the original app ID
+`6a899071-0eca-4a3b-aaa9-c9138abfb782` and all four functions, then `danger deploy out --json`.
+Test the returned versioned URL. After the one-time migration, publish a verified deployment using
+`danger publish <deployment-id> --no-remix`. The unversioned player uses live saves.
+
+Use the SDK to create bouquets and share the URL returned by the save handle, including any grant fragment.
+The old direct Supabase insertion instructions are obsolete. Historical creator-secret claims are disabled.
