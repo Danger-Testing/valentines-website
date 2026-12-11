@@ -1615,20 +1615,17 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
             onClick={(e) => e.stopPropagation()}
           >
             <div className="min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-6">
-              <h2 id="save-modal-title" className="mb-4 text-xl font-medium">Share bouquet</h2>
-              <label className="mb-3 grid gap-1 text-sm text-black/65">
-                Bouquet title
-                <BouquetTitleInput generated={generatedTitle} custom={customTitle} onChange={setCustomTitle} />
-              </label>
-              <div className="mb-3 grid grid-cols-2 gap-3">
-                <label className="grid gap-1 text-sm text-black/65">
-                  From
-                  <input maxLength={200} value={attribution} readOnly={Boolean(danger.viewerId)} onChange={(event) => {
-                    setFromName(event.target.value);
-                    rememberGuestSender(event.target.value);
-                  }}
-                    className="bouquet-field" />
-                </label>
+              <h2 id="save-modal-title" className="mb-4 wrap-anywhere text-xl font-medium">Share “{title}” Bouquet</h2>
+              <div className="mb-3 grid auto-cols-fr grid-flow-col gap-3">
+                {!danger.viewerId && (
+                  <label className="grid gap-1 text-sm text-black/65">
+                    From
+                    <input maxLength={200} value={fromName} onChange={(event) => {
+                      setFromName(event.target.value);
+                      rememberGuestSender(event.target.value);
+                    }} className="bouquet-field" />
+                  </label>
+                )}
                 <label className="grid gap-1 text-sm text-black/65">
                   To
                   <input maxLength={200} value={toName} onChange={(e) => setToName(e.target.value)}
