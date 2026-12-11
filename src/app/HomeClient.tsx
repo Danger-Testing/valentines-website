@@ -22,7 +22,7 @@ import {
   lastLocalDraftId,
   rememberLocalDraft,
   draftStorageKey,
-  matchesArrangement,
+  matchesArrangement, FLOWER_OPTIONS, flowerSelection, flowerUrl,
   isEmptyDraft,
   writeDraft,
   type BouquetDraft,
@@ -121,19 +121,6 @@ function ConnectedHome({ danger }: { danger: ReturnType<typeof useDangerPlayer> 
   }
   return <Home editRequested={editRequested} key={JSON.stringify([params.toString(), slug])} slug={slug} draftId={draftId || lastDraftId} danger={danger} />;
 }
-
-const FLOWER_OPTIONS = [
-  "flowers",
-  "flowers2",
-  "5",
-  "1",
-  "2",
-  "3",
-  "4",
-  "6",
-  "7",
-] as const;
-type FlowerOption = (typeof FLOWER_OPTIONS)[number];
 
 function parseUrl(url: string): { type: MediaType; id: string } | null {
   url = url.trim();
@@ -241,9 +228,8 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
   const [isViewingShared, setIsViewingShared] = useState(
     Boolean(slug) && !editRequested,
   );
-  const [originalImage, setOriginalImage] = useState<string>();
-  const [flowerImage, setFlowerImage] =
-    useState<FlowerOption>(initialDraft?.flowerImage as FlowerOption || DEFAULT_FLOWER_IMAGE);
+  const [flowerImage, setFlowerImage] = useState(initialDraft?.flowerImage || DEFAULT_FLOWER_IMAGE);
+
   const [bgColor, setBgColor] = useState(initialDraft?.bgColor || "#ffffff");
   const [shareStep, setShareStep] = useState<"name" | "details" | null>(null);
   const showNoteModal = shareStep !== null;
@@ -466,11 +452,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
             setFromName(draft?.fromName ?? result.from_name ?? "");
             setToName(draft?.toName ?? result.to_name ?? "");
           }
-          setOriginalImage(result.image_url || undefined);
-          const match = FLOWER_OPTIONS.find(
-            (opt) => result.image_url === `/${opt}.png`,
-          );
-          setFlowerImage(draft?.flowerImage as FlowerOption || match || "flowers");
+          setFlowerImage(draft?.flowerImage ?? flowerSelection(result.image_url));
           // Only set as viewing shared if not in edit mode
           if (isEditMode) {
             setIsViewingShared(false);
@@ -526,8 +508,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     setSavedFromName(updated.from_name || null);
     setSavedToName(updated.to_name || null);
     setBgColor(updated.bg_color || "#ffffff");
-    setOriginalImage(updated.image_url || undefined);
-    setFlowerImage(FLOWER_OPTIONS.find((opt) => updated.image_url === `/${opt}.png`) || "flowers");
+    setFlowerImage(flowerSelection(updated.image_url));
   });
   useEffect(() => activeSave?.subscribe(snapshot => receiveSave(snapshot)), [activeSave]);
 
@@ -618,7 +599,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     location.assign(`/?bouquet=${id}`);
   }
 
-  const shareArtwork = useMemo(() => ({ image_url: `/${flowerImage}.png`, bg_color: bgColor, items }), [flowerImage, bgColor, items]);
+  const shareArtwork = useMemo(() => ({ image_url: flowerUrl(flowerImage), bg_color: bgColor, items }), [flowerImage, bgColor, items]);
   const publishSelected = Boolean(danger.viewerId && wantsToPublish && !saveSnapshot?.sharing.showOnProfile);
   const handleShare = async (publish: boolean) => {
     if (isSaving || !items.length || !danger.client) return;
@@ -1192,7 +1173,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
           {flowerImage !== "5" && (
             <div className="absolute inset-0">
               <img
-                src={isViewingShared && originalImage?.startsWith("data:image/") ? originalImage : `/${flowerImage}.png`}
+                src={flowerUrl(flowerImage)}
                 alt="Flower bouquet"
                 className="absolute inset-0 w-full h-full object-contain select-none"
                 draggable={false}
@@ -1758,7 +1739,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
             {sentTo ? (
               <div className="grid gap-5">
                 <div className="flex items-center gap-4">
-                  <img src={`/${flowerImage}.png`} alt="" className="size-16 shrink-0 rounded-lg bg-white object-contain" />
+                  <img src={flowerUrl(flowerImage)} alt="" className="size-16 shrink-0 rounded-lg bg-white object-contain" />
                   <div className="min-w-0">
                     <p className="break-words font-medium">{title}</p>
                     <p className="mt-1 break-words text-sm text-black/65">On its way to {sentTo}.</p>

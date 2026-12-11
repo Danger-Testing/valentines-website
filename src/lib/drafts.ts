@@ -16,6 +16,21 @@ export interface BouquetDraft {
 /** The artwork a new bouquet starts with. */
 export const DEFAULT_FLOWER_IMAGE = "flowers";
 
+export const FLOWER_OPTIONS = ["flowers", "flowers2", "5", "1", "2", "3", "4", "6", "7"];
+
+export function isRaster(value: string) {
+  return /^data:image\/(?:png|jpeg|webp);base64,[a-zA-Z0-9+/]+=*$/.test(value);
+}
+
+export function flowerSelection(url: string | null) {
+  if (url && isRaster(url)) return url;
+  return FLOWER_OPTIONS.find(option => url === `/${option}.png`) ?? DEFAULT_FLOWER_IMAGE;
+}
+
+export function flowerUrl(selection: string) {
+  return isRaster(selection) ? selection : `/${selection}.png`;
+}
+
 export function validDraft(value: unknown): value is BouquetDraft {
   if (!value || typeof value !== "object") return false;
   const draft = value as BouquetDraft;
@@ -43,9 +58,8 @@ export function validDraft(value: unknown): value is BouquetDraft {
         item.scale > 0 &&
         item.scale <= 3,
     ) &&
-    ["flowers", "flowers2", "5", "1", "2", "3", "4", "6", "7"].includes(
-      draft.flowerImage,
-    ) &&
+    typeof draft.flowerImage === "string" &&
+    (FLOWER_OPTIONS.includes(draft.flowerImage) || isRaster(draft.flowerImage)) &&
     /^#[0-9a-f]{6}$/i.test(draft.bgColor) &&
     typeof draft.note === "string" &&
     (draft.customTitle === undefined || typeof draft.customTitle === "string") &&
@@ -56,7 +70,7 @@ export function validDraft(value: unknown): value is BouquetDraft {
 }
 
 export function matchesArrangement(draft: BouquetDraft, saved: BouquetData) {
-  return saved.image_url === `/${draft.flowerImage}.png` && saved.bg_color === draft.bgColor &&
+  return saved.image_url === flowerUrl(draft.flowerImage) && saved.bg_color === draft.bgColor &&
     (saved.note || "") === draft.note && (saved.custom_title || "") === (draft.customTitle || "") &&
     (saved.from_name || "") === draft.fromName && (saved.to_name || "") === draft.toName &&
     saved.items.length === draft.items.length && saved.items.every((item, index) => {

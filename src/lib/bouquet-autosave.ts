@@ -1,6 +1,6 @@
 import type { AppSaveHandle, AppSaveSnapshot } from "@dangertesting/sdk";
 import { arrangementPayload, readArrangement, setArtwork } from "./app-save-bouquet";
-import { bouquetRequestId, matchesArrangement, type BouquetDraft } from "./drafts";
+import { flowerUrl, bouquetRequestId, matchesArrangement, type BouquetDraft } from "./drafts";
 import type { Player } from "./use-danger-player";
 
 export class BouquetEditConflict extends Error {
@@ -29,7 +29,7 @@ export class BouquetAutosave {
       const bouquet = {
         custom_title: draft.customTitle || null, from_name: draft.fromName || null,
         to_name: draft.toName || null, note: draft.note || null,
-        bg_color: draft.bgColor, image_url: `/${draft.flowerImage}.png`,
+        bg_color: draft.bgColor, image_url: flowerUrl(draft.flowerImage),
         legacyLikes: previous?.legacyLikes,
         items: draft.items, paths: previous?.paths ?? [],
       };

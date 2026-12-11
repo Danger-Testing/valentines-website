@@ -1,3 +1,4 @@
+import { isRaster } from "./drafts";
 import type { AppSaveHandle, AppSaveSnapshot } from "@dangertesting/sdk";
 import { getBouquetTitle } from "./bouquet-title";
 import { renderBouquetPreview } from "./render-bouquet-preview";
@@ -48,7 +49,7 @@ export function readArrangement(snapshot: Pick<AppSaveSnapshot, "kind" | "data">
     items: data.items,
     paths: Array.isArray(data.paths) && data.paths.every(validPath)
       ? data.paths.map((path) => path.map(({ x, y }) => ({ x, y }))) : [],
-    image_url: typeof data.image_url === "string" && (/^\/(flowers2?|[1-7])\.png$/.test(data.image_url) || /^data:image\/(?:png|jpeg|webp);base64,[a-zA-Z0-9+/]+=*$/.test(data.image_url))
+    image_url: typeof data.image_url === "string" && (/^\/(flowers2?|[1-7])\.png$/.test(data.image_url) || isRaster(data.image_url))
       ? data.image_url : "/flowers.png",
     bg_color: typeof data.bg_color === "string" && /^#[\da-f]{6}$/i.test(data.bg_color)
       ? data.bg_color : "#ffffff",

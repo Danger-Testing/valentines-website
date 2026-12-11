@@ -1,3 +1,4 @@
+import { isRaster } from "./drafts";
 import { artworkSize, describeArtwork, type ArtworkInput } from "./bouquet-artwork";
 
 async function loadImage(src: string) {
@@ -14,7 +15,7 @@ export async function renderBouquetPreview(bouquet: ArtworkInput): Promise<Blob>
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Bouquet preview rendering is unavailable.");
 
-  const flower = await loadImage("/" + filename);
+  const flower = await loadImage(bouquet.image_url && isRaster(bouquet.image_url) ? bouquet.image_url : "/" + filename);
   const scale = Math.min(width / flower.naturalWidth, artworkSize / flower.naturalHeight);
   const w = flower.naturalWidth * scale;
   const h = flower.naturalHeight * scale;
