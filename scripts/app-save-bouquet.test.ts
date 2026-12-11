@@ -3,8 +3,29 @@ import { readArrangement } from "../src/lib/app-save-bouquet";
 import { describeArtwork } from "../src/lib/bouquet-artwork";
 import { readFile } from "node:fs/promises";
 
-test("the public fixture round-trips the bouquet arrangement without publication or owner metadata", async () => {
-  const [row] = JSON.parse(await readFile(new URL("../staging/fixtures/bouquets.json", import.meta.url), "utf8"));
+test("the public fixture round-trips the bouquet arrangement without publication or owner metadata", () => {
+  const row = {
+    "slug": "fixture-bouquet-public",
+    "is_gallery": true,
+    "from_name": "Ari",
+    "to_name": "Nina",
+    "image_url": "/flowers2.png",
+    "bg_color": "#ead5db",
+    "items": [
+      {
+        "id": "song",
+        "type": "spotify",
+        "mediaId": "track/fixture",
+        "label": "Our song",
+        "x": 40,
+        "y": 53,
+        "rotation": 8,
+        "scale": 0.9
+      }
+    ],
+    "note": "The record shop on Saturday.",
+    "paths": []
+  };
   const data = readArrangement({ kind: "bouquet", data: row });
   expect(data.image_url).toBe("/flowers2.png");
   expect(data.items[0].x).toBe(40);
@@ -23,7 +44,7 @@ test("incompatible saves and unsafe link targets never render as bouquet embeds"
 });
 
 test("the app-level action is available to viewers once per participant", async () => {
-  const manifest = JSON.parse(await readFile(new URL("../staging/app-saves.json", import.meta.url), "utf8"));
+  const manifest = JSON.parse(await readFile(new URL("../app-saves.json", import.meta.url), "utf8"));
   expect(manifest.kinds.bouquet.actions["send-thanks"]).toMatchObject({
     role: "viewer", once: "participant", notify: { recipients: ["owner"], view: "bouquet" },
   });

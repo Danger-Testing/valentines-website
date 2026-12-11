@@ -1,3 +1,3 @@
 # Hosted app
 
-Keep Link Bouquet runnable as static browser files. Use the published Danger SDK for platform features. The staging fixture importer is an offline development tool.
+Keep Link Bouquet runnable as static browser files. Use the published Danger SDK for platform features. Keep the App Saves declaration in app-saves.json and the default deployment linked to the private preview.

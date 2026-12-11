@@ -31,8 +31,6 @@
   "include": [
     "src",
     "scripts",
-    "staging/export-fixtures.ts",
-    "staging/bouquet-artwork.ts",
     "vite.config.ts"
   ]
 }

@@ -1,68 +1,138 @@
 # Link Bouquet
 
-Link Bouquet is a static React app. Danger App Saves stores bouquets, artwork, ownership, sharing, gallery publication and thank-you receipts. Unfinished edits stay in the browser. Cards for websites, Substack and Letterboxd use `danger.functions.resolveLink(url)`. The add-link drawer searches X, Spotify, YouTube and Letterboxd through Danger Functions. The provider's own search and direct URL entry are available throughout.
+[Make a bouquet](https://dangertesting.com/apps/link-bouquet-6a8990710eca) · [Browse the gallery](https://link-bouquet-6a8990710eca.dangertesting.app/gallery/) · [Run locally](#run-locally)
 
-## Development
+A bouquet is a collection of links arranged on flowers. Imagine sending a friend a song from your first road trip, a film you keep quoting and a note about the next trip. You can move the song, change the note and reopen the same link. **One Danger App Save represents the whole bouquet.**
 
-Run `npm ci` and `npm run dev`. For SDK access, register the frontend origin and the [App Saves manifest](staging/app-saves.json) on the development listing. Set `VITE_DANGER_PLAYER_ORIGIN`, `VITE_DANGER_APP_ID` and `VITE_DANGER_APP_SLUG` to target that listing. The default build targets the private Link Bouquet preview.
+The editor and gallery are static React pages built with Vite. The [Danger SDK](https://www.npmjs.com/package/@dangertesting/sdk) connects both pages to the same identity, saves and sharing features. Four small [Danger Functions](functions/) handle provider searches.
 
-Run `npm test` (requires Bun), `npm run typecheck` and `npm run lint`. Run `npm run build` to generate the editor and gallery in `out/`.
+## What happens when someone shares?
 
-## Search functions
-
-The project registers four server entries in `danger.json`. Build with SDK 0.9.1 and deploy with Danger CLI 0.2.1 or later. Keep provider credentials in Danger. `VITE_*` settings are public.
-
-| Function | Danger secret names | Caller |
+| Person | Experience | What the app does |
 | --- | --- | --- |
-| `searchX` | `X_API_BEARER_TOKEN` | Signed-in |
-| `searchSpotify` | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Signed-in |
-| `searchYouTube` | None | Guest or signed-in |
-| `searchLetterboxd` | None | Guest or signed-in |
+| Maker | Start as a guest, arrange links, come back later | Keep a browser recovery copy and sync changes to an owned save. |
+| Maker | Choose **Get share link** | Finish pending writes, refresh the preview and copy the URL Danger returns. |
+| Signed-in maker | Send to an email address or Danger handle | Deliver the same save with an optional message. |
+| Signed-in maker | Opt into **Publish to Gallery** | Publish to the profile and post the bouquet card to app chat. |
+| Recipient | Open the link and choose **Send thanks** | Read the arrangement with viewer permissions and notify the owner once per participant. |
 
-Set each credential on its own function through Studio or `danger secrets set <function> <name>` with the value on stdin. The default scope is draft. Add `--live` for the published app. Spotify uses the client credentials flow. Letterboxd searches IMDb suggestions and resolves the selected IMDb ID to the canonical Letterboxd film URL.
+**Sharing a link and publishing are separate choices.** An unlisted link can include a grant in its `#` fragment. Preserve the whole URL. Anyone with that link may be able to open the bouquet, so keep it out of logs and screenshots.
 
-## Danger preview
+## Follow one bouquet through the SDK
 
-Run `danger login` and `danger deploy --open` from the repository root. The checked-in `danger.json` targets the private `link-bouquet-preview` listing. The standalone build and versioned player use the same draft saves. Keep the whole share link, including its fragment, when sending an unlisted bouquet.
+The snippets below show the calls in order. The linked source includes error handling, retries and React lifecycle management.
 
-## Self-hosted rehearsal
+### 1. Connect once and follow the current selection
 
-Build the `site` target in [staging/Dockerfile](staging/Dockerfile) with `DANGER_PLAYER_ORIGIN`, `DANGER_APP_ID` and `DANGER_APP_SLUG`. Set the same player origin and slug at runtime. Nginx serves the static files and redirects old bouquet links to the player.
+[useDangerPlayer](src/lib/use-danger-player.ts) connects in the Danger player and on the standalone site. It subscribes to identity and selection changes, then closes the connection when the page unmounts.
 
-## Migration and browser rehearsal
+```ts
+import { connect } from "@dangertesting/sdk"
 
-The examples below use the original listing ID in an isolated rehearsal environment. Use the ID and slug registered in that environment for both the site build and importer.
-
-For a migration rehearsal, export the synthetic legacy rows and run the platform importer from the local or staging API checkout:
-
-```sh
-bun staging/export-fixtures.ts --gallery-count 52 > /tmp/bouquet-fixtures.json
-# From the Danger platform apps/api directory
-node ace app-saves:import 6a899071-0eca-4a3b-aaa9-c9138abfb782 /tmp/bouquet-fixtures.json
+const player = await connect({ appId: listingId, parentOrigin: playerOrigin })
+const viewer = player.auth.current
+const selectedId = player.selection.current.savedStateId
 ```
 
-Use `--input <file>` for another local fixture file in the same row format. Tag rows from the legacy creator-secret flow with `ownerProofFormat: "creator-secret-sha256-128"` to import the digest already present in the slug. Untagged rows retain viewer access through their aliases. Danger automatically transfers guest-owned SDK saves when the guest signs in. The importer can rerun against the same fixture set.
+The sender can write a name on the card. Danger determines who can edit it. The app checks the save's role and permissions even when an editor URL includes `edit=1`. When a guest signs in, Danger associates their guest saves with their account.
 
-Exercise the registered listing, direct site and crawler responses with a disposable verified account, Mailpit and Playwright installed:
+### 2. Turn the arrangement into a versioned save
 
-```sh
-BOUQUET_PAGINATED=1 BOUQUET_PLAYER_ORIGIN=http://127.0.0.1:4342 \
-BOUQUET_APP_ORIGIN=http://localhost:4362 MAILPIT_ORIGIN=http://127.0.0.1:51325 \
-BOUQUET_TEST_EMAIL=sam@example.test node staging/smoke.mjs
+[The editor](src/app/HomeClient.tsx) tracks gestures and [local drafts](src/lib/drafts.ts). [The save adapter](src/lib/app-save-bouquet.ts) serializes the title, flower, background, positioned links, paths, names and note. Danger supplies the save ID, owner, permissions, sharing state and version.
+
+```ts
+const payload = arrangementPayload(bouquet)
+const save = await player.saves.create({ kind: "bouquet", ...payload, requestId })
+const snapshot = await save.read()
+
+// Later, after the maker moves a link
+const result = await save.update({
+  ...arrangementPayload(editedBouquet),
+  expectedVersion: snapshot.version,
+})
 ```
 
-Set `PLAYWRIGHT_MODULE` to an installed Playwright module path and `CHROME_CHANNEL=chrome` to use system Chrome. The pagination check uses the extra gallery fixtures. The browser check creates guest bouquets, checks ownership after sign-in, publishes to the profile, and posts a card to app chat as a separate action.
+[The autosave writer](src/lib/bouquet-autosave.ts) queues edits and sharing together. A retried create reuses its request ID. If another tab has already saved the same edit, the writer accepts that version. A different edit stops automatic retries so the newer work survives.
 
-To check rich cards on a fresh Danger preview, run `node staging/smoke-link-previews.mjs '<player URL>' '<standalone URL>'` with Playwright available. Each signed-out browser opens the cached 1001.digital card and triggers an independent import of the Vite guide. Set `CHROMIUM_PATH` to use a system Chromium.
+### 3. Generate a card and choose an audience
 
-## Production releases
+[The browser renderer](src/lib/render-bouquet-preview.ts) draws the flower and link markers onto an 800 × 800 canvas. It encodes a JPEG for the preview. The editor offers built-in flowers and has no image upload control. It can still display raster artwork embedded in older saves.
 
-Keep the checked-in project linked to the private preview. From this checkout run
-`node scripts/production-build.mjs /absolute/path/to/new-release` using a new directory outside the repository.
-From the generated directory run `danger deploy out --dry-run --json`, verify the original app ID
-`6a899071-0eca-4a3b-aaa9-c9138abfb782` and all four functions, then `danger deploy out --json`.
-Test the returned versioned URL. After the one-time migration, publish a verified deployment using
-`danger publish <deployment-id> --no-remix`. The unversioned player uses live saves.
+```ts
+await save.setPreview({ image: await renderBouquetPreview(bouquet), alt: title })
+const url = await save.shareLink()
+```
 
-Use the SDK to create bouquets and share the URL returned by the save handle, including any grant fragment.
-The old direct Supabase insertion instructions are obsolete. Historical creator-secret claims are disabled.
+For [direct delivery](src/components/BouquetDelivery.tsx), the signed-in maker can use `save.send({ to: { handle }, message, requestId })` or supply `{ email }` as the destination. A retry of the same delivery reuses its request ID.
+
+For **Publish to Gallery**, [publication](src/lib/bouquet-publication.ts) makes two calls.
+
+```ts
+await save.publishToProfile({ confirmPublicChat: true })
+await player.comments.post({ save: save.id })
+```
+
+The gallery uses a discussion receipt. If posting times out after publication succeeds, the app remembers the unfinished step and checks chat for the existing card before trying again. A browser lock keeps two tabs from posting simultaneously.
+
+### 4. Open the gift and send thanks
+
+[openBouquet](src/lib/app-save-bouquet.ts) uses `player.saves.openCurrent()` for the player's selection or `player.saves.open(slug)` for a specific save. It reads the snapshot and validates the arrangement before rendering embeds. Historical aliases still open through Danger. Older titles, ornaments and like counts remain readable.
+
+[The recipient controls](src/components/BouquetSaveControls.tsx) call `save.actions.perform("send-thanks")`. The [App Saves declaration](app-saves.json) defines the viewer role, the once-per-participant limit and the notification that takes the owner back to the bouquet. Historical likes stay separate from new thank-you receipts.
+
+[My bouquets](src/components/BouquetLibrary.tsx) uses `player.saves.listMine({ kind: "bouquet", cursor })`. [The gallery](src/app/gallery/GalleryClient.tsx) uses `listPublic` with the same kind and its own cursor. Both read the same underlying saves.
+
+## Search and rich links
+
+[Pasted links](src/components/embeds.tsx) use `player.functions.resolveLink(url)` for rich cards. [Inline search](src/components/ProviderResults.tsx) calls `player.functions.call(name, { query })` using the entries in [danger.json](danger.json). People can always paste a URL directly.
+
+| Handler | Who can search | Function secrets |
+| --- | --- | --- |
+| [searchSpotify](functions/spotify.js) | Signed-in | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` |
+| [searchX](functions/twitter.js) | Signed-in | `X_API_BEARER_TOKEN` |
+| [searchYouTube](functions/youtube.js) | Anyone | None |
+| [searchLetterboxd](functions/letterboxd.js) | Anyone | None |
+
+Spotify uses client credentials. Letterboxd searches IMDb suggestions and resolves the chosen ID to a film URL. Set secrets per function in Studio or pipe a value into `danger secrets set <function> <name>`. Draft is the default scope. Use `--live` for the published app. Every `VITE_*` value is public.
+
+## Run locally
+
+Use Node.js 24, npm, Bun for tests and the [Danger CLI](https://www.npmjs.com/package/@dangertesting/cli) for SDK development. Install dependencies with npm. Start Vite in one terminal and attach the CLI in another from the repository root.
+
+```sh
+npm ci
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+```sh
+danger login
+danger dev --port 5173
+```
+
+Open the URL printed by the CLI. It discovers [app-saves.json](app-saves.json) at the root. Local delivery goes to the development outbox. Use a hosted preview for network-backed searches, rich cards and email sign-in.
+
+For another listing, register the frontend origin and save declaration there. Set `VITE_DANGER_PLAYER_ORIGIN`, `VITE_DANGER_APP_ID` and `VITE_DANGER_APP_SLUG` together in `.env.local`. Clear overrides before building the default preview.
+
+```sh
+npm test
+npm run typecheck
+npm run lint
+npm run build
+```
+
+Vite writes the editor and gallery to `out/`. For a hosted smoke test, run `node scripts/smoke-link-previews.mjs '<versioned player URL>' '<standalone URL>'` with Playwright available. Set `PLAYWRIGHT_MODULE` or `CHROMIUM_PATH` for custom installations.
+
+## Preview and release
+
+The checked-in project targets **link-bouquet-preview**. Run `danger deploy --open` to test draft saves. Try creating a guest bouquet, reopening the complete link in another browser, sending thanks and checking that the unlisted bouquet stays out of the gallery. Then test opt-in publication with a signed-in maker.
+
+For the public listing, [the release script](scripts/production-build.mjs) creates a separate project outside the checkout. Use a new directory and review the dry run first.
+
+```sh
+release="$(mktemp -d)/link-bouquet"
+node scripts/production-build.mjs "$release" && cd "$release" && danger deploy out --dry-run --json
+```
+
+Confirm app ID `6a899071-0eca-4a3b-aaa9-c9138abfb782` and all four functions. Run `danger deploy out --json` in the release directory and test the returned versioned URL. Publish the verified deployment with `danger publish <deployment-id> --no-remix`. The unversioned player uses live saves.
+
+[vercel.json](vercel.json) keeps automatic Git deployments disabled and records redirects for old links. Danger hosts the app. A Git push alone does not publish a release.
