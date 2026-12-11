@@ -1641,7 +1641,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                 <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2 text-sm text-black">
                   <input type="checkbox" className="size-4 accent-[#DB234F]" checked={wantsToPublish}
                     onChange={(event) => setWantsToPublish(event.target.checked)} />
-                  {danger.player?.state?.previewVersion ? "Publish to preview chat" : "Publish to profile"}
+                  Publish to profile
                 </label>
               )}
               {saveError && (
