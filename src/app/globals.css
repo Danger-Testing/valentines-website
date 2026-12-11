@@ -518,7 +518,7 @@
 }
 .bouquet-switch-list:popover-open {
   display: grid;
-  gap: .5rem;
+  gap: .25rem;
 }
 .bouquet-switch-list :is(a, button) {
   display: flex;
