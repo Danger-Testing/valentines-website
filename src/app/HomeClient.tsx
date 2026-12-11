@@ -3,7 +3,7 @@ import { openBouquet, readArrangement, saveArrangement, setArtwork } from "@/lib
 import { getBouquetTitle } from "@/lib/bouquet-title";
 import { BouquetLibrary } from "@/components/BouquetLibrary";
 import { BouquetSaveControls } from "@/components/BouquetSaveControls";
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { Check, Copy, X, Flower2, Plus } from "lucide-react";
 import type { MediaItem, MediaType } from "@/lib/bouquet";
 import {
@@ -16,6 +16,7 @@ import {
   rememberLocalDraft,
   draftStorageKey,
   matchesArrangement,
+  isEmptyDraft,
   writeDraft,
   type BouquetDraft,
 } from "@/lib/drafts";
@@ -247,7 +248,12 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
   const [undoStack, setUndoStack] = useState<MediaItem[][]>([]);
   const knownSave = Boolean(activeSave || slug);
   const attribution = danger.viewerId && (!knownSave || !fromName.trim()) ? danger.viewerName : fromName;
-  const generatedTitle = getBouquetTitle(attribution, toName);
+  const draft = useMemo<BouquetDraft>(() => ({
+    version: 1, items, flowerImage, bgColor, note, customTitle, fromName, toName, isGallery,
+  }), [items, flowerImage, bgColor, note, customTitle, fromName, toName, isGallery]);
+  const freshBouquet = !knownSave && isEmptyDraft(draft, guestDefault);
+  const generatedTitle = freshBouquet && !attribution.trim()
+    ? "New Link Bouquet" : getBouquetTitle(attribution, toName);
   const title = customTitle.trim() || generatedTitle;
   const draftKey = activeSave ? draftStorageKey(activeSave.id) : initialDraftKey;
   const checkpoint = () =>
@@ -279,7 +285,6 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
       loadError
     )
       return;
-    const draft: BouquetDraft = { version: 1, items, flowerImage, bgColor, note, customTitle, fromName, toName, isGallery };
     let success = true;
     if (saveSnapshot && matchesArrangement(draft, readArrangement(saveSnapshot))) {
       try { localStorage.removeItem(draftKey); } catch { success = false; }
@@ -297,23 +302,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
       0,
     );
     return () => clearTimeout(timer);
-  }, [
-    draftKey,
-    knownSave,
-    guestDefault,
-    customTitle,
-    saveSnapshot,
-    isViewingShared,
-    isLoading,
-    loadError,
-    items,
-    flowerImage,
-    bgColor,
-    note,
-    fromName,
-    toName,
-    isGallery,
-  ]);
+  }, [draftKey, draft, knownSave, guestDefault, saveSnapshot, isViewingShared, isLoading, loadError]);
 
   // Older builds left a gallery save under the root draft key. Recover its identity
   // without interrupting editing or applying the receipt to another local draft.
@@ -1341,10 +1330,12 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
             currentDraft={knownSave ? undefined : draftId} currentSave={activeSave?.id}
             player={danger.player} viewerId={danger.viewerId} />
         )}
-        <button type="button" aria-label="New bouquet" title="New bouquet"
-          className="bouquet-new" onClick={startBouquet}>
-          <Plus aria-hidden="true" size={18} />
-        </button>
+        {!freshBouquet && (
+          <button type="button" aria-label="New bouquet" title="New bouquet"
+            className="bouquet-new" onClick={startBouquet}>
+            <Plus aria-hidden="true" size={18} />
+          </button>
+        )}
       </div>
 
       {/* Decorative link image */}

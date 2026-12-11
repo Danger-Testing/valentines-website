@@ -124,18 +124,22 @@ export function readDraft(key: string): BouquetDraft | null {
   }
 }
 
+export function isEmptyDraft(draft: BouquetDraft, defaultFrom = "") {
+  return (
+    !draft.items.length &&
+    !draft.customTitle &&
+    (!draft.fromName || draft.fromName === defaultFrom) &&
+    !draft.toName &&
+    draft.note === "Happy Valentine's Day!\nI love you like the internet!" &&
+    draft.flowerImage === DEFAULT_FLOWER_IMAGE &&
+    draft.bgColor === "#ffffff"
+  );
+}
+
 export function writeDraft(key: string, draft: BouquetDraft, defaultFrom = ""): boolean {
   try {
     if (!validDraft(draft)) return false;
-    if (
-      !draft.items.length &&
-      !draft.customTitle &&
-      (!draft.fromName || draft.fromName === defaultFrom) &&
-      !draft.toName &&
-      draft.note === "Happy Valentine's Day!\nI love you like the internet!" &&
-      draft.flowerImage === DEFAULT_FLOWER_IMAGE &&
-      draft.bgColor === "#ffffff"
-    )
+    if (isEmptyDraft(draft, defaultFrom))
       localStorage.removeItem(key);
     else localStorage.setItem(key, JSON.stringify(draft));
     return true;
