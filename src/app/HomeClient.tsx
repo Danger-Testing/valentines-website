@@ -1327,16 +1327,11 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
         {isViewingShared ? <h1 title={saveSnapshot?.title}>{saveSnapshot?.title}</h1> : (
           <BouquetTitleInput generated={generatedTitle} custom={customTitle} onChange={setCustomTitle} />
         )}
-        {(!isViewingShared || saveSnapshot?.role === "owner") && !showNoteModal && !shareUrl && danger.player && (
+        {!showNoteModal && !shareUrl && danger.player && (
           <BouquetLibrary key={JSON.stringify([danger.viewerId, activeSave?.id, draftId])}
             currentDraft={knownSave ? undefined : draftId} currentSave={activeSave?.id}
-            player={danger.player} viewerId={danger.viewerId} />
-        )}
-        {!freshBouquet && (
-          <button type="button" aria-label="New bouquet" title="New bouquet"
-            className="bouquet-new" onClick={startBouquet}>
-            <Plus aria-hidden="true" size={18} />
-          </button>
+            player={danger.player} viewerId={danger.viewerId}
+            onNewBouquet={freshBouquet ? undefined : startBouquet} />
         )}
       </div>
 

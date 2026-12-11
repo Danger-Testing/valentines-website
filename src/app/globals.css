@@ -469,11 +469,9 @@
   font-size: clamp(1rem, 2vw, 1.5rem);
   line-height: 1.25;
 }
-.bouquet-new { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: white; color: #141414; cursor: pointer; }
-.bouquet-new:focus-visible { outline: 2px solid #db234f; }
 .bouquet-title :is(h1, input) {
   min-width: 0;
-  max-width: calc(100% - 3rem);
+  max-width: 100%;
   field-sizing: content;
   padding: .25rem .5rem;
   overflow: hidden;
@@ -518,6 +516,16 @@
 }
 .bouquet-switch-list :is(a, button) { display: block; width: 100%; padding: .5rem; border-radius: .4rem; overflow-wrap: anywhere; text-align: left; }
 .bouquet-switch-list :is(a, button):hover { background: #f2f2f2; }
+.bouquet-switch-list .bouquet-switch-new {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 2.75rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.bouquet-switch-new svg { flex: none; }
+.bouquet-switch-new:has(+ :is(ul, section)) { margin-block-end: .25rem; }
 .bouquet-switch-list h2 { padding: .25rem .5rem; color: #555; font-size: .8rem; }
 @media (max-width: 640px) {
   .bouquet-switch-list { top: calc(8.5rem + env(safe-area-inset-top)); }

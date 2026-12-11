@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import type { AppSaveCard } from "@dangertesting/sdk";
 import { publishSuffix } from "@/lib/danger-bouquet";
 import type { Player } from "@/lib/use-danger-player";
@@ -25,7 +25,13 @@ async function readLegacyOwners() {
   return owners;
 }
 
-export function BouquetLibrary({ player, viewerId, currentDraft, currentSave }: { currentDraft?: string; currentSave?: string; player: Player; viewerId: number | null }) {
+export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, onNewBouquet }: {
+  player: Player;
+  viewerId: number | null;
+  currentDraft?: string;
+  currentSave?: string;
+  onNewBouquet?: () => Promise<void>;
+}) {
   const [legacy, setLegacy] = useState<LegacyOwner[]>([]);
   const [drafts, setDrafts] = useState<ReturnType<typeof listLocalDrafts>>([]);
   const [cards, setCards] = useState<AppSaveCard[]>([]);
@@ -94,15 +100,24 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave }: 
       setBusy(false);
     }
   }
-  if (!cards.length && !drafts.length && !legacy.length && !cursor) return null;
+  if (!onNewBouquet && !cards.length && !drafts.length && !legacy.length && !cursor) return null;
   return (<>
     <button className="bouquet-switch" type="button" aria-label="Switch bouquet" title="Switch bouquet" popoverTarget={menuId}>
       <ChevronDown size={16} aria-hidden="true" />
     </button>
     <nav id={menuId} popover="auto" aria-label="My bouquets" className="bouquet-switch-list">
-      <ul className="mt-2 grid gap-2">
-        {cards.map((card) => <li key={card.id}><a href={"/?save=" + encodeURIComponent(card.id) + "&edit=1"}>{card.title}</a></li>)}
-      </ul>
+      {onNewBouquet && (
+        <button type="button" className="bouquet-switch-new" popoverTarget={menuId} popoverTargetAction="hide"
+          onClick={() => void onNewBouquet()}>
+          <Plus size={16} aria-hidden="true" />
+          New bouquet
+        </button>
+      )}
+      {cards.length > 0 && (
+        <ul>
+          {cards.map((card) => <li key={card.id}><a href={`/?save=${encodeURIComponent(card.id)}&edit=1`}>{card.title}</a></li>)}
+        </ul>
+      )}
       {drafts.length > 0 && <section>
         <h2 className="mt-2">Drafts on this device</h2>
         <ul>{drafts.map(({ id, draft }) => <li key={id}><a href={`/?draft=${id}`}>
