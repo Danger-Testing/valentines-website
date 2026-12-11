@@ -2,29 +2,10 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import type { AppSaveCard } from "@dangertesting/sdk";
 import { DeleteBouquetDialog, type BouquetEntry } from "./DeleteBouquetDialog";
-import { publishSuffix } from "@/lib/danger-bouquet";
 import type { Player } from "@/lib/use-danger-player";
 
 import { listLocalDrafts } from "@/lib/drafts";
 import { getBouquetTitle } from "@/lib/bouquet-title";
-
-type LegacyOwner = { slug: string; secret: string };
-
-async function readLegacyOwners() {
-  const owners: LegacyOwner[] = [];
-  for (const key of Object.keys(localStorage)) {
-    if (!key.startsWith("linkbouquet:owner:")) continue;
-    try {
-      const row = JSON.parse(localStorage.getItem(key) || "null");
-      const slug = key.slice("linkbouquet:owner:".length);
-      if (row?.slug === slug && typeof row.secret === "string" &&
-          slug.endsWith("-" + await publishSuffix(row.secret))) {
-        owners.push({ slug, secret: row.secret });
-      }
-    } catch { /* An incomplete draft has no ownership proof. */ }
-  }
-  return owners;
-}
 
 export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, onDeleted, freshBouquet, onNewBouquet, beforeSwitch, children }: {
   children?: ReactNode;
@@ -37,7 +18,6 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, on
   beforeSwitch: () => Promise<boolean>;
   onNewBouquet: () => Promise<void>;
 }) {
-  const [legacy, setLegacy] = useState<LegacyOwner[]>([]);
   const [drafts, setDrafts] = useState<ReturnType<typeof listLocalDrafts>>([]);
   const [cards, setCards] = useState<AppSaveCard[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -54,9 +34,6 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, on
     try {
       if (!after) {
         setDrafts(listLocalDrafts().filter(({ id }) => id !== currentDraft));
-        const owners = await readLegacyOwners();
-        if (request !== latestRequest.current) return;
-        setLegacy(owners.filter(row => row.slug !== currentSave));
       }
       const page = await player.saves.listMine({ kind: "bouquet", cursor: after });
       if (request !== latestRequest.current) return;
@@ -68,7 +45,7 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, on
     } finally {
       if (request === latestRequest.current) setBusy(false);
     }
-  }, [player, currentDraft, currentSave]);
+  }, [player, currentDraft]);
 
   useEffect(() => {
     const refresh = () => { void load(); };
@@ -76,7 +53,7 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, on
       if (!event.key) return refresh();
       if (event.key.startsWith("linkbouquet:draft:")) {
         setDrafts(listLocalDrafts().filter(({ id }) => id !== currentDraft));
-      } else if (event.key.startsWith("linkbouquet:owner:")) refresh();
+      }
     };
     refresh();
     window.addEventListener("focus", refresh);
@@ -89,29 +66,12 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, on
       window.removeEventListener("online", refresh);
     };
   }, [load, currentDraft]);
-  async function claimLegacy(row: LegacyOwner) {
-    setBusy(true);
-    setError("");
-    try {
-      if (!viewerId) {
-        await player.auth.signIn();
-        return;
-      }
-      await player.saves.claim(row.slug, { proof: row.secret });
-      localStorage.removeItem("linkbouquet:owner:" + row.slug);
-      await load();
-    } catch {
-      setError("Could not claim this bouquet. Check your account and try again.");
-    } finally {
-      setBusy(false);
-    }
-  }
   const entries: BouquetEntry[] = [
     ...cards.filter(card => card.id !== currentSave)
       .map(card => ({ kind: "save" as const, id: card.id, title: card.title })),
     ...drafts.map(({ id, draft }) => ({ kind: "local" as const, id, title: getBouquetTitle(draft.fromName, draft.toName, draft.customTitle) })),
   ];
-  if (!deleting && !children && freshBouquet && !entries.length && !legacy.length && !cursor) return null;
+  if (!deleting && !children && freshBouquet && !entries.length && !cursor) return null;
   return (<>
     <button className="bouquet-switch bouquet-control-surface" type="button" aria-label="Switch bouquet" title="Switch bouquet" popoverTarget={menuId}>
       <ChevronDown size={16} aria-hidden="true" />
@@ -129,7 +89,7 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, on
         New bouquet
         <Plus size={16} aria-hidden="true" />
       </button>
-      {(entries.length > 0 || legacy.length > 0) && <hr className="mx-3 border-black/10" />}
+      {entries.length > 0 && <hr className="mx-3 border-black/10" />}
       {entries.length > 0 && <ul>
         {entries.map(entry => <li key={entry.id} className="bouquet-library-row">
           <a href={entry.kind === "save" ? `/?save=${encodeURIComponent(entry.id)}&edit=1` : `/?bouquet=${entry.id}`}>{entry.title}</a>
@@ -138,14 +98,6 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, on
           </button>
         </li>)}
       </ul>}
-      {legacy.length > 0 && <section>
-        <h2>Earlier bouquets on this device</h2>
-        <ul>{legacy.map((row) => <li key={row.slug}>
-          <button type="button" disabled={busy} onClick={() => void claimLegacy(row)}>
-            {viewerId ? "Claim" : "Sign in to claim"} {row.slug}
-          </button>
-        </li>)}</ul>
-      </section>}
       {children && <>
         <hr className="mx-3 border-black/10" />
         {children}

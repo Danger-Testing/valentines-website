@@ -41,7 +41,7 @@ bun staging/export-fixtures.ts --gallery-count 52 > /tmp/bouquet-fixtures.json
 node ace app-saves:import 6a899071-0eca-4a3b-aaa9-c9138abfb782 /tmp/bouquet-fixtures.json
 ```
 
-Use `--input <file>` for another local fixture file in the same row format. Tag rows from the legacy creator-secret flow with `ownerProofFormat: "creator-secret-sha256-128"` to import the digest already present in the slug. Untagged rows retain viewer access through their aliases. Owners can explicitly claim earlier bouquets from My bouquets on a device with the original browser storage. The importer can rerun against the same fixture set.
+Use `--input <file>` for another local fixture file in the same row format. Tag rows from the legacy creator-secret flow with `ownerProofFormat: "creator-secret-sha256-128"` to import the digest already present in the slug. Untagged rows retain viewer access through their aliases. Danger automatically transfers guest-owned SDK saves when the guest signs in. The importer can rerun against the same fixture set.
 
 Exercise the registered listing, direct site and crawler responses with a disposable verified account, Mailpit and Playwright installed:
 

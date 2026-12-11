@@ -214,14 +214,6 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
   const [writer] = useState(() => new BouquetAutosave());
   const [syncError, setSyncError] = useState<Error | null>(null);
   const [syncAttempt, setSyncAttempt] = useState(0);
-  const [legacyProof, setLegacyProof] = useState<string>();
-  useEffect(() => {
-    if (!slug) return;
-    try {
-      const saved = localStorage.getItem("linkbouquet:owner:" + slug);
-      if (saved) setLegacyProof(JSON.parse(saved).secret);
-    } catch { /* Link recipients can always view the saved bouquet. */ }
-  }, [slug]);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [publishStep, setPublishStep] = useState(false);
   const [signInError, setSignInError] = useState("");
@@ -1423,8 +1415,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
               }).catch(() => showToast("Could not disconnect from Danger.", "error"));
             }}>Disconnect from Danger</button>}
             {activeSave && saveSnapshot && isViewingShared && (
-              <BouquetSaveControls save={activeSave} snapshot={saveSnapshot} player={danger.client}
-                from={savedFromName || ""} viewerId={danger.viewerId} legacyProof={legacyProof}
+              <BouquetSaveControls save={activeSave} snapshot={saveSnapshot}
                 onChange={refreshSharing} />
             )}
           </BouquetLibrary>

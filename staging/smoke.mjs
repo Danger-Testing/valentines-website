@@ -237,18 +237,6 @@ try {
   await menu.waitFor();
   if (!await directPage.getByRole("navigation", { name: "My bouquets" }).isVisible()) await menu.click();
   await directPage.getByRole("button", { name: "Disconnect from Danger", exact: true }).waitFor();
-  stage = "legacy creator proof";
-  await directPage.evaluate(() => {
-    const slug = "lilium-alba-576f18824476444ff24bae34d68eafc7";
-    // Reproduce the original app's local creator receipt on a synthetic fixture.
-    localStorage.setItem("linkbouquet:owner:" + slug, JSON.stringify({
-      slug, secret: "10000000-0000-4000-8000-000000000001"
-    }));
-  });
-  await directPage.goto(origin);
-  await directPage.getByRole("button", { name: "Switch bouquet" }).click();
-  await directPage.getByRole("button", { name: "Claim lilium-alba-" }).click();
-  await directPage.getByRole("link", { name: "Earlier + Bouquet's Link Bouquet" }).waitFor();
   stage = "legacy direct and Danger links";
   const legacy = await guest.request.get(origin + "/?b=fixture-bouquet-public");
   assert(new URL(legacy.url()).searchParams.get("s") === "fixture-bouquet-public");
@@ -261,7 +249,7 @@ try {
   assert(grants.every((grant) => seen.every((request) => !request.includes(grant))), "HTTP URLs must omit save access grants");
   console.log(JSON.stringify({ ...evidence, fragmentGrantsChecked: grants.length,
     browserRequestsChecked: seen.length, requestsContainingGrants: 0, externalStorageRequests: 0 }));
-  console.log("Passed embedded and standalone guest saves, claims, gallery publication, profile, share artwork, withdrawal, and legacy links.");
+  console.log("Passed embedded and standalone guest saves, account consolidation, gallery publication, profile, share artwork, withdrawal, and legacy links.");
 } catch (error) {
   console.error("Failed at " + stage);
   // Browser errors can include the navigation URL and its grant. Keep diagnostics local to the failed step.

@@ -1,15 +1,10 @@
 import { useState } from "react";
-import { Bookmark, Heart, LogIn, Pencil } from "lucide-react";
+import { Heart, Pencil } from "lucide-react";
 import type { AppSaveHandle, AppSaveSnapshot } from "@dangertesting/sdk";
-import { signInForBouquet, type Player } from "@/lib/use-danger-player";
 
-export function BouquetSaveControls({ save, snapshot, player, viewerId, from, legacyProof, onChange }: {
+export function BouquetSaveControls({ save, snapshot, onChange }: {
   save: AppSaveHandle;
   snapshot: AppSaveSnapshot;
-  player: Player;
-  viewerId: number | null;
-  from: string;
-  legacyProof?: string;
   onChange: (snapshot: AppSaveSnapshot) => void;
 }) {
   const [message, setMessage] = useState("");
@@ -34,11 +29,6 @@ export function BouquetSaveControls({ save, snapshot, player, viewerId, from, le
           {snapshot.permissions.edit && <a href={`/?save=${encodeURIComponent(save.id)}&edit=1`}><Pencil />Edit bouquet</a>}
 
         </> : (<>
-          {legacyProof && (viewerId ? <button type="button" onClick={() => void run(
-            () => save.claim({ proof: legacyProof }), "Attached to your Danger account.",
-          )}><Bookmark />Claim this bouquet</button> : <button type="button" onClick={() => void run(
-            () => signInForBouquet(player, from), "Sign in, then choose Claim this bouquet.",
-          )}><LogIn />Sign in to claim your bouquet</button>)}
           <button type="button" onClick={() => void run(
             () => save.actions.perform("send-thanks"), "Thanks sent.",
           )}><Heart />Send thanks</button>

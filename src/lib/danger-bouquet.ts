@@ -8,14 +8,3 @@ export type PendingPublication = {
   viewerId: number | null;
   url: string;
 };
-
-// The save secret stays in the creator's browser. The shareable slug contains only its digest.
-export async function publishSuffix(secret: string) {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(secret),
-  );
-  return Array.from(new Uint8Array(digest).slice(0, 16), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
-}

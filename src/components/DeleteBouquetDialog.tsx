@@ -17,7 +17,7 @@ async function inspect(entry: BouquetEntry, player: Player, viewer: number | nul
   const snapshot = await save.read();
   if (snapshot.role !== "owner") throw new Error("Only the owner can delete this bouquet.");
   let notice = "This will permanently delete your private bouquet.";
-  if (snapshot.sharing.inGallery) {
+  if (snapshot.sharing.showOnProfile) {
     notice = "This bouquet is published in the gallery. Deleting it removes it from the gallery and stops shared links from opening it.";
   } else if (snapshot.sharing.audience === "public") {
     notice = "This bouquet is public. Deleting it means people can no longer open it, including from shared links.";
