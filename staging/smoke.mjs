@@ -89,13 +89,13 @@ try {
   await frame.getByText("My bouquet", { exact: true }).waitFor();
   stage = "switch saves from the embedded library";
   await frame.getByRole("link", { name: "Link Bouquet home" }).click();
-  await frame.getByText("My bouquets", { exact: true }).waitFor();
-  await frame.getByText("My bouquets", { exact: true }).click();
+  await frame.getByRole("button", { name: "Switch bouquet" }).waitFor();
+  await frame.getByRole("button", { name: "Switch bouquet" }).click();
   await frame.getByRole("link", { name: new RegExp(name) }).click();
-  await frame.getByText("A note from the staging smoke test.", { exact: true }).waitFor();
-  await frame.getByText("My bouquet", { exact: true }).waitFor();
+  await frame.getByRole("button", { name: "Save", exact: true }).waitFor();
+  assert.equal(await frame.getByLabel("Bouquet title").inputValue(), name + " + Sam's Link Bouquet");
   await frame.getByRole("link", { name: "Link Bouquet home" }).click();
-  await frame.getByText("My bouquets", { exact: true }).waitFor();
+  await frame.getByRole("button", { name: "Switch bouquet" }).waitFor();
   stage = "explicitly claim and publish";
   await signIn(owner);
   await enter(page, shared);
@@ -226,17 +226,18 @@ try {
   assert(artwork);
   assert.match((await guest.request.get(artwork)).headers()["content-type"], /^image\//);
   await directPage.goto(origin);
-  await directPage.getByText("My bouquets", { exact: true }).click();
+  await directPage.getByRole("button", { name: "Switch bouquet" }).click();
   await directPage.getByRole("link", { name: new RegExp(localName) }).click();
-  await directPage.getByText("My bouquet", { exact: true }).click();
+  await directPage.getByRole("button", { name: "Save", exact: true }).click();
+  await directPage.getByText("Sharing options", { exact: true }).click();
   stage = "standalone consent and explicit claim";
   await signIn(standalone);
   const popup = standalone.waitForEvent("page");
   await directPage.getByRole("button", { name: "Sign in to keep this bouquet" }).click();
   await (await popup).getByRole("button", { name: "Connect", exact: true }).click();
   await directPage.locator("button").filter({ hasText: "Save to my account" }).waitFor({ state: "attached" });
-  if (!(await directPage.getByText("My bouquet", { exact: true }).evaluate((summary) => summary.parentElement.open))) {
-    await directPage.getByText("My bouquet", { exact: true }).click();
+  if (!(await directPage.getByText("Sharing options", { exact: true }).evaluate((summary) => summary.parentElement.open))) {
+    await directPage.getByText("Sharing options", { exact: true }).click();
   }
   await directPage.getByRole("button", { name: "Save to my account" }).click();
   await directPage.getByText("Saved to your Danger account.", { exact: true }).waitFor();
@@ -263,7 +264,7 @@ try {
     }));
   });
   await directPage.goto(origin);
-  await directPage.getByText("My bouquets", { exact: true }).click();
+  await directPage.getByRole("button", { name: "Switch bouquet" }).click();
   await directPage.getByRole("button", { name: "Claim lilium-alba-" }).click();
   await directPage.getByRole("link", { name: "Earlier + Bouquet's Link Bouquet" }).waitFor();
   stage = "legacy direct and Danger links";

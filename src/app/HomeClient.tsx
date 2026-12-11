@@ -33,6 +33,23 @@ import {
 import { AddLinkDrawer } from "@/components/AddLinkDrawer";
 import { createId } from "@/lib/utils";
 
+function BouquetTitleInput({ generated, custom, onChange, className }: {
+  generated: string; custom: string; onChange: (value: string) => void; className?: string;
+}) {
+  const [cleared, setCleared] = useState(false);
+  return <input aria-label="Bouquet title" maxLength={200} className={className}
+    value={custom || (cleared ? "" : generated)}
+    onChange={(event) => {
+      const value = event.target.value;
+      setCleared(value === "");
+      onChange(value === generated ? "" : value);
+    }}
+    onBlur={() => {
+      setCleared(false);
+      if (custom !== custom.trim()) onChange(custom.trim());
+    }} />;
+}
+
 export function LoadingFallback() {
   return (
     <div className="min-h-screen bg-white flex flex-col items-center justify-center gap-4">
@@ -227,7 +244,8 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
   const [undoStack, setUndoStack] = useState<MediaItem[][]>([]);
   const knownSave = Boolean(activeSave || slug);
   const attribution = danger.viewerId && (!knownSave || !fromName.trim()) ? danger.viewerName : fromName;
-  const title = getBouquetTitle(attribution, toName, customTitle);
+  const generatedTitle = getBouquetTitle(attribution, toName);
+  const title = customTitle.trim() || generatedTitle;
   const draftKey = activeSave ? draftStorageKey(activeSave.id) : initialDraftKey;
   const checkpoint = () =>
     setUndoStack((previous) => [...previous.slice(-29), items]);
@@ -1311,9 +1329,12 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
 
       <div className="bouquet-title">
         {isViewingShared ? <h1 title={saveSnapshot?.title}>{saveSnapshot?.title}</h1> : (
-          <input aria-label="Bouquet title" maxLength={200} value={customTitle}
-            placeholder={getBouquetTitle(attribution, toName)} title={title}
-            onChange={(event) => setCustomTitle(event.target.value)} />
+          <BouquetTitleInput generated={generatedTitle} custom={customTitle} onChange={setCustomTitle} />
+        )}
+        {(!isViewingShared || saveSnapshot?.role === "owner") && !showNoteModal && !shareUrl && danger.player && (
+          <BouquetLibrary key={JSON.stringify([danger.viewerId, activeSave?.id, draftId])}
+            currentDraft={knownSave ? undefined : draftId} currentSave={activeSave?.id}
+            player={danger.player} viewerId={danger.viewerId} />
         )}
         <button type="button" aria-label="New bouquet" title="New bouquet"
           className="bouquet-new" onClick={startBouquet}>
@@ -1367,9 +1388,6 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
         </div>
       )}
 
-      {!isViewingShared && !showNoteModal && !shareUrl && danger.player && (
-        <BouquetLibrary currentDraft={activeSave || slug ? undefined : draftId} key={danger.viewerId ?? "guest"} player={danger.player} viewerId={danger.viewerId} />
-      )}
       {activeSave && saveSnapshot && danger.player && isViewingShared && !shareUrl && (
         <BouquetSaveControls save={activeSave} snapshot={saveSnapshot} player={danger.player}
           from={savedFromName || ""} viewerId={danger.viewerId} legacyProof={legacyProof} onPublish={openPublication}
@@ -1530,9 +1548,8 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
               <h2 id="save-modal-title" className="mb-4 text-xl font-medium">{knownSave ? "Save bouquet" : "Save & share bouquet"}</h2>
               <label className="mb-3 grid gap-1 text-sm text-black/65">
                 Bouquet title
-                <input maxLength={200} value={customTitle} placeholder={getBouquetTitle(attribution, toName)}
-                  onChange={(e) => setCustomTitle(e.target.value)}
-                  className="min-w-0 rounded-lg bg-black/5 px-3 py-2.5 text-base text-black placeholder:text-black/65" />
+                <BouquetTitleInput generated={generatedTitle} custom={customTitle} onChange={setCustomTitle}
+                  className="min-w-0 rounded-lg bg-black/5 px-3 py-2.5 text-base text-black" />
               </label>
               <div className="mb-3 grid grid-cols-2 gap-3">
                 <label className="grid gap-1 text-sm text-black/65">

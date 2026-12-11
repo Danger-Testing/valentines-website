@@ -392,7 +392,7 @@
 
 .bouquet-title {
   position: fixed;
-  z-index: 20;
+  z-index: 40;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -419,9 +419,45 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.bouquet-title input::placeholder { color: inherit; opacity: 1; }
+.bouquet-title input { background: #f2f2f2; padding: .45rem .75rem; }
 .bouquet-title input:focus { background: white; outline: 2px solid #db234f; }
 @media (max-width: 640px) {
   .bouquet-editor { --stage-top: calc(7.5rem + env(safe-area-inset-top)); }
   .bouquet-title { top: calc(5.5rem + env(safe-area-inset-top)); width: min(90vw, 30rem); }
+}
+
+.bouquet-switch {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2.75rem;
+  border-radius: .5rem;
+  cursor: pointer;
+}
+.bouquet-switch:hover { background: #f2f2f2; }
+.bouquet-switch:focus-visible { outline: 2px solid #db234f; }
+.bouquet-switch-list {
+  position: fixed;
+  inset: auto;
+  top: calc(max(1rem, env(safe-area-inset-top)) + 3rem);
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  width: min(20rem, 90vw);
+  max-height: 50dvh;
+  overflow: auto;
+  padding: .5rem;
+  border-radius: .75rem;
+  background: white;
+  color: #141414;
+  text-align: left;
+  font-size: .9rem;
+  box-shadow: 0 2px 14px #0002;
+}
+.bouquet-switch-list :is(a, button) { display: block; width: 100%; padding: .5rem; border-radius: .4rem; overflow-wrap: anywhere; text-align: left; }
+.bouquet-switch-list :is(a, button):hover { background: #f2f2f2; }
+.bouquet-switch-list h2 { padding: .25rem .5rem; color: #555; font-size: .8rem; }
+@media (max-width: 640px) {
+  .bouquet-switch-list { top: calc(8.5rem + env(safe-area-inset-top)); }
 }

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import type { AppSaveCard } from "@dangertesting/sdk";
 import { publishSuffix } from "@/lib/danger-bouquet";
 import type { Player } from "@/lib/use-danger-player";
@@ -24,30 +25,58 @@ async function readLegacyOwners() {
   return owners;
 }
 
-export function BouquetLibrary({ player, viewerId, currentDraft }: { currentDraft?: string; player: Player; viewerId: number | null }) {
+export function BouquetLibrary({ player, viewerId, currentDraft, currentSave }: { currentDraft?: string; currentSave?: string; player: Player; viewerId: number | null }) {
   const [legacy, setLegacy] = useState<LegacyOwner[]>([]);
   const [drafts, setDrafts] = useState<ReturnType<typeof listLocalDrafts>>([]);
   const [cards, setCards] = useState<AppSaveCard[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  async function load(after?: string) {
+  const menuId = useId();
+  const latestRequest = useRef<symbol | null>(null);
+  const load = useCallback(async (after?: string) => {
+    const request = Symbol();
+    latestRequest.current = request;
     setBusy(true);
     setError("");
     try {
       if (!after) {
         setDrafts(listLocalDrafts().filter(({ id }) => id !== currentDraft));
-        setLegacy(await readLegacyOwners());
+        const owners = await readLegacyOwners();
+        if (request !== latestRequest.current) return;
+        setLegacy(owners.filter(row => row.slug !== currentSave));
       }
       const page = await player.appSaves.listMine({ cursor: after });
-      setCards((old) => after ? [...old, ...page.items] : page.items);
+      if (request !== latestRequest.current) return;
+      const others = page.items.filter(card => card.id !== currentSave && card.kind === "bouquet");
+      setCards(old => after ? [...old, ...others] : others);
       setCursor(page.nextCursor);
     } catch {
-      setError("Could not load your bouquets.");
+      if (request === latestRequest.current) setError("Could not load your bouquets.");
     } finally {
-      setBusy(false);
+      if (request === latestRequest.current) setBusy(false);
     }
-  }
+  }, [player, currentDraft, currentSave]);
+
+  useEffect(() => {
+    const refresh = () => { void load(); };
+    const storageChanged = (event: StorageEvent) => {
+      if (!event.key) return refresh();
+      if (event.key.startsWith("linkbouquet:draft:")) {
+        setDrafts(listLocalDrafts().filter(({ id }) => id !== currentDraft));
+      } else if (event.key.startsWith("linkbouquet:owner:")) refresh();
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    window.addEventListener("storage", storageChanged);
+    window.addEventListener("online", refresh);
+    return () => {
+      latestRequest.current = null;
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("storage", storageChanged);
+      window.removeEventListener("online", refresh);
+    };
+  }, [load, currentDraft]);
   async function claimLegacy(row: LegacyOwner) {
     setBusy(true);
     setError("");
@@ -65,12 +94,14 @@ export function BouquetLibrary({ player, viewerId, currentDraft }: { currentDraf
       setBusy(false);
     }
   }
-  return (
-    <details className="fixed top-3 right-3 z-40 max-h-[60vh] overflow-auto rounded-xl bg-white p-3 text-sm text-black shadow"
-      onToggle={(event) => { if (event.currentTarget.open) void load(); }}>
-      <summary className="cursor-pointer">My bouquets</summary>
+  if (!cards.length && !drafts.length && !legacy.length && !cursor) return null;
+  return (<>
+    <button className="bouquet-switch" type="button" aria-label="Switch bouquet" title="Switch bouquet" popoverTarget={menuId}>
+      <ChevronDown size={16} aria-hidden="true" />
+    </button>
+    <nav id={menuId} popover="auto" aria-label="My bouquets" className="bouquet-switch-list">
       <ul className="mt-2 grid gap-2">
-        {cards.map((card) => <li key={card.id}><a href={"/?save=" + encodeURIComponent(card.id)}>{card.title}</a></li>)}
+        {cards.map((card) => <li key={card.id}><a href={"/?save=" + encodeURIComponent(card.id) + "&edit=1"}>{card.title}</a></li>)}
       </ul>
       {drafts.length > 0 && <section>
         <h2 className="mt-2">Drafts on this device</h2>
@@ -87,9 +118,8 @@ export function BouquetLibrary({ player, viewerId, currentDraft }: { currentDraf
         </li>)}</ul>
       </section>}
       {busy && <p role="status">Loading…</p>}
-      {!busy && !error && !cards.length && !drafts.length && !legacy.length && <p>Your saved bouquets will appear here.</p>}
       {error && <button onClick={() => void load(cursor ?? undefined)}>{error} Retry</button>}
       {cursor && !busy && !error && <button onClick={() => void load(cursor)}>More bouquets</button>}
-    </details>
-  );
+    </nav>
+  </>);
 }
