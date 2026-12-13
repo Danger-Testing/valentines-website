@@ -2,7 +2,9 @@
 
 The Christmas edition of Link Bouquet. This directory builds its own editor and gallery and targets the **merry-linkmas** Danger listing. Install dependencies once at the repository root with Node 24 and `npm ci`. The parent project supplies Vite, React, the Danger SDK and the shared editor.
 
-New creations use the Christmas tree. Earlier gift-only and snow globe saves still open with their original artwork. Pick a gift or ornament below the tree, then paste or search for a link. Select an existing decoration to change its style while keeping the link. Recipients open ornaments directly. Tapping a gift unwraps just that gift, then tapping its ornament opens the link.
+New creations use the Christmas tree. Earlier gift-only and snow globe saves still open with their original artwork. Pick a gift or ornament below the tree to open Spotify with “Last Christmas” selected. Guests see three suggested tracks. Signed-in users get live search results. Type or paste to replace the query.
+
+Recipients tap a gift or ornament to reveal a preview on its branch. Tap the card for the full viewer, or tap elsewhere on the tree to leave a thumbnail. The editor's Preview button shows the same card without changing the saved decoration.
 
 From this directory:
 

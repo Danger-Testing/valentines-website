@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Player } from "@/lib/use-danger-player";
+import { theme } from "@/lib/theme";
 import { ProviderResults, type SearchFunction } from "./ProviderResults";
 import { ArrowUpRight, Link2, Search } from "lucide-react";
 import {
@@ -59,6 +60,11 @@ const SOURCES: Record<SearchSource, Source> = {
   },
 };
 
+const preset = theme.spotifySearch;
+const services = preset
+  ? [SOURCES.spotify, SOURCES.youtube, SOURCES.twitter, SOURCES.letterboxd]
+  : Object.values(SOURCES);
+
 export function AddLinkDrawer({
   player, viewerId, decoration,
   isLink,
@@ -69,11 +75,11 @@ export function AddLinkDrawer({
   player: Player | null;
   viewerId: number | null;
   isLink: (value: string) => boolean;
-  onSubmitUrl: (url: string) => boolean;
+  onSubmitUrl: (url: string, label?: string) => boolean;
   onClose: () => void;
 }) {
-  const [query, setQuery] = useState("");
-  const [sourceId, setSourceId] = useState<SearchSource>("youtube");
+  const [query, setQuery] = useState(preset?.query ?? "");
+  const [sourceId, setSourceId] = useState<SearchSource>(services[0].id);
   const [inputError, setInputError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -84,6 +90,10 @@ export function AddLinkDrawer({
   // An incomplete HTTP address still stays in link mode for validation.
   const isUrl = /^https?:\/\//i.test(trimmed) || isLink(trimmed);
   const externalSearchUrl = trimmed && !isUrl ? source.externalSearch(trimmed) : null;
+
+  useEffect(() => {
+    if (preset) inputRef.current?.select();
+  }, []);
 
   useEffect(() => {
     // Keep validation beside the field visible in a short keyboard viewport.
@@ -168,7 +178,7 @@ export function AddLinkDrawer({
               aria-label="Search services"
               className="mb-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.75rem_2.75rem] gap-2 sm:grid-cols-4"
             >
-              {Object.values(SOURCES).map((s) => (
+              {services.map((s) => (
                 <button
                   key={s.id}
                   type="button"
@@ -210,6 +220,7 @@ export function AddLinkDrawer({
               player={player}
               name={inlineSearch}
               query={trimmed}
+              suggestions={!viewerId && sourceId === "spotify" && preset?.query === trimmed ? preset.tracks : undefined}
               onAdd={onSubmitUrl}
             />
           )}

@@ -57,8 +57,46 @@ button:not(:disabled) { cursor: pointer; }
 }
 
 .bouquet-canvas {
+  --preview-half: min(7.5rem, 50vw - 1rem);
   width: min(100%, 900px, calc((100dvh - var(--stage-top) - var(--stage-bottom)) * 0.75));
   aspect-ratio: 3 / 4;
+}
+
+.tree-link-preview {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  width: 7rem;
+  padding: .375rem;
+  border-radius: .95rem;
+  background: #fffaf1;
+  color: #350811;
+  box-shadow: 0 2px 4px #1a080a33, 0 6px 18px #0e090950;
+}
+
+.tree-link-cover {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 4.75rem;
+  overflow: hidden;
+  border-radius: .625rem;
+  color: #fff6e8;
+  background: var(--primary);
+}
+
+.tree-link-preview[data-expanded="true"] {
+  flex-direction: row;
+  gap: .625rem;
+  padding: .5rem .75rem .5rem .5rem;
+  width: calc(2 * var(--preview-half));
+  outline: 1px solid #eac990;
+}
+
+.tree-link-preview[data-expanded="true"] .tree-link-cover {
+  flex: none;
+  width: 4rem;
+  height: 4rem;
 }
 
 .bouquet-dark-canvas .canvas-decoration {

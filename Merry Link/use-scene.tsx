@@ -1,10 +1,11 @@
 import { useEffect, useEffectEvent, useState } from "react";
-import { ArrowUpRight, Check, Link2, Palette, Sparkles } from "lucide-react";
+import { ArrowUpRight, Link2, Palette, Sparkles } from "lucide-react";
 import type { Scene, SceneProps } from "../src/app/use-scene";
 import type { MediaItem } from "@/lib/bouquet";
 import { createId } from "@/lib/utils";
 import { CHRISTMAS_ARTWORK, needsLightInk } from "./artwork";
 import { Customize } from "./Customize";
+import { TreeLinkPreview } from "./TreeLinkPreview";
 import { getLinkLabel, getMediaUrl } from "./links";
 import { TREE_DECORATIONS, GIFT_WRAPS, decorationSource, getOrnament, giftStyle, isGift, getLinkOrnamentId, nextGiftPosition, nextTreeOrnamentPosition, type OrnamentId } from "./ornaments";
 import { GiftWrapHotbar, LinkOrnamentActions, OrnamentHotbar, OrnamentIcon } from "./TreeOrnaments";
@@ -13,16 +14,16 @@ export function useScene(props: SceneProps): Scene {
   const { items, viewing, artwork, customize, customizing, blocked, update, openInput, preview, sender, recipient, note } = props;
   const [selectedId, select] = useState<string>();
   const [pending, setPending] = useState<OrnamentId>();
-  const [unwrapped, unwrap] = useState(new Set<string>());
   const [opened, markOpened] = useState(new Set<string>());
+  const [expanded, expand] = useState<string>();
   const art = CHRISTMAS_ARTWORK.find(option => option.id === artwork) ?? CHRISTMAS_ARTWORK[0];
   const gifts = art.id === "present";
   const tree = art.id === "tree";
   const active = !viewing && items.find(item => item.id === selectedId);
-  const wrapped = (item: MediaItem) => isGift(item, gifts) && !unwrapped.has(item.id);
+  const wrapped = (item: MediaItem) => isGift(item, gifts) && !(viewing && opened.has(item.id));
   const giftItems = items.filter(item => isGift(item, gifts));
   const pendingDecoration = pending && getOrnament(pending);
-  const deselect = () => select(undefined);
+  const deselect = () => { select(undefined); expand(undefined); };
   const create: Scene["create"] = (item, position) => {
     deselect();
     const choice = props.inputOpen ? pending : undefined;
@@ -34,6 +35,7 @@ export function useScene(props: SceneProps): Scene {
     };
   };
   function choose(id: OrnamentId) {
+    expand(undefined);
     if (!active) {
       setPending(id);
       openInput();
@@ -46,10 +48,10 @@ export function useScene(props: SceneProps): Scene {
       : item));
   }
   const shortcut = useEffectEvent((event: KeyboardEvent) => {
-    if (viewing || blocked || customizing || event.metaKey || event.altKey || event.ctrlKey ||
+    if (blocked || customizing || event.metaKey || event.altKey || event.ctrlKey ||
         (event.target instanceof Element && event.target.closest("input, textarea, [contenteditable], [popover]"))) return;
     if (event.key === "Escape") deselect();
-    if (!/^[1-9]$/.test(event.key)) return;
+    if (viewing || !/^[1-9]$/.test(event.key)) return;
     const index = Number(event.key) - 1;
     const choice = (gifts ? GIFT_WRAPS : TREE_DECORATIONS)[index];
     if (choice) choose(choice.id);
@@ -65,13 +67,17 @@ export function useScene(props: SceneProps): Scene {
       needsLightInk(props.background) && "bouquet-dark-canvas",
       active && "bouquet-tree-editing-item",
     ].filter(Boolean).join(" "),
-    selected: active ? active.id : undefined,
+    selected: active && !expanded ? active.id : undefined,
     deselect, create,
     activate(item) {
-      if (!viewing) return select(item.id);
-      if (wrapped(item)) return unwrap(previous => new Set([...previous, item.id]));
-      markOpened(previous => new Set([...previous, item.id]));
-      preview(item);
+      if (expanded === item.id) return preview(item);
+      if (!viewing) {
+        expand(undefined);
+        return select(item.id);
+      }
+      if (!getMediaUrl(item)) return preview(item);
+      markOpened(previous => previous.has(item.id) ? previous : new Set([...previous, item.id]));
+      expand(item.id);
     },
     wordmark: <span className="christmas-wordmark canvas-decoration block text-[clamp(1.75rem,5vw,4.5rem)] leading-[0.9] font-bold tracking-tight text-black">Merry<br />Linkmas</span>,
     inputDecoration: pendingDecoration && (
@@ -86,22 +92,37 @@ export function useScene(props: SceneProps): Scene {
       </div>
       {viewing && items.length > 0 && !opened.size && (
         <p className="pointer-events-none absolute -bottom-6 left-1/2 z-10 w-max max-w-full -translate-x-1/2 rounded-full bg-[#fffaf4]/95 px-4 py-2 text-center text-sm text-black shadow-lg">
-          {giftItems.length && !unwrapped.size ? "Tap a gift to unwrap" : "Tap an ornament to open a link"}
+          {giftItems.length === items.length ? "Tap a gift to unwrap" : giftItems.length ? "Tap a gift or ornament to preview its link" : "Tap an ornament to preview its link"}
         </p>
       )}
     </>,
     label(item) {
+      if (expanded === item.id) return "Open " + getLinkLabel(item);
       if (!viewing) return "Edit " + getLinkLabel(item) + (wrapped(item) ? " gift" : " ornament") + ". Use arrow keys to move.";
-      return wrapped(item) ? "Unwrap gift " + (giftItems.indexOf(item) + 1) : "Open " + getLinkLabel(item);
+      return wrapped(item) ? "Unwrap gift " + (giftItems.indexOf(item) + 1) : "Preview " + getLinkLabel(item);
     },
-    marker: item => <span className="relative block motion-safe:transition-transform motion-safe:hover:-translate-y-1">
-      <img key={wrapped(item) ? "wrap" : "ornament"} src={decorationSource(item, wrapped(item))} alt="" draggable={false}
-        className={"gift-wrap-in object-contain drop-shadow-lg " + (wrapped(item) ? "size-[120px]" : "size-28")} />
-      {!wrapped(item) && <span aria-hidden="true" className={"absolute bottom-0 left-0 grid size-8 place-items-center rounded-full shadow-md " +
-        (opened.has(item.id) ? "bg-primary text-white" : "bg-[#fff6e8] text-[#350811]")}>
-        {opened.has(item.id) ? <Check size={16} /> : <Link2 size={20} />}
-      </span>}
-    </span>,
+    markerStyle(item) {
+      if (expanded !== item.id) return;
+      // Keep the open card upright, readable and inside the centered player.
+      const edge = "50vw - var(--preview-half) - .5rem";
+      return {
+        left: `clamp(calc(50% - (${edge})), ${item.x}%, calc(50% + (${edge})))`,
+        top: `clamp(2.5rem, ${item.y}%, max(2.5rem, 100% - 2.5rem))`,
+        transform: "translate(-50%, -50%)", zIndex: 35,
+      };
+    },
+    marker(item) {
+      const showCard = expanded === item.id || (viewing && opened.has(item.id));
+      const url = showCard && getMediaUrl(item);
+      if (url) return <TreeLinkPreview player={props.player} item={item} url={url} expanded={expanded === item.id} />;
+      return <span className="relative block motion-safe:transition-transform motion-safe:hover:-translate-y-1">
+        <img src={decorationSource(item, wrapped(item))} alt="" draggable={false}
+          className={"gift-wrap-in object-contain drop-shadow-lg " + (wrapped(item) ? "size-[120px]" : "size-28")} />
+        {!wrapped(item) && <span aria-hidden="true" className="absolute bottom-0 left-0 grid size-8 place-items-center rounded-full bg-[#fff6e8] text-[#350811] shadow-md">
+          <Link2 size={20} />
+        </span>}
+      </span>;
+    },
     details(item) {
       const url = getMediaUrl(item);
       return <div className="flex items-center gap-3 bg-[#fff6e8] px-4 py-3 text-[#350811]">
@@ -113,7 +134,8 @@ export function useScene(props: SceneProps): Scene {
     },
     tools: <>
       <div className="ornament-tools">
-        {active && <LinkOrnamentActions label={getLinkLabel(active)} wrapped={wrapped(active)} onPreview={() => preview(active)} onDone={deselect} />}
+        {active && <LinkOrnamentActions label={getLinkLabel(active)} wrapped={wrapped(active)}
+          onPreview={() => expanded === active.id || !getMediaUrl(active) ? preview(active) : expand(active.id)} onDone={deselect} />}
         {gifts ? <GiftWrapHotbar selected={active ? giftStyle(active).id : null} onSelect={choose} />
           : <OrnamentHotbar selected={active ? getLinkOrnamentId(active.id, active.ornamentId) : null} restyling={!!active} onSelect={choose} />}
       </div>

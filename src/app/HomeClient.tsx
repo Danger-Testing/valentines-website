@@ -625,6 +625,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
   };
 
   const scene = useScene({
+    player: danger.client,
     inputOpen: showInput, items, artwork: flowerImage, background: bgColor, viewing: isViewingShared,
     customizing: showStyle, blocked: Boolean(showInput || showModal || showNoteModal || shareUrl || isLoading || loadError),
     setBackground: setBgColor, customize: setShowStyle,
@@ -639,12 +640,14 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     type: MediaType,
     mediaId: string,
     position?: { x: number; y: number },
+    label?: string,
   ) => {
     checkpoint();
     const newItem: MediaItem = {
       id: createId(),
       type,
       mediaId,
+      ...(scene && label ? { label } : {}),
       x: position ? position.x : 30 + Math.random() * 40,
       y: position ? position.y : 30 + Math.random() * 40,
       rotation: 0,
@@ -710,10 +713,10 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     addItem(payload.type, payload.id, { x, y });
   };
 
-  const handleUrlSubmit = (url: string): boolean => {
+  const handleUrlSubmit = (url: string, label?: string): boolean => {
     const parsed = parseUrl(url);
     if (!parsed) return false;
-    addItem(parsed.type, parsed.id);
+    addItem(parsed.type, parsed.id, undefined, label);
     setShowInput(false);
     return true;
   };
@@ -1238,6 +1241,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                 transform: `translate(-50%, -50%) rotate(${item.rotation}deg) scale(${item.scale * markerScale})`,
                 touchAction: isViewingShared ? "manipulation" : "pinch-zoom",
                 userSelect: "none",
+                ...scene?.markerStyle?.(item),
               }}
               onPointerDown={(event) => startItemDrag(event, item)}
               onPointerMove={moveItemDrag}

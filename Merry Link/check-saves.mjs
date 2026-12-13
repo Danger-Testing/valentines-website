@@ -1,6 +1,8 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "vite";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 // Resolve the shared modules with the same theme aliases as the browser.
 const server = await createServer({
@@ -42,7 +44,7 @@ test("unknown artwork and ornament names cannot load external resources", () => 
   assert.match(decorationSource(saved.items[0], false), /^\/christmas\/ornaments\/[a-z-]+\.webp$/);
 });
 
-test("mixed trees preserve the chosen wrapping and reveal a real ornament", () => {
+test("mixed trees preserve the chosen wrapping and ornament artwork", () => {
   const gift = { ...link, id: "surprise", ornamentId: "gift-evergreen", giftWrapIndex: 0 };
   const { items } = readArrangement({ kind: "bouquet", data: { items: [gift, link] } });
   assert.equal(isGift(items[0], false), true);
@@ -51,4 +53,29 @@ test("mixed trees preserve the chosen wrapping and reveal a real ornament", () =
   assert.equal(decorationSource(items[0], true), "/christmas/present-evergreen.webp");
   assert.match(decorationSource(items[0], false), /^\/christmas\/ornaments\//);
   assert.equal(decorationSource(items[1], false), "/christmas/ornaments/star.webp");
+});
+
+test("the guest drawer opens on Spotify with Last Christmas ready to add", async () => {
+  const { AddLinkDrawer } = await server.ssrLoadModule("@/components/AddLinkDrawer");
+  const html = renderToStaticMarkup(createElement(AddLinkDrawer, {
+    player: { functions: {} }, viewerId: null, isLink: () => false,
+  }));
+  assert.match(html, /value="Last Christmas"/);
+  assert.match(html, /aria-label="Search Spotify" aria-pressed="true"/);
+  assert.ok(html.indexOf("Search Spotify") < html.indexOf("Search YouTube"));
+  assert.match(html, /Wham!/);
+});
+
+test("a revealed song shows its saved title and destination before artwork loads", async () => {
+  const { TreeLinkPreview } = await server.ssrLoadModule("/TreeLinkPreview.tsx");
+  const { getMediaUrl } = await server.ssrLoadModule("/links.ts");
+  const song = { ...link, type: "spotify", mediaId: "track/2FRnf9qhLbvw8fu4IBXx78",
+    ornamentId: "gift-classic", label: "Last Christmas · Wham!" };
+  const { items } = readArrangement({ kind: "bouquet", data: { items: [song] } });
+  const html = renderToStaticMarkup(createElement(TreeLinkPreview, {
+    player: null, item: items[0], url: getMediaUrl(items[0]), expanded: true,
+  }));
+  assert.match(html, /Last Christmas · Wham!/);
+  assert.match(html, /open\.spotify\.com/);
+  assert.doesNotMatch(html, /iframe|present\.webp/);
 });

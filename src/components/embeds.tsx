@@ -2,7 +2,7 @@ import type { LinkPreview } from "@dangertesting/sdk";
 import type { Player } from "@/lib/use-danger-player";
 import { useState, useEffect } from "react";
 
-function useLinkPreview(player: Player | null, url: string) {
+export function useLinkPreview(player: Player | null, url: string) {
   const [result, setResult] = useState<{ url: string; card: LinkPreview } | null>(null);
   useEffect(() => {
     let current = true;

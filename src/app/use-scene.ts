@@ -1,7 +1,9 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { MediaItem, Point } from "../lib/bouquet";
+import type { Player } from "../lib/use-danger-player";
 
 export type SceneProps = {
+  player: Player | null;
   items: MediaItem[];
   artwork: string;
   background: string;
@@ -32,6 +34,7 @@ export type Scene = {
   activate: (item: MediaItem) => void;
   deselect: () => void;
   marker: (item: MediaItem) => ReactNode;
+  markerStyle?: (item: MediaItem) => CSSProperties | undefined;
   label: (item: MediaItem) => string;
   details: (item: MediaItem) => ReactNode;
   inputDecoration: ReactNode;
