@@ -1,7 +1,7 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "vite";
-import { createElement } from "react";
+import { createElement, useState } from "react";
 import { stat } from "node:fs/promises";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -52,8 +52,37 @@ test("mixed trees preserve the chosen wrapping and ornament artwork", () => {
   assert.equal(isGift(items[1], false), false);
   assert.equal(isGift(items[1], true), true);
   assert.equal(decorationSource(items[0], true), "/christmas/present-evergreen.webp");
-  assert.match(decorationSource(items[0], false), /^\/christmas\/ornaments\//);
+  assert.equal(decorationSource(items[0], false), "/christmas/present-evergreen.webp");
   assert.equal(decorationSource(items[1], false), "/christmas/ornaments/star.webp");
+});
+
+test("the first tap replaces a gift with its link card, never another decoration", async () => {
+  const { useScene } = await server.ssrLoadModule("/use-scene.tsx");
+  function FirstTap({ gift, artwork }) {
+    const [tapped, setTapped] = useState(false);
+    const scene = useScene({
+      items: [gift], viewing: true, artwork, background: "#350811", blocked: true,
+      preview: () => assert.fail("first tap opened the media viewer"),
+    });
+    if (!tapped) {
+      assert.equal(scene.label(gift), "Unwrap gift 1");
+      setTapped(true);
+      scene.activate(gift);
+    }
+    return scene.marker(gift);
+  }
+  const gift = { ...link, ornamentId: "gift-evergreen" };
+  for (const [item, artwork] of [[gift, "tree"], [link, "present"]]) {
+    const html = renderToStaticMarkup(createElement(FirstTap, { gift: item, artwork }));
+    assert.match(html, /data-expanded="true"/);
+    assert.match(html, /example\.org/);
+    assert.doesNotMatch(html, /<img|<iframe/);
+  }
+  const missing = renderToStaticMarkup(createElement(FirstTap, {
+    gift: { ...gift, mediaId: "" }, artwork: "tree",
+  }));
+  assert.match(missing, /Link unavailable/);
+  assert.doesNotMatch(missing, /<img|<iframe/);
 });
 
 test("the guest drawer opens on Spotify with Last Christmas ready to add", async () => {

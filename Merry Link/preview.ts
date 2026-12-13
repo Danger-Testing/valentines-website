@@ -9,7 +9,7 @@ export async function renderChristmasPreview(input: ArtworkInput): Promise<Blob>
   const gifts = art.id === "present";
   const items = input.items ?? [];
   const images = new Map<string, HTMLImageElement>();
-  const sources = items.map(item => decorationSource(item, isGift(item, gifts)));
+  const sources = items.map(item => decorationSource(item, gifts));
   if (!gifts) sources.push(art.src);
   await Promise.all([...new Set(sources)].map(async src => {
     const image = new Image();

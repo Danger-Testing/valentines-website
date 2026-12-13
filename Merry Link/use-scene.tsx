@@ -23,9 +23,20 @@ export function useScene(props: SceneProps): Scene {
   const tree = art.id === "tree";
   const active = !viewing && items.find(item => item.id === selectedId);
   const wrapped = (item: MediaItem) => isGift(item, gifts) && !(viewing && opened.has(item.id));
+  const revealed = (item: MediaItem) => expanded === item.id || (viewing && opened.has(item.id));
   const giftItems = items.filter(item => isGift(item, gifts));
   const pendingDecoration = pending && getOrnament(pending);
   const deselect = () => { select(undefined); expand(undefined); };
+  function reveal(item: MediaItem) {
+    const url = getMediaUrl(item);
+    if (expanded === item.id) return url ? preview(item) : expand(undefined);
+    if (!url && !isGift(item, gifts)) return preview(item);
+    if (viewing && !opened.has(item.id)) {
+      audio.reveal(isGift(item, gifts));
+      markOpened(previous => new Set([...previous, item.id]));
+    }
+    expand(item.id);
+  }
   const create: Scene["create"] = (item, position) => {
     expand(undefined);
     select(item.id);
@@ -81,15 +92,9 @@ export function useScene(props: SceneProps): Scene {
       markOpened(new Set());
     },
     activate(item) {
-      if (expanded === item.id) return preview(item);
-      if (!viewing) {
-        expand(undefined);
-        return select(item.id);
-      }
-      if (!getMediaUrl(item)) return preview(item);
-      if (!opened.has(item.id)) audio.reveal(wrapped(item));
-      markOpened(previous => previous.has(item.id) ? previous : new Set([...previous, item.id]));
-      expand(item.id);
+      if (viewing || expanded === item.id) return reveal(item);
+      expand(undefined);
+      select(item.id);
     },
     wordmark: <span className="christmas-wordmark canvas-decoration block text-[clamp(1.75rem,5vw,4.5rem)] leading-[0.9] font-bold tracking-tight text-black">Merry<br />Linkmas</span>,
     inputDecoration: pendingDecoration && (
@@ -109,6 +114,7 @@ export function useScene(props: SceneProps): Scene {
       )}
     </>,
     label(item) {
+      if (revealed(item) && !getMediaUrl(item)) return "Link unavailable";
       if (expanded === item.id) return "Open " + getLinkLabel(item);
       if (!viewing) return "Edit " + getLinkLabel(item) + (wrapped(item) ? " gift" : " ornament") + ". Use arrow keys to move.";
       return wrapped(item) ? "Unwrap gift " + (giftItems.indexOf(item) + 1) : "Preview " + getLinkLabel(item);
@@ -124,11 +130,13 @@ export function useScene(props: SceneProps): Scene {
       };
     },
     marker(item) {
-      const showCard = expanded === item.id || (viewing && opened.has(item.id));
-      const url = showCard && getMediaUrl(item);
-      if (url) return <TreeLinkPreview player={props.player} item={item} url={url} expanded={expanded === item.id} />;
+      if (revealed(item)) {
+        const url = getMediaUrl(item);
+        if (!url) return <span className="tree-link-preview gift-wrap-in text-sm" data-expanded={expanded === item.id}>Link unavailable</span>;
+        return <TreeLinkPreview player={props.player} item={item} url={url} expanded={expanded === item.id} />;
+      }
       return <span className="relative block motion-safe:transition-transform motion-safe:hover:-translate-y-1">
-        <img src={decorationSource(item, wrapped(item))} alt="" draggable={false}
+        <img src={decorationSource(item, gifts)} alt="" draggable={false}
           className={"gift-wrap-in object-contain drop-shadow-lg " + (wrapped(item) ? "size-[120px]" : "size-28")} />
         {!wrapped(item) && <span aria-hidden="true" className="absolute bottom-0 left-0 grid size-8 place-items-center rounded-full bg-[#fff6e8] text-[#350811] shadow-md">
           <Link2 size={20} />
@@ -147,7 +155,7 @@ export function useScene(props: SceneProps): Scene {
     tools: <>
       <div className="ornament-tools">
         {active && <LinkOrnamentActions label={getLinkLabel(active)} wrapped={wrapped(active)}
-          onPreview={() => expanded === active.id || !getMediaUrl(active) ? preview(active) : expand(active.id)} onDone={deselect} />}
+          onPreview={() => reveal(active)} onDone={deselect} />}
         {gifts ? <GiftWrapHotbar selected={active ? giftStyle(active).id : null} onSelect={choose} />
           : <OrnamentHotbar selected={active ? getLinkOrnamentId(active.id, active.ornamentId) : null} restyling={!!active} onSelect={choose} />}
       </div>

@@ -133,9 +133,9 @@ export function giftStyle(item: MediaItem) {
     GIFT_WRAPS[item.giftWrapIndex ?? 0] ?? GIFT_WRAPS[0];
 }
 
-export function decorationSource(item: MediaItem, wrapped: boolean) {
-  if (wrapped) return giftStyle(item).src;
-  return ornamentSource(getLinkOrnamentId(item.id, isGift(item, false) ? undefined : item.ornamentId));
+export function decorationSource(item: MediaItem, presentsOnly: boolean) {
+  if (presentsOnly) return giftStyle(item).src;
+  return ornamentSource(getLinkOrnamentId(item.id, item.ornamentId));
 }
 
 export function nextGiftPosition(items: MediaItem[]) {
