@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ArrowLeft, ArrowUpRight, Link2, Palette, Sparkles } from "lucide-react";
 import type { Scene, SceneProps } from "../src/app/use-scene";
 import type { MediaItem } from "@/lib/bouquet";
@@ -6,7 +6,6 @@ import { createId } from "@/lib/utils";
 import { CHRISTMAS_ARTWORK, needsLightInk } from "./artwork";
 import { Customize } from "./Customize";
 import { TreeLinkPreview } from "./TreeLinkPreview";
-import { useTreeAudio } from "./use-tree-audio";
 import { getLinkLabel, getMediaUrl } from "./links";
 import { TREE_DECORATIONS, GIFT_WRAPS, decorationSource, getOrnament, giftStyle, isGift, getLinkOrnamentId, nextGiftPosition, nextTreeOrnamentPosition, type OrnamentId } from "./ornaments";
 import { GiftWrapHotbar, LinkOrnamentActions, OrnamentHotbar, OrnamentIcon } from "./TreeOrnaments";
@@ -17,7 +16,7 @@ export function useScene(props: SceneProps): Scene {
   const [pending, setPending] = useState<OrnamentId>();
   const [opened, markOpened] = useState(new Set<string>());
   const [expanded, expand] = useState<string>();
-  const audio = useTreeAudio(viewing, blocked);
+  const unwrapSound = useRef<HTMLAudioElement>(null);
   const art = CHRISTMAS_ARTWORK.find(option => option.id === artwork) ?? CHRISTMAS_ARTWORK[0];
   const gifts = art.id === "present";
   const tree = art.id === "tree";
@@ -32,7 +31,11 @@ export function useScene(props: SceneProps): Scene {
     if (expanded === item.id) return url ? preview(item) : expand(undefined);
     if (!url && !isGift(item, gifts)) return preview(item);
     if (viewing && !opened.has(item.id)) {
-      audio.reveal(isGift(item, gifts));
+      const sound = unwrapSound.current;
+      if (sound && isGift(item, gifts) && !blocked && !document.hidden) {
+        sound.currentTime = 0;
+        void sound.play().catch(() => {});
+      }
       markOpened(previous => new Set([...previous, item.id]));
     }
     expand(item.id);
@@ -164,7 +167,7 @@ export function useScene(props: SceneProps): Scene {
         <Palette size={16} /><span>Customize<span className="tree-action-suffix"> {tree ? "tree" : gifts ? "gifts" : "globe"}</span></span>
       </button>
     </>,
-    panels: viewing ? audio.controls : customizing && <Customize {...props} suggest={media => {
+    panels: viewing ? (giftItems.length > 0 && <audio ref={unwrapSound} src="/christmas/unwrap.mp3" preload="auto" />) : customizing && <Customize {...props} suggest={media => {
       update([...items, create({ ...media, id: createId(), scale: 0.8, rotation: 0, x: 50, y: 50 })]);
       customize(false);
     }} />,

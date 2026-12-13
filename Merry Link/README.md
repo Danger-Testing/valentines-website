@@ -10,7 +10,7 @@ Choose **Preview tree** in the editor or sharing form to try the whole tree as a
 
 Recipients tap a gift or ornament to reveal a preview on its branch. Tap the card for the full viewer, or tap elsewhere on the tree to leave a thumbnail. The editor's **Preview link** button shows a single card without changing the saved decoration.
 
-In **Preview tree** and shared trees, the first reveal starts a quiet music-box arrangement of “Jingle Bells”. Gifts rustle and ornaments chime once per reveal. The music and bell switches remember separate preferences in this browser. Opening the media viewer or hiding the tab pauses playback. The three MP3 files in `public/christmas/` are synthesized for this project and require no streaming account.
+In **Preview tree** and shared trees, each gift plays a short paper rustle the first time you unwrap it. Ornaments open silently.
 
 From this directory:
 
