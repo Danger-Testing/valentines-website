@@ -23,7 +23,7 @@ body, .bouquet-loading { background: #350811; }
 .bouquet-loading > div { border-color: #fff4; border-top-color: #fff; }
 
 button:not(:disabled) { cursor: pointer; }
-.bouquet-editor { --stage-top: 4.25rem; --stage-bottom: 1rem; }
+.bouquet-editor { --stage-top: 4.25rem; --stage-bottom: 7.25rem; }
 .bouquet-logo { transform: none; }
 .bouquet-editor > .fixed:has(> img) { pointer-events: none; }
 .bouquet-editor > .fixed > img { width: 6rem; height: 6rem; }
@@ -32,10 +32,8 @@ button:not(:disabled) { cursor: pointer; }
 .bouquet-control-surface, .dialog-panel { background-color: rgb(255 250 244 / 94%); }
 .bouquet-switch:focus-visible, .bouquet-field:focus-within { outline-color: var(--primary); }
 .editor-toolbar { width: 10rem; }
-.editor-toolbar .editor-actions button:first-child { background: rgb(255 250 244 / 90%); }
-.bouquet-empty-tree .editor-toolbar { display: none; }
-.bouquet-editor .bouquet-welcome { position: absolute; inset: 0; padding: 0; }
-.bouquet-editor .bouquet-welcome > div { width: min(24rem, calc(100vw - 3rem)); background: rgb(255 250 244 / 92%); }
+.bouquet-shared { --stage-bottom: 3rem; }
+.customize-button { width: 100%; }
 .gallery-heading { background: #fffd; border-radius: 2rem; padding: .5rem .875rem; box-shadow: 0 0 0 1px #0001; }
 .bouquet-gallery [role="status"] { background: #fffaf4; box-shadow: 0 4px 20px #35081110; }
 .bouquet-gallery [role="status"] a { color: var(--primary); }
@@ -44,7 +42,7 @@ button:not(:disabled) { cursor: pointer; }
 .media-remove { opacity: 1; }
 
 .bouquet-tree-editing-item {
-  --stage-bottom: 9rem;
+  --stage-bottom: 10.5rem;
 }
 
 .tree-customize-panel {
@@ -128,10 +126,6 @@ button:not(:disabled) { cursor: pointer; }
   color: #fff6e8;
 }
 
-.tree-customize-panel .ornament-hint {
-  color: rgb(0 0 0 / 74%);
-}
-
 .ornament-slots {
   display: grid;
   grid-auto-flow: column;
@@ -212,9 +206,9 @@ button:not(:disabled) { cursor: pointer; }
 }
 
 @media (max-width: 767px), (max-width: 1023px) and (max-height: 500px) {
-  .bouquet-editor { --stage-bottom: calc(8rem + env(safe-area-inset-bottom)); }
+  .bouquet-editor { --stage-bottom: calc(10rem + env(safe-area-inset-bottom)); }
   .bouquet-tree-editing-item {
-    --stage-bottom: calc(15rem + env(safe-area-inset-bottom));
+    --stage-bottom: calc(13.5rem + env(safe-area-inset-bottom));
   }
   .tree-customize-panel {
     right: max(0.75rem, env(safe-area-inset-right));
@@ -228,23 +222,28 @@ button:not(:disabled) { cursor: pointer; }
   }
 
   .bouquet-editor { --stage-top: calc(7.75rem + env(safe-area-inset-top)); }
-  .bouquet-empty-tree { --stage-bottom: calc(3rem + env(safe-area-inset-bottom)); }
   .bouquet-shared { --stage-bottom: calc(13rem + env(safe-area-inset-bottom)); }
   .bouquet-logo { left: max(1rem, env(safe-area-inset-left)); }
   .bouquet-editor .bouquet-turtle img { width: 2.25rem; height: 2.25rem; }
-  .bouquet-editor .bouquet-welcome > div { width: min(19rem, calc(100vw - 3rem)); }
-  .editor-toolbar { width: auto; background: rgb(255 250 244 / 96%); }
-  .editor-toolbar .editor-actions button:first-child { background: #0001; }
-  .ornament-tools { position: static; align-self: center; width: min(38rem, 100%); transform: none; }
+  .editor-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: auto;
+    gap: .5rem;
+    background: rgb(255 250 244 / 96%);
+  }
+  .customize-button { background: #0001; height: 3rem; }
+  .ornament-tools { position: static; grid-column: 1 / -1; justify-self: center; width: min(38rem, 100%); transform: none; }
+  .ornament-tools .ornament-slot, .ornament-tools .ornament-scroll { background-color: #3508110c; }
+  .ornament-tools .ornament-slot:focus-visible { outline-color: var(--primary); }
   .bouquet-dark-canvas .ornament-hint { color: rgb(0 0 0 / 74%); }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .bouquet-title { top: .25rem; width: min(45vw, 26rem); }
-  .bouquet-editor { --stage-top: 3.5rem; --stage-bottom: 4.5rem; }
-  .bouquet-empty-tree { --stage-bottom: .5rem; }
-  .editor-toolbar { flex-direction: row; align-items: center; }
-  .bouquet-tree-editing-item .editor-toolbar { flex-direction: column; max-height: 50dvh; overflow: auto; }
-  .bouquet-tree-editing-item { --stage-bottom: 50dvh; }
-  .bouquet-welcome > div { flex-shrink: 0; }
+  .bouquet-editor { --stage-top: 3.5rem; --stage-bottom: 7rem; }
+  .editor-toolbar { grid-template-columns: minmax(0, 1fr) 8rem 8rem; align-items: center; }
+  .ornament-tools { grid-column: 1; }
+  .bouquet-tree-editing-item { --stage-bottom: 10rem; }
+  .customize-button { padding-inline: .25rem; }
   .bouquet-shared > .pointer-events-none { max-width: 28vw; left: auto; }
 }

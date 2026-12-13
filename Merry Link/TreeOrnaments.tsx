@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Link2 } from "lucide-react";
-import { GIFT_WRAP_IMAGES } from "./artwork";
-import { TREE_DECORATIONS, ornamentSource, type OrnamentId } from "./ornaments";
+import { GIFT_WRAPS, TREE_DECORATIONS, ornamentSource, type OrnamentId } from "./ornaments";
 
 export function OrnamentIcon({ id, size = 40, className }: { id: OrnamentId; size?: number; className?: string }) {
   return (
@@ -60,7 +59,7 @@ export function OrnamentHotbar({
   return (
     <div id="tree-ornament-hotbar" className="ornament-hotbar" data-restyling={restyling ? "" : undefined} role="group" aria-labelledby="tree-ornament-hint">
       <span id="tree-ornament-hint" className="ornament-hint rounded-full px-3 py-1 text-xs font-medium" aria-live="polite">
-        {restyling ? "Choose a decoration" : "Choose a decoration, then add a link"}
+        {restyling ? "Change the gift or ornament" : "Pick a gift or ornament to add a link"}
       </span>
       <div className="ornament-carousel">
         <button type="button" className="ornament-scroll canvas-control" aria-label="Previous decorations" disabled={atStart} onClick={() => scroll(-1)}>
@@ -90,25 +89,23 @@ export function OrnamentHotbar({
   );
 }
 
-const GIFT_WRAP_LABELS = ["Classic", "Evergreen", "Cranberry", "Snowflake", "Candy stripe"];
-
-export function GiftWrapHotbar({ selected, onSelect }: { selected: number; onSelect: (index: number) => void }) {
+export function GiftWrapHotbar({ selected, onSelect }: { selected: OrnamentId | null; onSelect: (id: OrnamentId) => void }) {
   return (
     <div id="tree-ornament-hotbar" className="ornament-hotbar" data-restyling="" role="group" aria-labelledby="gift-wrap-hint">
       <span id="gift-wrap-hint" className="ornament-hint rounded-full px-3 py-1 text-xs font-medium" aria-live="polite">
-        Choose wrapping
+        {selected === null ? "Pick a gift to add a link" : "Change the wrapping"}
       </span>
       <div className="ornament-slots">
-        {GIFT_WRAP_IMAGES.map((src, index) => (
+        {GIFT_WRAPS.map(({ id, src, label }, index) => (
           <button
             key={src}
             type="button"
             className="ornament-slot canvas-control bg-[#E6E6E6]/50 backdrop-blur-md"
-            aria-label={`${GIFT_WRAP_LABELS[index]} wrapping`}
-            aria-pressed={selected === index}
+            aria-label={label}
+            aria-pressed={selected === id}
             aria-keyshortcuts={String(index + 1)}
-            title={`${GIFT_WRAP_LABELS[index]} wrapping (${index + 1})`}
-            onClick={() => onSelect(index)}
+            title={`${label} (${index + 1})`}
+            onClick={() => onSelect(id)}
           >
             <img src={src} alt="" width={40} height={40} className="ornament-slot-icon" draggable={false} />
           </button>

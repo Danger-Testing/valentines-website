@@ -10,7 +10,7 @@ const server = await createServer({
 after(() => server.close());
 const { arrangementPayload, readArrangement } = await server.ssrLoadModule("@/lib/app-save-bouquet");
 const { matchesArrangement, validDraft } = await server.ssrLoadModule("@/lib/drafts");
-const { decorationSource } = await server.ssrLoadModule("/ornaments.ts");
+const { decorationSource, isGift } = await server.ssrLoadModule("/ornaments.ts");
 
 const link = {
   id: "song", type: "link", mediaId: "https://example.org",
@@ -40,4 +40,15 @@ test("unknown artwork and ornament names cannot load external resources", () => 
   const saved = readArrangement({ kind: "bouquet", data: { image_url, items } });
   assert.equal(saved.image_url, "/christmas/tree.webp");
   assert.match(decorationSource(saved.items[0], false), /^\/christmas\/ornaments\/[a-z-]+\.webp$/);
+});
+
+test("mixed trees preserve the chosen wrapping and reveal a real ornament", () => {
+  const gift = { ...link, id: "surprise", ornamentId: "gift-evergreen", giftWrapIndex: 0 };
+  const { items } = readArrangement({ kind: "bouquet", data: { items: [gift, link] } });
+  assert.equal(isGift(items[0], false), true);
+  assert.equal(isGift(items[1], false), false);
+  assert.equal(isGift(items[1], true), true);
+  assert.equal(decorationSource(items[0], true), "/christmas/present-evergreen.webp");
+  assert.match(decorationSource(items[0], false), /^\/christmas\/ornaments\//);
+  assert.equal(decorationSource(items[1], false), "/christmas/ornaments/star.webp");
 });

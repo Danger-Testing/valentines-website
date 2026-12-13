@@ -383,7 +383,7 @@ function Gallery({ player }: { player: Player }) {
         </div>
       )}
 
-      <div className="absolute bottom-5 inset-x-4 z-10 flex flex-wrap items-center justify-center gap-2 text-sm">
+      <div className="pointer-events-none absolute bottom-5 inset-x-4 z-10 flex flex-wrap items-center justify-center gap-2 text-sm">
         {error && bouquets.length > 0 && (
           <p role="alert" className="w-full text-center bg-white p-2">
             More bouquets couldn’t be loaded. Try again below.
@@ -393,7 +393,7 @@ function Gallery({ player }: { player: Player }) {
           <button
             disabled={loadingMore}
             onClick={loadMore}
-            className="text-[11px] tracking-[0.16em] uppercase text-black/60 underline underline-offset-4 px-4 py-3 disabled:opacity-50"
+            className="pointer-events-auto text-[11px] tracking-[0.16em] uppercase text-black/60 underline underline-offset-4 px-4 py-3 disabled:opacity-50"
           >
             {loadingMore ? "Loading…" : "Load more"}
           </button>

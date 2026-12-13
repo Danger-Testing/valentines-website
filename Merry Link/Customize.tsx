@@ -3,8 +3,6 @@ import { ArrowLeft, Link2, Sparkles, X } from "lucide-react";
 import type { SceneProps } from "../src/app/use-scene";
 import type { MediaItem } from "@/lib/bouquet";
 import { CHRISTMAS_ARTWORK, DEFAULT_BOUQUET_BACKGROUND } from "./artwork";
-import { OrnamentHotbar } from "./TreeOrnaments";
-import type { OrnamentId } from "./ornaments";
 import { CURATED_BUCKETS } from "./suggestions";
 
 const BACKGROUND_PRESETS = [
@@ -17,8 +15,7 @@ const BACKGROUND_PRESETS = [
 type Suggestion = Pick<MediaItem, "mediaId" | "type" | "label">;
 
 export function Customize({ artwork, background: bgColor, setBackground: setBgColor, setArtwork,
-  customize, choose, suggest }: SceneProps & {
-    choose: (id: OrnamentId) => void;
+  customize, suggest }: SceneProps & {
     suggest: (media: Suggestion) => void;
   }) {
   const [browse, setBrowse] = useState(false);
@@ -99,7 +96,6 @@ export function Customize({ artwork, background: bgColor, setBackground: setBgCo
           <p className="mb-2 text-sm font-medium">Background color</p>
           {backgroundColors}
         </div>
-        {artwork !== "present" && <OrnamentHotbar selected={null} restyling={false} onSelect={choose} />}
         <button type="button" onClick={() => setBrowse(true)} className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg bg-black/5 px-3 text-sm font-medium hover:bg-black/10">
           <Sparkles aria-hidden="true" className="size-4" /> Browse suggested links
         </button>

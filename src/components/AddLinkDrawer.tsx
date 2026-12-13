@@ -128,8 +128,9 @@ export function AddLinkDrawer({
           </div>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 id="url-modal-title" className="flex items-center gap-2 font-medium text-black">
-              {decoration} Add a link
+              Add a link
             </h2>
+            {decoration}
           </div>
 
           <div className="bouquet-field mb-3 flex w-full items-center gap-2 py-3">

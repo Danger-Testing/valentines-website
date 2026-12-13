@@ -1,6 +1,6 @@
 import { artworkSize, type ArtworkInput } from "@/lib/bouquet-artwork";
 import { CHRISTMAS_ARTWORK, DEFAULT_BOUQUET_BACKGROUND } from "./artwork";
-import { decorationSource } from "./ornaments";
+import { decorationSource, isGift } from "./ornaments";
 
 // Match the editor's centered 3:4 stage and draw only bundled decorations.
 // Link targets never become image sources or appear on wrapped gifts.
@@ -9,7 +9,7 @@ export async function renderChristmasPreview(input: ArtworkInput): Promise<Blob>
   const gifts = art.id === "present";
   const items = input.items ?? [];
   const images = new Map<string, HTMLImageElement>();
-  const sources = items.map(item => decorationSource(item, gifts));
+  const sources = items.map(item => decorationSource(item, isGift(item, gifts)));
   if (!gifts) sources.push(art.src);
   await Promise.all([...new Set(sources)].map(async src => {
     const image = new Image();
@@ -41,7 +41,7 @@ export async function renderChristmasPreview(input: ArtworkInput): Promise<Blob>
     draw(sources[0], width / 2, artworkSize / 2, width * 0.85, width * 0.85, items[0].rotation);
   }
   if (!gifts || items.length > 1) items.forEach((item, i) => {
-    const size = (gifts ? 120 : 112) * item.scale * width / 900;
+    const size = (isGift(item, gifts) ? 120 : 112) * item.scale * width / 900;
     draw(sources[i], width * item.x / 100, artworkSize * item.y / 100, size, size, item.rotation);
   });
   return new Promise((resolve, reject) => canvas.toBlob(blob => {

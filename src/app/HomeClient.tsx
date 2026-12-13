@@ -1257,7 +1257,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                   role="button"
                   tabIndex={0}
                   aria-label={scene?.label(item) ?? `Open ${item.label || (item.type === "link" ? "website" : item.type)}${isViewingShared ? "" : ". Use arrow keys to move while editing."}`}
-                  title={item.label}
+                  title={scene ? undefined : item.label}
                   onKeyDown={(event) => {
                     if (event.target !== event.currentTarget) return;
                     if (event.key === "Enter" || event.key === " ") {
@@ -1609,14 +1609,13 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
           </>}
           {/* Right column on mobile / Bottom on desktop: Add Link + Share */}
           <div className="editor-actions flex gap-2 md:flex-col md:gap-3 w-full md:flex-none justify-end md:justify-start">
-            {/* Add link button */}
-            <button
-              onClick={scene?.add ?? openLinkInput}
+            {!scene && <button
+              onClick={openLinkInput}
               aria-label="Add a link to your bouquet"
               className="h-12 w-full rounded-lg bouquet-control-surface transition-all flex items-center justify-center text-black cursor-pointer focus:outline-none focus:ring-2 focus:ring-black/30"
             >
-              <Plus aria-hidden="true" className="h-4 w-4 mr-2" /><span className="font-medium text-sm md:text-base">{scene ? "Add a link" : "Add Link"}</span>
-            </button>
+              <Plus aria-hidden="true" className="h-4 w-4 mr-2" /><span className="font-medium text-sm md:text-base">Add Link</span>
+            </button>}
 
             {/* Share button */}
             <button
@@ -1823,7 +1822,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
       {/* URL Input Drawer (slides up from bottom) */}
       {showInput && (
         <AddLinkDrawer
-          decoration={scene?.inputIcon}
+          decoration={scene?.inputDecoration}
           player={danger.client} viewerId={danger.viewerId}
           isLink={(value) => parseUrl(value) !== null}
           onSubmitUrl={handleUrlSubmit}

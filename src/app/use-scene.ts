@@ -32,11 +32,10 @@ export type Scene = {
   create: (item: MediaItem, position?: Point) => MediaItem;
   activate: (item: MediaItem) => void;
   deselect: () => void;
-  add: () => void;
   marker: (item: MediaItem) => ReactNode;
   label: (item: MediaItem) => string;
   details: (item: MediaItem) => ReactNode;
-  inputIcon: ReactNode;
+  inputDecoration: ReactNode;
 };
 
 // The flower editor is the default. A separate build can supply a scene

@@ -1,5 +1,4 @@
 import type { MediaItem } from "@/lib/bouquet";
-import { GIFT_WRAP_IMAGES } from "./artwork";
 
 const ORNAMENTS = {
   bauble: { id: "bauble", label: "Ribbon bauble" },
@@ -23,6 +22,9 @@ const GIFTS = {
   snowflake: { id: "gift-snowflake", label: "Snowflake gift", src: "/christmas/present-snowflake.webp" },
   "candy-stripe": { id: "gift-candy-stripe", label: "Candy stripe gift", src: "/christmas/present-candy-stripe.webp" },
 } as const;
+
+// This order is the giftWrapIndex used in existing Danger saves.
+export const GIFT_WRAPS = Object.values(GIFTS);
 
 export const TREE_ORNAMENTS = [
   ORNAMENTS.bauble,
@@ -120,9 +122,20 @@ export function ornamentSource(id: OrnamentId) {
   return decoration && "src" in decoration ? decoration.src : `/christmas/ornaments/${id}.webp`;
 }
 
+export function isGift(item: MediaItem, presentsOnly: boolean) {
+  return presentsOnly || GIFT_WRAPS.some(gift => gift.id === item.ornamentId);
+}
+
+export function giftStyle(item: MediaItem) {
+  // Older trees saved gift-shaped decorations with an unrelated default
+  // wrap index. Prefer the actual decoration the sender picked.
+  return GIFT_WRAPS.find(option => option.id === item.ornamentId) ??
+    GIFT_WRAPS[item.giftWrapIndex ?? 0] ?? GIFT_WRAPS[0];
+}
+
 export function decorationSource(item: MediaItem, wrapped: boolean) {
-  if (wrapped) return GIFT_WRAP_IMAGES[item.giftWrapIndex ?? 0] ?? GIFT_WRAP_IMAGES[0];
-  return ornamentSource(getLinkOrnamentId(item.id, item.ornamentId));
+  if (wrapped) return giftStyle(item).src;
+  return ornamentSource(getLinkOrnamentId(item.id, isGift(item, false) ? undefined : item.ornamentId));
 }
 
 export function nextGiftPosition(items: MediaItem[]) {

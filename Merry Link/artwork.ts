@@ -6,15 +6,6 @@ export const CHRISTMAS_ARTWORK = [
   { id: "snow-globe", src: "/christmas/snow-globe.webp", label: "Snow globe" },
 ] as const;
 
-export const GIFT_WRAP_IMAGES = [
-  CLASSIC_PRESENT_IMAGE,
-  "/christmas/present-evergreen.webp",
-  "/christmas/present-cranberry.webp",
-  "/christmas/present-snowflake.webp",
-  "/christmas/present-candy-stripe.webp",
-] as const;
-
-export const DEFAULT_ARTWORK = "tree";
 export const DEFAULT_BOUQUET_BACKGROUND = "#350811";
 
 export function needsLightInk(background: string): boolean {
