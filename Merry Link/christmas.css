@@ -34,6 +34,35 @@ button:not(:disabled) { cursor: pointer; }
 .editor-toolbar { width: 10rem; }
 .bouquet-shared { --stage-bottom: 3rem; }
 .tree-note { overflow-wrap: anywhere; }
+.tree-audio {
+  position: fixed;
+  z-index: 40;
+  top: max(1.5rem, env(safe-area-inset-top));
+  right: calc(5.5rem + env(safe-area-inset-right));
+  display: flex;
+  background: #fffaf4f2;
+  padding: .2rem;
+  gap: .125rem;
+  border-radius: 2rem;
+  box-shadow: 0 2px 12px #35081121;
+}
+.tree-audio button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0 .65rem;
+  border-radius: 2rem;
+  font-size: .8125rem;
+  color: #350811a6;
+}
+.tree-audio button[aria-pressed="true"] { color: #fffaf4; background: var(--primary); }
+.tree-audio button[aria-pressed="false"] svg { opacity: .65; }
+@media (min-width: 768px) and (max-width: 820px), (max-width: 720px) and (max-height: 500px) and (orientation: landscape) {
+  .tree-audio button span { display: none; }
+}
 @media (min-width: 768px) {
   .tree-note {
     --tree-half: min(450px, (100dvh - var(--stage-top) - var(--stage-bottom)) * .375);
@@ -272,6 +301,7 @@ button:not(:disabled) { cursor: pointer; }
   .bouquet-shared:has(.tree-note) { --stage-bottom: calc(8.5rem + 18dvh + env(safe-area-inset-bottom)); }
   .bouquet-logo { left: max(1rem, env(safe-area-inset-left)); }
   .bouquet-editor .bouquet-turtle img { width: 2.25rem; height: 2.25rem; }
+  .tree-audio { top: max(.75rem, env(safe-area-inset-top)); right: calc(3.75rem + env(safe-area-inset-right)); }
   .editor-toolbar {
     display: grid;
     grid-template-columns: 1.2fr 1fr 1fr;
@@ -289,6 +319,7 @@ button:not(:disabled) { cursor: pointer; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .bouquet-title { top: .25rem; width: min(45vw, 26rem); }
+  .tree-audio { top: .25rem; }
   .bouquet-editor { --stage-top: 3.5rem; --stage-bottom: 7rem; }
   .editor-toolbar { grid-template-columns: minmax(0, 1fr) 6.5rem 5.5rem 5rem; align-items: center; }
   .ornament-tools { grid-column: 1; }

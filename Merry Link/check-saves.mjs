@@ -2,6 +2,7 @@ import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "vite";
 import { createElement } from "react";
+import { stat } from "node:fs/promises";
 import { renderToStaticMarkup } from "react-dom/server";
 
 // Resolve the shared modules with the same theme aliases as the browser.
@@ -100,4 +101,21 @@ test("creator preview starts wrapped and keeps the recipient's create button out
   const shared = renderToStaticMarkup(createElement(Recipient));
   assert.match(shared, /Make your own tree/);
   assert.doesNotMatch(shared, /Recipient preview/);
+});
+
+test("tree audio is available to recipients and previews, with no autoplay or editor audio", async () => {
+  const { useScene } = await server.ssrLoadModule("/use-scene.tsx");
+  function Panels({ viewing, recipientPreview }) {
+    return useScene({ items: [link], artwork: "tree", background: "#350811", viewing, recipientPreview }).panels;
+  }
+  assert.doesNotMatch(renderToStaticMarkup(createElement(Panels, { viewing: false })), /<audio/);
+  for (const recipientPreview of [undefined, { backLabel: "Back to editing", close: () => {} }]) {
+    const html = renderToStaticMarkup(createElement(Panels, { viewing: true, recipientPreview }));
+    assert.match(html, /aria-label="Christmas music"/);
+    assert.match(html, /aria-label="Sound effects"/);
+    assert.doesNotMatch(html, /autoplay/i);
+    const clips = [...html.matchAll(/<audio [^>]*src="([^"]+)"/g)].map(match => match[1]);
+    assert.deepEqual(clips, ["/christmas/jingle-bells.mp3", "/christmas/unwrap.mp3", "/christmas/chime.mp3"]);
+    for (const clip of clips) assert.ok((await stat("public" + clip)).size > 0);
+  }
 });
