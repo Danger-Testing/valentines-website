@@ -25,7 +25,8 @@ export function useScene(props: SceneProps): Scene {
   const pendingDecoration = pending && getOrnament(pending);
   const deselect = () => { select(undefined); expand(undefined); };
   const create: Scene["create"] = (item, position) => {
-    deselect();
+    expand(undefined);
+    select(item.id);
     const choice = props.inputOpen ? pending : undefined;
     const wrapIndex = GIFT_WRAPS.findIndex(gift => gift.id === choice);
     return {

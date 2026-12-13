@@ -4,7 +4,9 @@ The Christmas edition of Link Bouquet. This directory builds its own editor and 
 
 New creations use the Christmas tree. Earlier gift-only and snow globe saves still open with their original artwork. Pick a gift or ornament below the tree to open Spotify with “Last Christmas” selected. Guests see three suggested tracks. Signed-in users get live search results. Type or paste to replace the query.
 
-After adding a link, choose **Preview tree** in the editor or sharing form to try the whole tree as a recipient. Preview uses the current draft, including names and the holiday note, without creating a share link. Return to editing or sharing to keep working. Each new preview starts with every gift wrapped.
+Each new decoration starts selected. Move it, change its style, or choose **Preview link**. Choose **Done** or tap the background to add another decoration.
+
+Choose **Preview tree** in the editor or sharing form to try the whole tree as a recipient. Preview uses the current draft, including names and the holiday note, without creating a share link. Return to editing or sharing to keep working. Each new preview starts with every gift wrapped.
 
 Recipients tap a gift or ornament to reveal a preview on its branch. Tap the card for the full viewer, or tap elsewhere on the tree to leave a thumbnail. The editor's **Preview link** button shows a single card without changing the saved decoration.
 
