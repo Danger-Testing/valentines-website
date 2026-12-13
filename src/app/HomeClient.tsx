@@ -627,7 +627,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
   const scene = useScene({
     inputOpen: showInput, items, artwork: flowerImage, background: bgColor, viewing: isViewingShared,
     customizing: showStyle, blocked: Boolean(showInput || showModal || showNoteModal || shareUrl || isLoading || loadError),
-    setArtwork: setFlowerImage, setBackground: setBgColor, customize: setShowStyle,
+    setBackground: setBgColor, customize: setShowStyle,
     openInput: openLinkInput, preview: setShowModal, startNew: () => void openNewBouquet(),
     update: next => { checkpoint(); setItems(next); },
     sender: savedFromName, recipient: savedToName, note: savedNote,

@@ -2,7 +2,7 @@
 
 The Christmas edition of Link Bouquet. This directory builds its own editor and gallery and targets the **merry-linkmas** Danger listing. Install dependencies once at the repository root with Node 24 and `npm ci`. The parent project supplies Vite, React, the Danger SDK and the shared editor.
 
-Pick a gift or ornament below the tree, then paste or search for a link. Select an existing decoration to change its style while keeping the link. Recipients open ornaments directly. Tapping a gift unwraps just that gift, then tapping its ornament opens the link.
+New creations use the Christmas tree. Earlier gift-only and snow globe saves still open with their original artwork. Pick a gift or ornament below the tree, then paste or search for a link. Select an existing decoration to change its style while keeping the link. Recipients open ornaments directly. Tapping a gift unwraps just that gift, then tapping its ornament opens the link.
 
 From this directory:
 
@@ -20,7 +20,7 @@ npm run build
 npx @dangertesting/cli@0.3.0 deploy out --dry-run
 ```
 
-The build stages the four shared search handlers in the ignored `functions/` directory. The static output is in `out/`. Set Spotify and X credentials in the Merry Linkmas listing for those searches. Validate the app ID in the dry run against [danger.json](danger.json). The root project's production release script targets Link Bouquet and is not used here.
+The build stages the four shared search handlers in the ignored `functions/` directory. The static output is in `out/`. Spotify search uses the `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` secrets on the `searchSpotify` Danger function. The preview and live scopes are separate. Spotify and X searches require a signed-in Danger account. Guests can paste direct links. Validate the app ID in the dry run against [danger.json](danger.json). The root project's production release script targets Link Bouquet and is not used here.
 
 Danger registers [App Saves](app-saves.json) separately from code deployment. The Merry Linkmas listing already has version 1. For a new listing or a declaration change, verify the target and preserve all required kinds. Increment the version for changes. This setting applies immediately to both preview and live builds.
 

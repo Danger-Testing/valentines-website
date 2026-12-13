@@ -9,7 +9,6 @@ export type SceneProps = {
   customizing: boolean;
   blocked: boolean;
   inputOpen: boolean;
-  setArtwork: (id: string) => void;
   setBackground: (color: string) => void;
   customize: (open: boolean) => void;
   openInput: () => void;

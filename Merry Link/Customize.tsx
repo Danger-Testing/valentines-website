@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ArrowLeft, Link2, Sparkles, X } from "lucide-react";
 import type { SceneProps } from "../src/app/use-scene";
 import type { MediaItem } from "@/lib/bouquet";
-import { CHRISTMAS_ARTWORK, DEFAULT_BOUQUET_BACKGROUND } from "./artwork";
+import { DEFAULT_BOUQUET_BACKGROUND } from "./artwork";
 import { CURATED_BUCKETS } from "./suggestions";
 
 const BACKGROUND_PRESETS = [
@@ -14,7 +14,7 @@ const BACKGROUND_PRESETS = [
 
 type Suggestion = Pick<MediaItem, "mediaId" | "type" | "label">;
 
-export function Customize({ artwork, background: bgColor, setBackground: setBgColor, setArtwork,
+export function Customize({ background: bgColor, setBackground: setBgColor,
   customize, suggest }: SceneProps & {
     suggest: (media: Suggestion) => void;
   }) {
@@ -62,7 +62,7 @@ export function Customize({ artwork, background: bgColor, setBackground: setBgCo
       className="tree-customize-panel fixed z-50 flex flex-col gap-4 overflow-y-auto overscroll-contain rounded-2xl border border-white/60 bg-[#fffaf4] p-4 text-black shadow-2xl">
       <div className="flex items-center justify-between">
         {browse && <button aria-label="Back" className="p-3" onClick={() => setBrowse(false)}><ArrowLeft size={18} /></button>}
-        <h2 id="tree-style-title" className="font-medium">{browse ? "Inspiration from our friends." : "Customize your bouquet"}</h2>
+        <h2 id="tree-style-title" className="font-medium">{browse ? "Inspiration from our friends." : "Colors and links"}</h2>
         <button type="button" onClick={() => customize(false)} aria-label="Close customization" className="grid size-11 place-items-center rounded-full bg-black/5">
           <X aria-hidden="true" className="size-5" />
         </button>
@@ -85,13 +85,6 @@ export function Customize({ artwork, background: bgColor, setBackground: setBgCo
           ))}
         </div>
       </> : <>
-        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Artwork">
-          {CHRISTMAS_ARTWORK.map(({ id, src, label }) => (
-            <button key={id} aria-pressed={artwork === id} className="rounded-lg bg-black/5 p-2 text-xs aria-pressed:ring-2 ring-primary" onClick={() => setArtwork(id)}>
-              <img src={src} alt="" className="mx-auto mb-1 size-14 object-contain" />{label}
-            </button>
-          ))}
-        </div>
         <div role="group" aria-label="Background color">
           <p className="mb-2 text-sm font-medium">Background color</p>
           {backgroundColors}

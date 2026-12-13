@@ -2,6 +2,7 @@ const CLASSIC_PRESENT_IMAGE = "/christmas/present.webp";
 
 export const CHRISTMAS_ARTWORK = [
   { id: "tree", src: "/christmas/tree.webp", label: "Christmas tree" },
+  // Keep earlier drafts and shared links readable. New creations always start on the tree.
   { id: "present", src: CLASSIC_PRESENT_IMAGE, label: "Wrapped present" },
   { id: "snow-globe", src: "/christmas/snow-globe.webp", label: "Snow globe" },
 ] as const;
