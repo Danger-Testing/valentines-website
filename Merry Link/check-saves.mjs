@@ -1,0 +1,43 @@
+import { after, test } from "node:test";
+import assert from "node:assert/strict";
+import { createServer } from "vite";
+
+// Resolve the shared modules with the same theme aliases as the browser.
+const server = await createServer({
+  server: { middlewareMode: true, hmr: false, watch: null },
+  optimizeDeps: { noDiscovery: true },
+});
+after(() => server.close());
+const { arrangementPayload, readArrangement } = await server.ssrLoadModule("@/lib/app-save-bouquet");
+const { matchesArrangement, validDraft } = await server.ssrLoadModule("@/lib/drafts");
+const { decorationSource } = await server.ssrLoadModule("/ornaments.ts");
+
+const link = {
+  id: "song", type: "link", mediaId: "https://example.org",
+  x: 50, y: 43, scale: 0.8, rotation: 0, ornamentId: "star", giftWrapIndex: 2,
+};
+const draft = {
+  version: 1, items: [link], flowerImage: "tree", bgColor: "#350811",
+  fromName: "", toName: "", note: "", isGallery: false,
+};
+
+test("changing just the ornament or wrapping needs another Danger save", () => {
+  const payload = arrangementPayload({
+    image_url: "/christmas/tree.webp", items: draft.items, paths: [], bg_color: draft.bgColor,
+  });
+  const saved = readArrangement({ kind: "bouquet", ...payload });
+  assert.equal(validDraft(draft), true);
+  assert.equal(matchesArrangement(draft, saved), true);
+  assert.equal(matchesArrangement({ ...draft, items: [{ ...link, ornamentId: "moon" }] }, saved), false);
+  assert.equal(matchesArrangement({ ...draft, items: [{ ...link, giftWrapIndex: 1 }] }, saved), false);
+  assert.equal(decorationSource(saved.items[0], true), "/christmas/present-cranberry.webp");
+  assert.equal(decorationSource(saved.items[0], false), "/christmas/ornaments/star.webp");
+});
+
+test("unknown artwork and ornament names cannot load external resources", () => {
+  const image_url = "https://example.org/tracker";
+  const items = [{ ...link, ornamentId: image_url }];
+  const saved = readArrangement({ kind: "bouquet", data: { image_url, items } });
+  assert.equal(saved.image_url, "/christmas/tree.webp");
+  assert.match(decorationSource(saved.items[0], false), /^\/christmas\/ornaments\/[a-z-]+\.webp$/);
+});

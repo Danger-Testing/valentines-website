@@ -1,3 +1,4 @@
+import { theme } from "@/lib/theme";
 import { useEffect, useRef, useState } from "react";
 import { DangerError } from "@dangertesting/sdk";
 import type { ArtworkInput } from "@/lib/bouquet-artwork";
@@ -16,7 +17,7 @@ async function sendBouquet(save: Save, viewerId: number, delivery: Delivery) {
     const recipient = "email" in delivery.to ? delivery.to.email : "@" + delivery.to.handle;
     const payload = JSON.stringify([viewerId, save.id, recipient, delivery.message]);
     const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(payload)));
-    const key = "linkbouquet:delivery:" + Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
+    const key = `${theme.storage}:delivery:` + Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
     const requestId = sessionStorage.getItem(key) || crypto.randomUUID();
     sessionStorage.setItem(key, requestId);
     await save.send({ ...delivery, requestId });
@@ -46,7 +47,7 @@ export function BouquetShareHeader({ artwork, title, sender, details = false }: 
   }, [artwork]);
   return (
       <div className="mb-4 flex items-center gap-3">
-        <img alt="" className="size-12 shrink-0 rounded-lg object-contain" src={preview || artwork.image_url || "/flowers.png"} />
+        <img alt="" className="size-12 shrink-0 rounded-lg object-contain" src={preview || artwork.image_url || theme.artwork[0].src} />
         <div className="min-w-0">
           {details ? <h2 id="save-modal-title" className="wrap-anywhere text-xl font-medium">Share “{title}”</h2> : <strong>{title}</strong>}
           {sender?.handle && <p className="text-sm">From <a className="underline"
@@ -138,7 +139,7 @@ export function BouquetDelivery({ danger, save, recipientName, note, onSent }: {
       )}
       {noteTooLong && <p className="text-sm">To send this bouquet directly, shorten the bouquet note to 2,000 characters or fewer.</p>}
       <button type="button" disabled={noteTooLong || (!isEmail && !chosen)} onClick={() => void send()}
-        className="mt-3 rounded-lg bg-[#DB234F] py-3 text-white disabled:opacity-50">
+        className="mt-3 rounded-lg bg-[var(--action-color,#DB234F)] py-3 text-white disabled:opacity-50">
         {busy ? "Sending…" : chosen || isEmail ? "Send to " + query : "Send bouquet"}
       </button>
     </fieldset>

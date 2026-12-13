@@ -19,6 +19,8 @@ export interface MediaItem {
   type: MediaType;
   mediaId: string;
   label?: string;
+  ornamentId?: string;
+  giftWrapIndex?: number;
   x: number;
   y: number;
   rotation: number;

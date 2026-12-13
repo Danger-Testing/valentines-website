@@ -1,0 +1,44 @@
+import type { ReactNode } from "react";
+import type { MediaItem, Point } from "../lib/bouquet";
+
+export type SceneProps = {
+  items: MediaItem[];
+  artwork: string;
+  background: string;
+  viewing: boolean;
+  customizing: boolean;
+  blocked: boolean;
+  inputOpen: boolean;
+  setArtwork: (id: string) => void;
+  setBackground: (color: string) => void;
+  customize: (open: boolean) => void;
+  openInput: () => void;
+  startNew: () => void;
+  preview: (item: MediaItem) => void;
+  update: (items: MediaItem[]) => void;
+  sender: string | null;
+  recipient: string | null;
+  note: string | null;
+};
+
+export type Scene = {
+  className: string;
+  wordmark: ReactNode;
+  backdrop: ReactNode;
+  tools: ReactNode;
+  panels: ReactNode;
+  footer: ReactNode;
+  selected?: string;
+  create: (item: MediaItem, position?: Point) => MediaItem;
+  activate: (item: MediaItem) => void;
+  deselect: () => void;
+  add: () => void;
+  marker: (item: MediaItem) => ReactNode;
+  label: (item: MediaItem) => string;
+  details: (item: MediaItem) => ReactNode;
+  inputIcon: ReactNode;
+};
+
+// The flower editor is the default. A separate build can supply a scene
+// without duplicating the editor's SDK, gestures, or sharing lifecycle.
+export const useScene: (props: SceneProps) => Scene | null = () => null;

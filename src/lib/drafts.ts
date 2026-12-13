@@ -1,3 +1,4 @@
+import { theme } from "@/lib/theme";
 import type { BouquetData, MediaItem } from "./bouquet";
 
 export interface BouquetDraft {
@@ -14,9 +15,9 @@ export interface BouquetDraft {
 }
 
 /** The artwork a new bouquet starts with. */
-export const DEFAULT_FLOWER_IMAGE = "flowers";
+export const DEFAULT_FLOWER_IMAGE = theme.artwork[0].id;
 
-export const FLOWER_OPTIONS = ["flowers", "flowers2", "5", "1", "2", "3", "4", "6", "7"];
+export const FLOWER_OPTIONS = theme.artwork.map(option => option.id);
 
 export function isRaster(value: string) {
   return /^data:image\/(?:png|jpeg|webp);base64,[a-zA-Z0-9+/]+=*$/.test(value);
@@ -24,11 +25,17 @@ export function isRaster(value: string) {
 
 export function flowerSelection(url: string | null) {
   if (url && isRaster(url)) return url;
-  return FLOWER_OPTIONS.find(option => url === `/${option}.png`) ?? DEFAULT_FLOWER_IMAGE;
+  return theme.artwork.find(option => url === option.src)?.id ?? DEFAULT_FLOWER_IMAGE;
 }
 
 export function flowerUrl(selection: string) {
-  return isRaster(selection) ? selection : `/${selection}.png`;
+  return isRaster(selection) ? selection : theme.artwork.find(option => option.id === selection)?.src ?? theme.artwork[0].src;
+}
+
+export function validDecoration(item: { ornamentId?: unknown; giftWrapIndex?: unknown }) {
+  return (item.ornamentId === undefined || typeof item.ornamentId === "string") &&
+    (item.giftWrapIndex === undefined || (typeof item.giftWrapIndex === "number" &&
+      Number.isSafeInteger(item.giftWrapIndex) && item.giftWrapIndex >= 0));
 }
 
 export function validDraft(value: unknown): value is BouquetDraft {
@@ -43,6 +50,7 @@ export function validDraft(value: unknown): value is BouquetDraft {
         item &&
         typeof item.id === "string" &&
         typeof item.mediaId === "string" &&
+        validDecoration(item) &&
         [
           "youtube",
           "spotify",
@@ -76,18 +84,19 @@ export function matchesArrangement(draft: BouquetDraft, saved: BouquetData) {
     saved.items.length === draft.items.length && saved.items.every((item, index) => {
       const other = draft.items[index];
       return item.id === other.id && item.mediaId === other.mediaId && item.type === other.type &&
+        item.ornamentId === other.ornamentId && item.giftWrapIndex === other.giftWrapIndex &&
         item.label === other.label && item.x === other.x && item.y === other.y &&
         item.rotation === other.rotation && item.scale === other.scale;
     });
 }
 
-const draftPrefix = "linkbouquet:draft:v1:";
+const draftPrefix = `${theme.storage}:draft:v1:`;
 
 export function localDraftId(value: string | null) {
   return value && (value === "new" || /^local-[a-f0-9-]{36}$/.test(value)) ? value : null;
 }
 
-const lastLocalDraft = "linkbouquet:last-local-draft";
+const lastLocalDraft = `${theme.storage}:last-local-draft`;
 
 export function lastLocalDraftId() {
   try { return localDraftId(localStorage.getItem(lastLocalDraft)) || "new"; }
@@ -104,12 +113,12 @@ export function draftStorageKey(id: string) {
 
 // A local edit URL can survive reloads, bookmarks and an interrupted first save.
 export function bouquetSaveId(id: string, viewer: number | null) {
-  try { return localStorage.getItem(`linkbouquet:save:${viewer ?? "guest"}:${id}`); }
+  try { return localStorage.getItem(`${theme.storage}:save:${viewer ?? "guest"}:${id}`); }
   catch { return null; }
 }
 
 export function rememberBouquetSave(id: string, viewer: number | null, save: string) {
-  try { localStorage.setItem(`linkbouquet:save:${viewer ?? "guest"}:${id}`, save); }
+  try { localStorage.setItem(`${theme.storage}:save:${viewer ?? "guest"}:${id}`, save); }
   catch { /* The edit URL also identifies the save. */ }
 }
 
@@ -117,18 +126,18 @@ export function forgetBouquetSave(saveId: string) {
   try {
     localStorage.removeItem(draftStorageKey(saveId));
     for (const key of Object.keys(localStorage)) {
-      if (!key.startsWith("linkbouquet:save:") || localStorage.getItem(key) !== saveId) continue;
+      if (!key.startsWith(`${theme.storage}:save:`) || localStorage.getItem(key) !== saveId) continue;
       const localId = key.slice(key.lastIndexOf(":") + 1);
       localStorage.removeItem(key);
       localStorage.removeItem(draftStorageKey(localId));
-      localStorage.removeItem("linkbouquet:create:" + localId);
+      localStorage.removeItem(`${theme.storage}:create:` + localId);
     }
   } catch { /* Danger has already deleted the save. */ }
 }
 
 export function bouquetRequestId(id: string) {
   if (id.startsWith("local-")) return id.slice(6);
-  const key = "linkbouquet:create:" + id;
+  const key = `${theme.storage}:create:` + id;
   const next = crypto.randomUUID();
   try {
     const prior = localStorage.getItem(key);
@@ -162,7 +171,7 @@ export function readDraft(key: string): BouquetDraft | null {
   }
 }
 
-export const DEFAULT_BOUQUET_NOTE = "A few links I thought you’d enjoy.";
+export const DEFAULT_BOUQUET_NOTE = theme.note;
 
 export function editableBouquetNote(note: string) {
   return note === "Happy Valentine's Day!\nI love you like the internet!" ? DEFAULT_BOUQUET_NOTE : note;
@@ -176,7 +185,7 @@ export function isEmptyDraft(draft: BouquetDraft, defaultFrom = "") {
     !draft.toName &&
     editableBouquetNote(draft.note) === DEFAULT_BOUQUET_NOTE &&
     draft.flowerImage === DEFAULT_FLOWER_IMAGE &&
-    draft.bgColor === "#ffffff"
+    draft.bgColor === theme.background
   );
 }
 

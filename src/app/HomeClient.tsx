@@ -1,3 +1,5 @@
+import { useScene } from "@/app/use-scene";
+import { theme } from "@/lib/theme";
 import { BouquetNameStep } from "@/components/BouquetNameStep";
 import { BouquetDelivery, BouquetShareHeader } from "@/components/BouquetDelivery";
 import type { AppSaveHandle, AppSaveSnapshot } from "@dangertesting/sdk";
@@ -64,7 +66,7 @@ function BouquetTitleInput({ generated, custom, onChange }: {
 
 export function LoadingFallback() {
   return (
-    <div className="min-h-screen bg-white flex flex-col items-center justify-center gap-4">
+    <div className="bouquet-loading min-h-screen bg-white flex flex-col items-center justify-center gap-4">
       <div className="w-12 h-12 border-4 border-gray-200 border-t-black rounded-full animate-spin"></div>
       <p className="text-black font-medium">Loading...</p>
     </div>
@@ -74,7 +76,7 @@ export function LoadingFallback() {
 // A player reload recreates its iframe at the app root. Keep the current edit
 // route in this tab, scoped to the connected viewer.
 function rememberEditor(viewerId: number | null, saveId?: string | null) {
-  const key = `linkbouquet:editor:${viewerId ?? "guest"}`;
+  const key = `${theme.storage}:editor:${viewerId ?? "guest"}`;
   try {
     if (saveId === undefined) return sessionStorage.getItem(key);
     if (saveId) sessionStorage.setItem(key, saveId);
@@ -83,7 +85,7 @@ function rememberEditor(viewerId: number | null, saveId?: string | null) {
   return null;
 }
 
-const intentKey = "linkbouquet:sign-in-return";
+const intentKey = `${theme.storage}:sign-in-return`;
 function readShareIntent(): { id: string; action: string } | null {
   try {
     const intent = JSON.parse(sessionStorage.getItem(intentKey) || "null");
@@ -94,7 +96,7 @@ function readShareIntent(): { id: string; action: string } | null {
 export default function HomeClient() {
   const danger = useDangerPlayer();
   if (danger.phase === "opening") return <LoadingFallback />;
-  if (danger.phase === "failed") return <div role="alert" className="p-6">Couldn’t connect to Danger. <button onClick={danger.retry}>Try again</button></div>;
+  if (danger.phase === "failed") return <div role="alert" className="bg-white p-6">Couldn’t connect to Danger. <button onClick={danger.retry}>Try again</button></div>;
   return <ConnectedHome danger={danger} />;
 }
 
@@ -230,7 +232,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
   );
   const [flowerImage, setFlowerImage] = useState(initialDraft?.flowerImage || DEFAULT_FLOWER_IMAGE);
 
-  const [bgColor, setBgColor] = useState(initialDraft?.bgColor || "#ffffff");
+  const [bgColor, setBgColor] = useState(initialDraft?.bgColor || theme.background);
   const [shareStep, setShareStep] = useState<"name" | "details" | null>(null);
   const showNoteModal = shareStep !== null;
   const [note, setNote] = useState(
@@ -264,7 +266,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
   const normalizedDraft = useMemo(() => ({ ...draft, customTitle: customTitle.trim(), fromName: attribution.trim() }),
     [draft, customTitle, attribution]);
   const generatedTitle = freshBouquet && !attribution.trim()
-    ? "New Link Bouquet" : getBouquetTitle(attribution, toName);
+    ? theme.freshTitle : getBouquetTitle(attribution, toName);
   const title = customTitle.trim() || generatedTitle;
   const draftKey = activeSave ? draftStorageKey(activeSave.id) : initialDraftKey;
   const checkpoint = () =>
@@ -444,7 +446,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
           setSavedNote(result.note || null);
           setSavedFromName(result.from_name || null);
           setSavedToName(result.to_name || null);
-          setBgColor(draft?.bgColor || result.bg_color || "#ffffff");
+          setBgColor(draft?.bgColor || result.bg_color || theme.background);
           // Also set editable note/names if in edit mode
           if (isEditMode) {
             const existingNote = draft?.note ?? result.note ?? "";
@@ -507,7 +509,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     setSavedNote(updated.note || null);
     setSavedFromName(updated.from_name || null);
     setSavedToName(updated.to_name || null);
-    setBgColor(updated.bg_color || "#ffffff");
+    setBgColor(updated.bg_color || theme.background);
     setFlowerImage(flowerSelection(updated.image_url));
   });
   useEffect(() => activeSave?.subscribe(snapshot => receiveSave(snapshot)), [activeSave]);
@@ -622,6 +624,17 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     }
   };
 
+  const scene = useScene({
+    inputOpen: showInput, items, artwork: flowerImage, background: bgColor, viewing: isViewingShared,
+    customizing: showStyle, blocked: Boolean(showInput || showModal || showNoteModal || shareUrl || isLoading || loadError),
+    setArtwork: setFlowerImage, setBackground: setBgColor, customize: setShowStyle,
+    openInput: openLinkInput, preview: setShowModal, startNew: () => void openNewBouquet(),
+    update: next => { checkpoint(); setItems(next); },
+    sender: savedFromName, recipient: savedToName, note: savedNote,
+  });
+  const markerScale = scene ? Math.max(canvasScale, 0.55) : canvasScale;
+  const activateItem = scene?.activate ?? setShowModal;
+
   const addItem = (
     type: MediaType,
     mediaId: string,
@@ -637,7 +650,8 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
       rotation: 0,
       scale: 0.8,
     };
-    setItems((prev) => [...prev, newItem]);
+    const placed = scene?.create(newItem, position) ?? newItem;
+    setItems((prev) => [...prev, placed]);
   };
 
   const canAcceptCanvasDrop = () => {
@@ -703,6 +717,10 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     setShowInput(false);
     return true;
   };
+
+  const pasteLink = useEffectEvent((link: { type: MediaType; id: string }) => {
+    addItem(link.type, link.id, scene ? undefined : { x: 50, y: 50 });
+  });
 
   const itemDragRef = useRef<{
     gesture: PointerDrag;
@@ -837,19 +855,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
       const parsed = parseUrl(event.clipboardData?.getData("text/plain") || "");
       if (!parsed) return;
       event.preventDefault();
-      setUndoStack((previous) => [...previous.slice(-29), items]);
-      setItems((previous) => [
-        ...previous,
-        {
-          id: createId(),
-          type: parsed.type,
-          mediaId: parsed.id,
-          x: 50,
-          y: 50,
-          rotation: 0,
-          scale: 0.8,
-        },
-      ]);
+      pasteLink(parsed);
     };
     const handleEscape = (event: KeyboardEvent) => {
       if (
@@ -1117,13 +1123,13 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
           </h1>
           <p>{loadError}</p>
           <button
-            className="rounded-lg bg-[#DB234F] px-6 py-3 text-white"
+            className="rounded-lg bg-[var(--action-color,#DB234F)] px-6 py-3 text-white"
             onClick={() => location.reload()}
           >
             Try again
           </button>
           <a className="block underline" href="/" onClick={openEditor}>
-            Create a bouquet
+            {theme.create}
           </a>
         </div>
       </main>
@@ -1136,7 +1142,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
 
   return (
     <div
-      className={`bouquet-editor h-dvh min-h-0 relative overflow-hidden ${isViewingShared ? "bouquet-shared" : ""}`}
+      className={`bouquet-editor ${scene?.className ?? ""} h-dvh min-h-0 relative overflow-hidden ${isViewingShared ? "bouquet-shared" : ""}`}
       style={{ backgroundColor: bgColor }}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
@@ -1159,6 +1165,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
       )}
       {/* Canvas area - centered, always maintains 3:4 aspect ratio */}
       <div
+        onClick={event => { if (event.target === event.currentTarget) scene?.deselect(); }}
         className="bouquet-stage absolute inset-0 flex items-center justify-center overflow-hidden p-4"
       >
         <div
@@ -1169,8 +1176,9 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
               : ""
           }`}
         >
+          {scene?.backdrop}
           {/* Flowers background */}
-          {flowerImage !== "5" && (
+          {!scene && flowerImage !== "5" && (
             <div className="absolute inset-0">
               <img
                 src={flowerUrl(flowerImage)}
@@ -1191,7 +1199,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
           )}
 
           {/* Empty state prompt */}
-          {!isViewingShared && items.length === 0 && (
+          {!scene && !isViewingShared && items.length === 0 && (
             <div className="bouquet-welcome absolute inset-0 flex items-center justify-center pointer-events-none z-10">
               <div className="pointer-events-auto bg-white/75 backdrop-blur-md rounded-3xl px-4 py-6 sm:px-6 text-center max-w-[23rem] shadow-[0_12px_40px_rgba(0,0,0,0.08)]">
                 <p className="text-black/90 text-[1.125rem] sm:text-[1.25rem] font-bold tracking-[-0.015em] leading-snug text-balance mb-2">
@@ -1202,7 +1210,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                 </p>
                 <button
                   onClick={openLinkInput}
-                  className="min-h-11 rounded-xl bg-[#DB234F] hover:bg-[#c51e46] transition-colors px-6 py-3 text-sm font-medium text-white cursor-pointer"
+                  className="min-h-11 rounded-xl bg-[var(--action-color,#DB234F)] hover:bg-[#c51e46] transition-colors px-6 py-3 text-sm font-medium text-white cursor-pointer"
                 >
                   Add your first link
                 </button>
@@ -1227,7 +1235,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
               style={{
                 left: `${item.x}%`,
                 top: `${item.y}%`,
-                transform: `translate(-50%, -50%) rotate(${item.rotation}deg) scale(${item.scale * canvasScale})`,
+                transform: `translate(-50%, -50%) rotate(${item.rotation}deg) scale(${item.scale * markerScale})`,
                 touchAction: isViewingShared ? "manipulation" : "pinch-zoom",
                 userSelect: "none",
               }}
@@ -1248,13 +1256,13 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                 <div
                   role="button"
                   tabIndex={0}
-                  aria-label={`Open ${item.label || (item.type === "link" ? "website" : item.type)}${isViewingShared ? "" : ". Use arrow keys to move while editing."}`}
+                  aria-label={scene?.label(item) ?? `Open ${item.label || (item.type === "link" ? "website" : item.type)}${isViewingShared ? "" : ". Use arrow keys to move while editing."}`}
                   title={item.label}
                   onKeyDown={(event) => {
                     if (event.target !== event.currentTarget) return;
                     if (event.key === "Enter" || event.key === " ") {
                       event.preventDefault();
-                      setShowModal(item);
+                      activateItem(item);
                     }
                     if (
                       !isViewingShared &&
@@ -1303,12 +1311,12 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                       );
                     }
                   }}
-                  onClick={() => setShowModal(item)}
-                  className="cursor-pointer"
+                  onClick={() => activateItem(item)}
+                  className={scene?.selected === item.id ? "cursor-pointer selected-link-ornament rounded-xl" : "cursor-pointer"}
                 >
-                  {renderEmbed(item)}
+                  {scene ? scene.marker(item) : renderEmbed(item)}
                 </div>
-                {!isViewingShared && (
+                {!isViewingShared && (!scene || scene.selected === item.id) && (
                   <>
                     <button
                       onClick={(e) => {
@@ -1319,7 +1327,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                       style={
                         {
                           "--inverse-item-scale":
-                            1 / Math.max(0.05, item.scale * canvasScale),
+                            1 / Math.max(0.05, item.scale * markerScale),
                         } as React.CSSProperties
                       }
                       className="media-remove absolute -top-2 -right-2 w-8 h-8 rounded-full bouquet-control-surface border-2 border-[#EAEAEA] hover:bg-white/90 text-black flex items-center justify-center shadow-lg md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 transition-opacity focus:outline-none focus:ring-2 focus:ring-black/30"
@@ -1392,12 +1400,12 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
       {/* Header */}
       <a
         href="/"
-        aria-label="Link Bouquet home"
+        aria-label={theme.title + " home"}
         draggable={false}
         onClick={openEditor}
         className="bouquet-logo fixed top-3 left-3 sm:top-4 sm:left-4 md:top-6 md:left-6 z-20 cursor-pointer"
       >
-        <img
+        {scene?.wordmark ?? <img
           src="/logo.png"
           alt="Link Bouquet"
           width={500}
@@ -1412,7 +1420,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                 }
               : undefined
           }
-        />
+        />}
       </a>
 
       <div className="bouquet-title">
@@ -1474,8 +1482,9 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
         />
       </div>
 
+      {scene?.footer}
       {/* Note display bottom right - only on sharing page */}
-      {isViewingShared && (savedNote || savedFromName || savedToName) && (
+      {!scene && isViewingShared && (savedNote || savedFromName || savedToName) && (
         <div className="fixed bottom-4 right-4 md:bottom-6 md:right-6 z-40 max-w-xs md:max-w-sm">
           <div className="bouquet-control-surface rounded-xl p-4">
             {(savedFromName || savedToName) && (
@@ -1498,7 +1507,8 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
         </div>
       )}
 
-      {showStyle && (
+      {scene?.panels}
+      {!scene && showStyle && (
         <button
           type="button"
           tabIndex={-1}
@@ -1509,8 +1519,9 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
       )}
 
       {/* Bottom toolbar - only show when editing */}
-      {!isViewingShared && !shareUrl && (
-        <div className={`editor-toolbar fixed bottom-6 left-4 right-4 md:left-auto md:right-6 flex justify-between md:justify-start gap-3 md:flex-col md:w-36 ${showStyle ? "z-50" : "z-40"}`}>
+      {!isViewingShared && !shareUrl && !(scene && showStyle) && (
+        <div className={`editor-toolbar fixed bottom-6 left-4 right-4 md:left-auto md:right-6 flex justify-between md:justify-start gap-3 md:flex-col md:w-36 ${showStyle && !scene ? "z-50" : "z-40"}`}>
+          {scene ? scene.tools : <>
           <div className="mobile-tools flex items-center gap-2 md:hidden">
             <button onClick={() => setShowStyle(!showStyle)} aria-expanded={showStyle} aria-controls="bouquet-style" className="mobile-tool">
               <Flower2 aria-hidden="true" className="h-4 w-4" /> Style
@@ -1595,15 +1606,16 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
             </div>
           </div>
 
+          </>}
           {/* Right column on mobile / Bottom on desktop: Add Link + Share */}
           <div className="editor-actions flex gap-2 md:flex-col md:gap-3 w-full md:flex-none justify-end md:justify-start">
             {/* Add link button */}
             <button
-              onClick={openLinkInput}
+              onClick={scene?.add ?? openLinkInput}
               aria-label="Add a link to your bouquet"
               className="h-12 w-full rounded-lg bouquet-control-surface transition-all flex items-center justify-center text-black cursor-pointer focus:outline-none focus:ring-2 focus:ring-black/30"
             >
-              <Plus aria-hidden="true" className="h-4 w-4 mr-2" /><span className="font-medium text-sm md:text-base">Add Link</span>
+              <Plus aria-hidden="true" className="h-4 w-4 mr-2" /><span className="font-medium text-sm md:text-base">{scene ? "Add a link" : "Add Link"}</span>
             </button>
 
             {/* Share button */}
@@ -1618,10 +1630,10 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
               disabled={items.length === 0 || Boolean(checkingReceipt)}
               hidden={Boolean(saveSnapshot && !saveSnapshot.permissions.share)}
               aria-label="Share"
-              className="h-12 w-full rounded-lg bg-[#DB234F] hover:bg-[#B81D42] transition-all flex items-center justify-center text-white disabled:opacity-50 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#DB234F]/50"
+              className="h-12 w-full rounded-lg bg-[var(--action-color,#DB234F)] hover:bg-[var(--action-hover,#B81D42)] transition-all flex items-center justify-center text-white disabled:opacity-50 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#DB234F]/50"
             >
               <span className="font-medium text-sm md:text-base">
-                Share
+                {scene ? "Get share link" : "Share"}
               </span>
             </button>
           </div>
@@ -1680,8 +1692,8 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                     className="bouquet-field" />
                 </label>
               </div>
-              <label className="grid gap-1 text-sm text-black/65">Bouquet note
-              <textarea aria-label="Personal note" maxLength={10000} value={note}
+              <label className="grid gap-1 text-sm text-black/65">{scene ? "Holiday note" : "Bouquet note"}
+              <textarea aria-label="Personal note" placeholder={scene ? "Write a holiday note…" : undefined} maxLength={10000} value={note}
                 onChange={(e) => setNote(e.target.value)} rows={2}
                 className="bouquet-field block min-h-20 w-full resize-y leading-snug" />
               </label>
@@ -1690,7 +1702,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
               )}
               {danger.viewerId && !saveSnapshot?.sharing.showOnProfile && (
                 <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-2 text-sm text-black">
-                  <input type="checkbox" className="size-4 accent-[#DB234F]" checked={wantsToPublish}
+                  <input type="checkbox" className="size-4 accent-[var(--action-color,#DB234F)]" checked={wantsToPublish}
                     onChange={(event) => setWantsToPublish(event.target.checked)} />
                   Publish to Gallery
                 </label>
@@ -1704,7 +1716,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
             <div className="flex shrink-0 gap-3 px-5 pb-5 sm:px-6 sm:pb-6">
               <button type="button" disabled={isSaving} className="bouquet-control-surface flex-1 rounded-lg px-4 py-3 font-medium"
                 onClick={() => setShareStep(null)}>Back</button>
-              <button type="button" disabled={isSaving} className="flex-1 rounded-lg bg-[#DB234F] px-4 py-3 font-medium text-white disabled:opacity-50"
+              <button type="button" disabled={isSaving} className="flex-1 rounded-lg bg-[var(--action-color,#DB234F)] px-4 py-3 font-medium text-white disabled:opacity-50"
                 onClick={() => void handleShare(publishSelected)}>
                 {publishSelected ? (isSaving ? "Publishing…" : "Publish") : (isSaving ? "Preparing link…" : "Get share link")}
               </button>
@@ -1729,7 +1741,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
           >
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 id="share-modal-title" className="text-2xl font-medium leading-tight text-black">
-                {sentTo ? "Link bouquet sent!" : shareResult.published ? "Your bouquet is live" : "Your bouquet is ready"}
+                {sentTo ? "Bouquet sent!" : shareResult.published ? "Your bouquet is live" : "Your bouquet is ready"}
               </h2>
               <button type="button" onClick={() => closeShareDialog()} aria-label="Close share dialog"
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/5 text-black/60 hover:bg-black/10">
@@ -1746,7 +1758,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                   </div>
                 </div>
                 <button type="button" autoFocus onClick={closeShareDialog}
-                  className="justify-self-end rounded-lg bg-[#DB234F] px-5 py-3 font-medium text-white">Done</button>
+                  className="justify-self-end rounded-lg bg-[var(--action-color,#DB234F)] px-5 py-3 font-medium text-white">Done</button>
               </div>
             ) : (
               <>
@@ -1762,7 +1774,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                       <input aria-label="Your email" type="email" name="email" required autoComplete="email" maxLength={254} className="bouquet-field" placeholder="you@example.com" />
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-sm text-black/60">Sign in with Danger</span>
-                        <button type="submit" className="flex items-center gap-2 rounded-lg bg-[#DB234F] px-4 py-3 font-medium text-white hover:bg-[#B81D42]">
+                        <button type="submit" className="flex items-center gap-2 rounded-lg bg-[var(--action-color,#DB234F)] px-4 py-3 font-medium text-white hover:bg-[var(--action-hover,#B81D42)]">
                           <img src="/turtle.png" alt="" className="size-5 object-contain brightness-0 invert" />Continue
                         </button>
                       </div>
@@ -1811,6 +1823,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
       {/* URL Input Drawer (slides up from bottom) */}
       {showInput && (
         <AddLinkDrawer
+          decoration={scene?.inputIcon}
           player={danger.client} viewerId={danger.viewerId}
           isLink={(value) => parseUrl(value) !== null}
           onSubmitUrl={handleUrlSubmit}
@@ -1858,6 +1871,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
               className="max-w-[calc(100vw-2rem)] overflow-auto rounded-2xl bg-black"
               style={{ maxHeight: "calc(var(--dialog-height, 100dvh) - 7rem)" }}
             >
+              {scene?.details(showModal)}
               {renderEmbed(showModal, true)}
             </div>
           </div>

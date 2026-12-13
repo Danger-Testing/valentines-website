@@ -60,11 +60,12 @@ const SOURCES: Record<SearchSource, Source> = {
 };
 
 export function AddLinkDrawer({
-  player, viewerId,
+  player, viewerId, decoration,
   isLink,
   onSubmitUrl,
   onClose,
 }: {
+  decoration?: ReactNode;
   player: Player | null;
   viewerId: number | null;
   isLink: (value: string) => boolean;
@@ -126,8 +127,8 @@ export function AddLinkDrawer({
             <div className="w-12 h-1.5 bg-black/20 rounded-full" />
           </div>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 id="url-modal-title" className="font-medium text-black">
-              Add a link
+            <h2 id="url-modal-title" className="flex items-center gap-2 font-medium text-black">
+              {decoration} Add a link
             </h2>
           </div>
 
@@ -238,7 +239,7 @@ export function AddLinkDrawer({
           {isUrl && (
             <button
               type="submit"
-              className="flex-1 px-4 py-3 bg-[#DB234F] hover:bg-[#B81D42] text-white rounded-lg transition-colors font-medium cursor-pointer"
+              className="flex-1 px-4 py-3 bg-[var(--action-color,#DB234F)] hover:bg-[var(--action-hover,#B81D42)] text-white rounded-lg transition-colors font-medium cursor-pointer"
             >
               Add link
             </button>
