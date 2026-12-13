@@ -33,7 +33,15 @@ button:not(:disabled) { cursor: pointer; }
 .bouquet-switch:focus-visible, .bouquet-field:focus-within { outline-color: var(--primary); }
 .editor-toolbar { width: 10rem; }
 .bouquet-shared { --stage-bottom: 3rem; }
+.tree-note { overflow-wrap: anywhere; }
+@media (min-width: 768px) {
+  .tree-note {
+    --tree-half: min(450px, (100dvh - var(--stage-top) - var(--stage-bottom)) * .375);
+    max-width: clamp(10rem, 50vw - var(--tree-half) - 2rem, 24rem);
+  }
+}
 .customize-button { width: 100%; }
+.mobile-share-label { display: none; }
 .gallery-heading { background: #fffd; border-radius: 2rem; padding: .5rem .875rem; box-shadow: 0 0 0 1px #0001; }
 .bouquet-gallery [role="status"] { background: #fffaf4; box-shadow: 0 4px 20px #35081110; }
 .bouquet-gallery [role="status"] a { color: var(--primary); }
@@ -260,17 +268,20 @@ button:not(:disabled) { cursor: pointer; }
   }
 
   .bouquet-editor { --stage-top: calc(7.75rem + env(safe-area-inset-top)); }
-  .bouquet-shared { --stage-bottom: calc(13rem + env(safe-area-inset-bottom)); }
+  .bouquet-shared { --stage-top: 8.25rem; --stage-bottom: calc(8rem + env(safe-area-inset-bottom)); }
+  .bouquet-shared:has(.tree-note) { --stage-bottom: calc(8.5rem + 18dvh + env(safe-area-inset-bottom)); }
   .bouquet-logo { left: max(1rem, env(safe-area-inset-left)); }
   .bouquet-editor .bouquet-turtle img { width: 2.25rem; height: 2.25rem; }
   .editor-toolbar {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1.2fr 1fr 1fr;
     width: auto;
     gap: .5rem;
     background: rgb(255 250 244 / 96%);
   }
-  .customize-button { background: #0001; height: 3rem; }
+  .customize-button, .preview-tree-button { background: #0001; height: 3rem; padding-inline: .25rem; gap: .25rem; }
+  .tree-action-suffix { display: none; }
+  .mobile-share-label { display: inline; }
   .ornament-tools { position: static; grid-column: 1 / -1; justify-self: center; width: min(38rem, 100%); transform: none; }
   .ornament-tools .ornament-slot, .ornament-tools .ornament-scroll { background-color: #3508110c; }
   .ornament-tools .ornament-slot:focus-visible { outline-color: var(--primary); }
@@ -279,9 +290,15 @@ button:not(:disabled) { cursor: pointer; }
 @media (max-height: 500px) and (orientation: landscape) {
   .bouquet-title { top: .25rem; width: min(45vw, 26rem); }
   .bouquet-editor { --stage-top: 3.5rem; --stage-bottom: 7rem; }
-  .editor-toolbar { grid-template-columns: minmax(0, 1fr) 8rem 8rem; align-items: center; }
+  .editor-toolbar { grid-template-columns: minmax(0, 1fr) 6.5rem 5.5rem 5rem; align-items: center; }
   .ornament-tools { grid-column: 1; }
   .bouquet-tree-editing-item { --stage-bottom: 10rem; }
   .customize-button { padding-inline: .25rem; }
+  .bouquet-shared, .bouquet-shared:has(.tree-note) { --stage-top: 3.5rem; --stage-bottom: 3rem; }
   .bouquet-shared > .pointer-events-none { max-width: 28vw; left: auto; }
+  .tree-note { max-width: 100%; padding: .625rem; }
+  .bouquet-shared [role="status"] { display: none; }
+}
+@media (max-width: 359px) {
+  .customize-button svg, .preview-tree-button svg { display: none; }
 }

@@ -136,7 +136,7 @@ export function LinkOrnamentActions({
       </span>
       <span aria-hidden="true" className="h-5 w-px shrink-0 bg-black/10" />
       <button type="button" className={EDIT_ACTION} onClick={onPreview}>
-        Preview
+        Preview link
       </button>
       <button type="button" className={`${EDIT_ACTION} text-primary`} onClick={onDone}>
         Done

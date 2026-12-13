@@ -8,6 +8,7 @@ export type SceneProps = {
   artwork: string;
   background: string;
   viewing: boolean;
+  recipientPreview?: { backLabel: string; close: () => void };
   customizing: boolean;
   blocked: boolean;
   inputOpen: boolean;
@@ -33,6 +34,7 @@ export type Scene = {
   create: (item: MediaItem, position?: Point) => MediaItem;
   activate: (item: MediaItem) => void;
   deselect: () => void;
+  resetReveals: () => void;
   marker: (item: MediaItem) => ReactNode;
   markerStyle?: (item: MediaItem) => CSSProperties | undefined;
   label: (item: MediaItem) => string;

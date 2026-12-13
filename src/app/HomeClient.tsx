@@ -10,7 +10,7 @@ import type { BouquetEntry } from "@/components/DeleteBouquetDialog";
 import { BouquetLibrary } from "@/components/BouquetLibrary";
 import { BouquetSaveControls } from "@/components/BouquetSaveControls";
 import { useState, useRef, useCallback, useEffect, useEffectEvent, useMemo } from "react";
-import { Check, Copy, X, Flower2, Plus } from "lucide-react";
+import { Check, Copy, Eye, X, Flower2, Plus } from "lucide-react";
 import type { MediaItem, MediaType } from "@/lib/bouquet";
 import {
   DEFAULT_FLOWER_IMAGE,
@@ -234,7 +234,10 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
 
   const [bgColor, setBgColor] = useState(initialDraft?.bgColor || theme.background);
   const [shareStep, setShareStep] = useState<"name" | "details" | null>(null);
-  const showNoteModal = shareStep !== null;
+  // Preview only changes the presentation. Ownership and autosave stay with the editor.
+  const [previewing, setPreviewing] = useState(false);
+  const viewing = isViewingShared || previewing;
+  const showNoteModal = shareStep !== null && !previewing;
   const [note, setNote] = useState(
     editableBouquetNote(initialDraft?.note ?? DEFAULT_BOUQUET_NOTE),
   );
@@ -497,6 +500,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
       setNote(updated.note || "");
     } else if (!isViewingShared) {
       setIsViewingShared(true);
+      setPreviewing(false);
       setShareStep(null);
       setSentTo("");
       setShareResult(null);
@@ -624,14 +628,24 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     }
   };
 
+  function togglePreview() {
+    scene?.resetReveals();
+    setPreviewing(!previewing);
+  }
   const scene = useScene({
     player: danger.client,
-    inputOpen: showInput, items, artwork: flowerImage, background: bgColor, viewing: isViewingShared,
+    inputOpen: showInput, items, artwork: flowerImage, background: bgColor, viewing,
+    recipientPreview: previewing ? {
+      backLabel: shareStep ? "Back to sharing" : "Back to editing",
+      close: togglePreview,
+    } : undefined,
     customizing: showStyle, blocked: Boolean(showInput || showModal || showNoteModal || shareUrl || isLoading || loadError),
     setBackground: setBgColor, customize: setShowStyle,
     openInput: openLinkInput, preview: setShowModal, startNew: () => void openNewBouquet(),
     update: next => { checkpoint(); setItems(next); },
-    sender: savedFromName, recipient: savedToName, note: savedNote,
+    sender: previewing ? normalizedDraft.fromName : savedFromName,
+    recipient: previewing ? toName : savedToName,
+    note: previewing ? note : savedNote,
   });
   const markerScale = scene ? Math.max(canvasScale, 0.55) : canvasScale;
   const activateItem = scene?.activate ?? setShowModal;
@@ -659,7 +673,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
 
   const canAcceptCanvasDrop = () => {
     if (
-      isViewingShared ||
+      viewing ||
       showInput ||
       showStyle ||
       showNoteModal ||
@@ -739,7 +753,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
   ) => {
     suppressItemClick.current = false;
     if (
-      isViewingShared ||
+      viewing ||
       event.button !== 0 ||
       !event.isPrimary ||
       (event.target instanceof Element &&
@@ -842,7 +856,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
   useEffect(() => {
     const handlePasteEvent = (event: ClipboardEvent) => {
       if (
-        isViewingShared ||
+        viewing ||
         showInput ||
         showStyle ||
         showNoteModal ||
@@ -865,7 +879,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
         (event.metaKey || event.ctrlKey) &&
         !event.shiftKey &&
         event.key.toLowerCase() === "z" &&
-        !isViewingShared &&
+        !viewing &&
         !showInput &&
         !showStyle &&
         !showNoteModal &&
@@ -886,6 +900,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
       }
       if (event.key !== "Escape" || isSaving) return;
       setShowModal(null);
+      if (previewing) return;
       setShowStyle(false);
       setShowInput(false);
       setShareStep(null);
@@ -900,7 +915,8 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
       window.removeEventListener("keydown", handleEscape);
     };
   }, [
-    isViewingShared,
+    viewing,
+    previewing,
     showInput,
     showStyle,
     showModal,
@@ -1061,6 +1077,11 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
   };
 
   function openEditor(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (previewing) {
+      event.preventDefault();
+      togglePreview();
+      return;
+    }
     if (danger.client?.player) rememberEditor(danger.viewerId, null);
     if (!danger.savedStateId || !danger.client?.player) return;
     event.preventDefault();
@@ -1145,7 +1166,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
 
   return (
     <div
-      className={`bouquet-editor ${scene?.className ?? ""} h-dvh min-h-0 relative overflow-hidden ${isViewingShared ? "bouquet-shared" : ""}`}
+      className={`bouquet-editor ${scene?.className ?? ""} h-dvh min-h-0 relative overflow-hidden ${viewing ? "bouquet-shared" : ""}`}
       style={{ backgroundColor: bgColor }}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
@@ -1229,9 +1250,9 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
             <div
               key={item.id}
               className={`absolute transition-shadow ${
-                !isViewingShared && dragging === item.id
+                !viewing && dragging === item.id
                   ? "cursor-grabbing z-30"
-                  : !isViewingShared
+                  : !viewing
                     ? "cursor-grab z-20 hover:z-30"
                     : "z-20"
               }`}
@@ -1239,7 +1260,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                 left: `${item.x}%`,
                 top: `${item.y}%`,
                 transform: `translate(-50%, -50%) rotate(${item.rotation}deg) scale(${item.scale * markerScale})`,
-                touchAction: isViewingShared ? "manipulation" : "pinch-zoom",
+                touchAction: viewing ? "manipulation" : "pinch-zoom",
                 userSelect: "none",
                 ...scene?.markerStyle?.(item),
               }}
@@ -1269,7 +1290,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                       activateItem(item);
                     }
                     if (
-                      !isViewingShared &&
+                      !viewing &&
                       [
                         "ArrowLeft",
                         "ArrowRight",
@@ -1320,7 +1341,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                 >
                   {scene ? scene.marker(item) : renderEmbed(item)}
                 </div>
-                {!isViewingShared && (!scene || scene.selected === item.id) && (
+                {!viewing && (!scene || scene.selected === item.id) && (
                   <>
                     <button
                       onClick={(e) => {
@@ -1428,10 +1449,10 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
       </a>
 
       <div className="bouquet-title">
-        {isViewingShared ? <h1 className="bouquet-control-surface" title={saveSnapshot?.title}>{saveSnapshot?.title}</h1> : (
+        {viewing ? <h1 className="bouquet-control-surface" title={previewing ? title : saveSnapshot?.title}>{previewing ? title : saveSnapshot?.title}</h1> : (
           <BouquetTitleInput generated={generatedTitle} custom={customTitle} onChange={setCustomTitle} />
         )}
-        {!showNoteModal && !shareUrl && danger.client && (
+        {!previewing && !showNoteModal && !shareUrl && danger.client && (
           <BouquetLibrary key={danger.viewerId ?? "guest"}
             currentDraft={knownSave ? undefined : draftId} currentSave={activeSave?.id}
             onDeleted={bouquetDeleted}
@@ -1523,7 +1544,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
       )}
 
       {/* Bottom toolbar - only show when editing */}
-      {!isViewingShared && !shareUrl && !(scene && showStyle) && (
+      {!viewing && !shareUrl && !(scene && (showStyle || showNoteModal)) && (
         <div className={`editor-toolbar fixed bottom-6 left-4 right-4 md:left-auto md:right-6 flex justify-between md:justify-start gap-3 md:flex-col md:w-36 ${showStyle && !scene ? "z-50" : "z-40"}`}>
           {scene ? scene.tools : <>
           <div className="mobile-tools flex items-center gap-2 md:hidden">
@@ -1611,7 +1632,11 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
           </div>
 
           </>}
-          {/* Right column on mobile / Bottom on desktop: Add Link + Share */}
+          {scene && <button type="button" onClick={togglePreview} disabled={!items.length}
+            aria-label="Preview tree" title="Preview as recipient"
+            className="preview-tree-button canvas-control inline-flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-medium disabled:opacity-50 md:bg-white/60">
+            <Eye aria-hidden="true" size={16} /><span>Preview<span className="tree-action-suffix"> tree</span></span>
+          </button>}
           <div className="editor-actions flex gap-2 md:flex-col md:gap-3 w-full md:flex-none justify-end md:justify-start">
             {!scene && <button
               onClick={openLinkInput}
@@ -1636,7 +1661,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
               className="h-12 w-full rounded-lg bg-[var(--action-color,#DB234F)] hover:bg-[var(--action-hover,#B81D42)] transition-all flex items-center justify-center text-white disabled:opacity-50 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#DB234F]/50"
             >
               <span className="font-medium text-sm md:text-base">
-                {scene ? "Get share link" : "Share"}
+                {scene ? <><span className="tree-action-suffix">Get share link</span><span className="mobile-share-label">Share</span></> : "Share"}
               </span>
             </button>
           </div>
@@ -1648,7 +1673,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
           {draftStatus}
         </p>
       )}
-      {syncError && !isViewingShared && <div role="alert" className="fixed bottom-3 left-1/2 z-50 max-w-sm -translate-x-1/2 rounded-lg bg-white p-3 text-sm">
+      {syncError && !viewing && <div role="alert" className="fixed bottom-3 left-1/2 z-50 max-w-sm -translate-x-1/2 rounded-lg bg-white p-3 text-sm">
         {syncError.message} {syncError instanceof BouquetEditConflict
           ? <button type="button" className="underline" onClick={keepBothBouquets}>Keep my edits as a new bouquet</button>
           : <button type="button" className="underline" onClick={() => setSyncAttempt(n => n + 1)}>Retry sync</button>}
@@ -1700,6 +1725,10 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                 onChange={(e) => setNote(e.target.value)} rows={2}
                 className="bouquet-field block min-h-20 w-full resize-y leading-snug" />
               </label>
+              {scene && <button type="button" disabled={isSaving} onClick={togglePreview}
+                className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium text-primary hover:bg-black/5">
+                <Eye aria-hidden="true" size={16} /> Preview tree
+              </button>}
               {danger.viewerId && activeSave && saveSnapshot?.sharing.showOnProfile && hasPendingChat(activeSave.id) && (
                 <button disabled={isSaving} className="my-2 underline" onClick={() => void handleShare(true)}>Retry publishing</button>
               )}

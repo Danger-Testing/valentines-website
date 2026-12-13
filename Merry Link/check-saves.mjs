@@ -79,3 +79,25 @@ test("a revealed song shows its saved title and destination before artwork loads
   assert.match(html, /open\.spotify\.com/);
   assert.doesNotMatch(html, /iframe|present\.webp/);
 });
+
+test("creator preview starts wrapped and keeps the recipient's create button out of the editor", async () => {
+  const { useScene } = await server.ssrLoadModule("/use-scene.tsx");
+  const gift = { ...link, ornamentId: "gift-classic" };
+  function Recipient({ recipientPreview }) {
+    const scene = useScene({
+      items: [gift], viewing: true, artwork: "tree", background: "#350811",
+      note: "For Mia", recipientPreview,
+    });
+    return createElement("div", { "aria-label": scene.label(gift) }, scene.marker(gift), scene.footer);
+  }
+  const preview = renderToStaticMarkup(createElement(Recipient, {
+    recipientPreview: { backLabel: "Back to sharing", close: () => {} },
+  }));
+  assert.match(preview, /Unwrap gift 1/);
+  assert.match(preview, /For Mia/);
+  assert.match(preview, /Back to sharing/);
+  assert.doesNotMatch(preview, /Make your own tree|example\.org/);
+  const shared = renderToStaticMarkup(createElement(Recipient));
+  assert.match(shared, /Make your own tree/);
+  assert.doesNotMatch(shared, /Recipient preview/);
+});

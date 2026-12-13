@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from "react";
-import { ArrowUpRight, Link2, Palette, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Link2, Palette, Sparkles } from "lucide-react";
 import type { Scene, SceneProps } from "../src/app/use-scene";
 import type { MediaItem } from "@/lib/bouquet";
 import { createId } from "@/lib/utils";
@@ -50,7 +50,11 @@ export function useScene(props: SceneProps): Scene {
   const shortcut = useEffectEvent((event: KeyboardEvent) => {
     if (blocked || customizing || event.metaKey || event.altKey || event.ctrlKey ||
         (event.target instanceof Element && event.target.closest("input, textarea, [contenteditable], [popover]"))) return;
-    if (event.key === "Escape") deselect();
+    if (event.key === "Escape") {
+      if (props.recipientPreview && !expanded) props.recipientPreview.close();
+      else deselect();
+      return;
+    }
     if (viewing || !/^[1-9]$/.test(event.key)) return;
     const index = Number(event.key) - 1;
     const choice = (gifts ? GIFT_WRAPS : TREE_DECORATIONS)[index];
@@ -69,6 +73,10 @@ export function useScene(props: SceneProps): Scene {
     ].filter(Boolean).join(" "),
     selected: active && !expanded ? active.id : undefined,
     deselect, create,
+    resetReveals() {
+      deselect();
+      markOpened(new Set());
+    },
     activate(item) {
       if (expanded === item.id) return preview(item);
       if (!viewing) {
@@ -91,8 +99,8 @@ export function useScene(props: SceneProps): Scene {
         {!gifts && <img src={art.src} alt={art.label} className="size-full object-contain select-none" draggable={false} fetchPriority="high" />}
       </div>
       {viewing && items.length > 0 && !opened.size && (
-        <p className="pointer-events-none absolute -bottom-6 left-1/2 z-10 w-max max-w-full -translate-x-1/2 rounded-full bg-[#fffaf4]/95 px-4 py-2 text-center text-sm text-black shadow-lg">
-          {giftItems.length === items.length ? "Tap a gift to unwrap" : giftItems.length ? "Tap a gift or ornament to preview its link" : "Tap an ornament to preview its link"}
+        <p className="pointer-events-none absolute top-full left-1/2 z-10 mt-1 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full bg-[#fffaf4]/95 px-4 py-2 text-center text-sm text-black shadow-lg">
+          {giftItems.length === items.length ? "Tap a gift to unwrap" : giftItems.length ? "Tap a gift or ornament" : "Tap an ornament to preview"}
         </p>
       )}
     </>,
@@ -141,7 +149,7 @@ export function useScene(props: SceneProps): Scene {
       </div>
       <button onClick={() => { deselect(); customize(true); }} aria-expanded={customizing}
         className="customize-button canvas-control inline-flex min-h-11 items-center justify-center gap-2 self-center rounded-lg px-3 text-sm font-medium md:bg-white/60">
-        <Palette size={16} /> Customize {tree ? "tree" : gifts ? "gifts" : "globe"}
+        <Palette size={16} /><span>Customize<span className="tree-action-suffix"> {tree ? "tree" : gifts ? "gifts" : "globe"}</span></span>
       </button>
     </>,
     panels: !viewing && customizing && <Customize {...props} suggest={media => {
@@ -149,15 +157,23 @@ export function useScene(props: SceneProps): Scene {
       customize(false);
     }} />,
     footer: viewing && <div className="pointer-events-none fixed bottom-4 inset-x-4 z-40 flex flex-col items-end gap-2.5 md:inset-x-auto md:right-6 md:bottom-6">
-      {(sender || recipient || note) && <div className="pointer-events-auto max-h-[18dvh] max-w-full overflow-auto rounded-2xl border border-white/60 bg-[#fffaf4]/95 p-4 text-black shadow-xl backdrop-blur-xl md:max-w-sm">
+      {(sender || recipient || note) && <div className="tree-note pointer-events-auto max-h-[18dvh] max-w-full overflow-auto rounded-2xl border border-white/60 bg-[#fffaf4]/95 p-4 text-black shadow-xl backdrop-blur-xl">
         <div className="flex flex-wrap gap-x-3 text-xs font-medium text-black/65">
           {sender && <span>From {sender}</span>}{recipient && <span>To {recipient}</span>}
         </div>
         {note && <p className="mt-1 text-sm whitespace-pre-wrap wrap-anywhere">{note}</p>}
       </div>}
-      <button type="button" onClick={props.startNew} className="pointer-events-auto inline-flex min-h-10 items-center gap-2 rounded-full bg-[#fffaf4]/95 px-4 py-2 text-xs text-primary shadow-lg">
+      {props.recipientPreview ? (
+        <div className="pointer-events-auto flex items-center gap-3 rounded-full bg-[#fffaf4] py-1.5 pr-1.5 pl-4 text-sm shadow-lg">
+          <span role="status" className="text-xs text-[#350811]">Recipient preview</span>
+          <button type="button" autoFocus onClick={props.recipientPreview.close}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary px-3 font-medium text-white hover:bg-primary-hover">
+            <ArrowLeft aria-hidden="true" size={16} /> {props.recipientPreview.backLabel}
+          </button>
+        </div>
+      ) : <button type="button" onClick={props.startNew} className="pointer-events-auto inline-flex min-h-10 items-center gap-2 rounded-full bg-[#fffaf4]/95 px-4 py-2 text-xs text-primary shadow-lg">
         <Sparkles size={14} /> Make your own tree
-      </button>
+      </button>}
     </div>,
   };
 }
