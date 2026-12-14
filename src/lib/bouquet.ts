@@ -28,6 +28,7 @@ export interface MediaItem {
 }
 
 export interface BouquetData {
+  show_links?: boolean;
   legacyLikes?: number;
   custom_title?: string | null;
   image_url: string | null;

@@ -119,17 +119,17 @@ const EDIT_ACTION = "inline-flex min-h-11 items-center justify-center gap-1 whit
 
 export function LinkOrnamentActions({
   label,
-  wrapped,
+  kind,
   onPreview,
   onDone,
 }: {
   label: string;
-  wrapped: boolean;
+  kind: "gift" | "ornament" | "link";
   onPreview: () => void;
   onDone: () => void;
 }) {
   return (
-    <div className="flex max-w-full items-center gap-0.5 rounded-xl border border-white/60 bg-[#fffaf4]/92 px-1.5 text-xs text-black shadow-lg backdrop-blur-md" role="group" aria-label={`Edit ${wrapped ? "gift" : "ornament"} for ${label}`}>
+    <div className="flex max-w-full items-center gap-0.5 rounded-xl border border-white/60 bg-[#fffaf4]/92 px-1.5 text-xs text-black shadow-lg backdrop-blur-md" role="group" aria-label={`Edit ${kind} for ${label}`}>
       <span className="flex min-w-0 max-w-[10rem] items-center gap-1.5 pl-2 pr-1 text-black/70 sm:max-w-[14rem]">
         <Link2 aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
         <span className="truncate font-medium text-black">{label}</span>

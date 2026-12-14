@@ -37,6 +37,46 @@ test("changing just the ornament or wrapping needs another Danger save", () => {
   assert.equal(decorationSource(saved.items[0], false), "/christmas/ornaments/star.webp");
 });
 
+test("Links mode persists independently of wrapping and defaults to Decorations on older trees", () => {
+  const artwork = {
+    image_url: "/christmas/tree.webp", items: draft.items, paths: [], bg_color: draft.bgColor,
+  };
+  const save = show_links => readArrangement({
+    kind: "bouquet", ...arrangementPayload({ ...artwork, show_links }),
+  });
+  const links = { ...draft, showLinks: true };
+  assert.equal(validDraft(links), true);
+  assert.equal(validDraft({ ...draft, showLinks: "false" }), false);
+  assert.equal(matchesArrangement(links, save(true)), true);
+  assert.equal(matchesArrangement(draft, save(true)), false);
+  assert.equal(matchesArrangement(links, save(false)), false);
+  assert.equal(matchesArrangement(draft, save(undefined)), true);
+  assert.deepEqual(save(true).items, save(false).items);
+});
+
+test("Links mode shows cards for both decorations and opens the viewer on the first tap", async () => {
+  const { useScene } = await server.ssrLoadModule("/use-scene.tsx");
+  const gift = { ...link, id: "gift", ornamentId: "gift-evergreen", label: "Holiday playlist" };
+  const items = [gift, link];
+  const opened = [];
+  function Tree({ viewing }) {
+    const scene = useScene({
+      items, viewing, artwork: "tree", background: "#350811", showLinks: true,
+      preview: item => opened.push(item.id),
+    });
+    if (viewing) items.forEach(item => scene.activate(item));
+    return createElement("div", null, scene.backdrop, viewing ? scene.panels : scene.tools,
+      ...items.map(item => createElement("button", { key: item.id, "aria-label": scene.label(item) }, scene.marker(item))));
+  }
+  for (const viewing of [false, true]) {
+    const html = renderToStaticMarkup(createElement(Tree, { viewing }));
+    assert.equal(html.match(/class="tree-link-preview /g)?.length, 2);
+    assert.doesNotMatch(html, /present-evergreen|ornaments\/star|Unwrap gift|<audio|ornament-hotbar/);
+    assert.match(html, viewing ? /Open Holiday playlist/ : /Add link/);
+  }
+  assert.deepEqual(opened, ["gift", "song"]);
+});
+
 test("unknown artwork and ornament names cannot load external resources", () => {
   const image_url = "https://example.org/tracker";
   const items = [{ ...link, ornamentId: image_url }];

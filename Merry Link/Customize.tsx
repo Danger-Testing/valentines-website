@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, Link2, Sparkles, X } from "lucide-react";
+import { ArrowLeft, Gift, PanelsTopLeft, Link2, Sparkles, X } from "lucide-react";
 import type { SceneProps } from "../src/app/use-scene";
 import type { MediaItem } from "@/lib/bouquet";
 import { DEFAULT_BOUQUET_BACKGROUND } from "./artwork";
@@ -14,8 +14,13 @@ const BACKGROUND_PRESETS = [
 
 type Suggestion = Pick<MediaItem, "mediaId" | "type" | "label">;
 
+const DISPLAY_OPTIONS = [
+  { label: "Decorations", links: false, Icon: Gift },
+  { label: "Links", links: true, Icon: PanelsTopLeft },
+];
+
 export function Customize({ background: bgColor, setBackground: setBgColor,
-  customize, suggest }: SceneProps & {
+  showLinks, setShowLinks, customize, suggest }: SceneProps & {
     suggest: (media: Suggestion) => void;
   }) {
   const [browse, setBrowse] = useState(false);
@@ -56,13 +61,13 @@ export function Customize({ background: bgColor, setBackground: setBgColor,
 
 
   return <>
-    <button type="button" tabIndex={-1} className="fixed inset-0 z-[45] bg-black/20 backdrop-blur-sm"
+    <button type="button" tabIndex={-1} className="fixed inset-0 z-[45] bg-black/20"
       aria-label="Dismiss customization" onClick={() => customize(false)} />
     <div id="bouquet-style" role="dialog" aria-modal="true" aria-labelledby="tree-style-title" tabIndex={-1}
       className="tree-customize-panel fixed z-50 flex flex-col gap-4 overflow-y-auto overscroll-contain rounded-2xl border border-white/60 bg-[#fffaf4] p-4 text-black shadow-2xl">
       <div className="flex items-center justify-between">
         {browse && <button aria-label="Back" className="p-3" onClick={() => setBrowse(false)}><ArrowLeft size={18} /></button>}
-        <h2 id="tree-style-title" className="font-medium">{browse ? "Inspiration from our friends." : "Colors and links"}</h2>
+        <h2 id="tree-style-title" className="font-medium">{browse ? "Inspiration from our friends." : "Customize"}</h2>
         <button type="button" onClick={() => customize(false)} aria-label="Close customization" className="grid size-11 place-items-center rounded-full bg-black/5">
           <X aria-hidden="true" className="size-5" />
         </button>
@@ -85,6 +90,21 @@ export function Customize({ background: bgColor, setBackground: setBgColor,
           ))}
         </div>
       </> : <>
+        <div role="group" aria-labelledby="tree-display-label">
+          <p id="tree-display-label" className="mb-2 text-sm font-medium">Show on the tree</p>
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-black/5 p-1">
+            {DISPLAY_OPTIONS.map(({ label, links, Icon }) => (
+              <button key={label} type="button" aria-pressed={showLinks === links}
+                onClick={() => setShowLinks(links)}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-medium text-primary hover:bg-black/5 aria-pressed:bg-primary aria-pressed:text-white">
+                <Icon aria-hidden="true" size={16} />{label}
+              </button>
+            ))}
+          </div>
+          <p aria-live="polite" className="mt-2 text-xs text-black/65">
+            {showLinks ? "Everyone sees the link previews right away." : "Tap a gift or ornament to reveal its link."}
+          </p>
+        </div>
         <div role="group" aria-label="Background color">
           <p className="mb-2 text-sm font-medium">Background color</p>
           {backgroundColors}

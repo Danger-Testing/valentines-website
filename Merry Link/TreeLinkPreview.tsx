@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowUpRight, Link2 } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { useLinkPreview } from "@/components/embeds";
 import { LetterboxdIcon, SpotifyIcon, XIcon, YouTubeIcon } from "@/components/icons";
 import type { MediaItem } from "@/lib/bouquet";
@@ -11,7 +11,7 @@ const icons = new Map([
   ["letterboxd", LetterboxdIcon], ["twitter", XIcon],
 ]);
 
-// Mount only after the reveal, so unopened gifts don't request previews.
+// Mount when a card is visible so wrapped gifts don't request previews.
 export function TreeLinkPreview({ player, item, url, expanded }: {
   player: Player | null;
   item: MediaItem;
@@ -26,14 +26,15 @@ export function TreeLinkPreview({ player, item, url, expanded }: {
   const image = thumbnail && thumbnail !== failed ? thumbnail : null;
   const host = url.hostname.replace(/^www\./, "");
   const title = item.label || card?.title || getLinkLabel(item, url);
-  const Icon = icons.get(item.type) ?? Link2;
+  const Icon = icons.get(item.type);
 
   return (
     <span className="tree-link-preview gift-wrap-in" data-expanded={expanded} title={title}>
       <span className="tree-link-cover">
         {image ? <img src={image} alt="" draggable={false} referrerPolicy="no-referrer"
           onError={() => setFailed(image)} className="size-full object-cover" />
-          : <Icon className="size-8" />}
+          : Icon ? <Icon className="size-8" />
+          : <span aria-hidden="true" className="text-3xl font-semibold">{title.charAt(0).toUpperCase()}</span>}
       </span>
       {expanded ? <span className="min-w-0 flex-1">
         <span className="line-clamp-2 text-sm font-semibold leading-tight">{title}</span>

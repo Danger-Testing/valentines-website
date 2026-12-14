@@ -47,6 +47,7 @@ function marker(item: MediaItem) {
 }
 
 export type ArtworkInput = {
+  show_links?: boolean;
   image_url: string | null;
   bg_color?: string | null;
   items: MediaItem[] | null;

@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { ArrowLeft, ArrowUpRight, Link2, Palette, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Link2, Palette, Plus, Sparkles } from "lucide-react";
 import type { Scene, SceneProps } from "../src/app/use-scene";
 import type { MediaItem } from "@/lib/bouquet";
 import { createId } from "@/lib/utils";
@@ -11,7 +11,7 @@ import { TREE_DECORATIONS, GIFT_WRAPS, decorationSource, getOrnament, giftStyle,
 import { GiftWrapHotbar, LinkOrnamentActions, OrnamentHotbar, OrnamentIcon } from "./TreeOrnaments";
 
 export function useScene(props: SceneProps): Scene {
-  const { items, viewing, artwork, customize, customizing, blocked, update, openInput, preview, sender, recipient, note } = props;
+  const { items, viewing, artwork, showLinks, customize, customizing, blocked, update, openInput, preview, sender, recipient, note } = props;
   const [selectedId, select] = useState<string>();
   const [pending, setPending] = useState<OrnamentId>();
   const [opened, markOpened] = useState(new Set<string>());
@@ -22,12 +22,13 @@ export function useScene(props: SceneProps): Scene {
   const tree = art.id === "tree";
   const active = !viewing && items.find(item => item.id === selectedId);
   const wrapped = (item: MediaItem) => isGift(item, gifts) && !(viewing && opened.has(item.id));
-  const revealed = (item: MediaItem) => expanded === item.id || (viewing && opened.has(item.id));
+  const revealed = (item: MediaItem) => showLinks || expanded === item.id || (viewing && opened.has(item.id));
   const giftItems = items.filter(item => isGift(item, gifts));
-  const pendingDecoration = pending && getOrnament(pending);
+  const pendingDecoration = !showLinks && pending && getOrnament(pending);
   const deselect = () => { select(undefined); expand(undefined); };
   function reveal(item: MediaItem) {
     const url = getMediaUrl(item);
+    if (showLinks) return url ? preview(item) : undefined;
     if (expanded === item.id) return url ? preview(item) : expand(undefined);
     if (!url && !isGift(item, gifts)) return preview(item);
     if (viewing && !opened.has(item.id)) {
@@ -43,7 +44,7 @@ export function useScene(props: SceneProps): Scene {
   const create: Scene["create"] = (item, position) => {
     expand(undefined);
     select(item.id);
-    const choice = props.inputOpen ? pending : undefined;
+    const choice = !showLinks && props.inputOpen ? pending : undefined;
     const wrapIndex = GIFT_WRAPS.findIndex(gift => gift.id === choice);
     return {
       ...item, ...(position ?? (gifts ? nextGiftPosition(items) : nextTreeOrnamentPosition(items))),
@@ -72,7 +73,7 @@ export function useScene(props: SceneProps): Scene {
       else deselect();
       return;
     }
-    if (viewing || !/^[1-9]$/.test(event.key)) return;
+    if (viewing || showLinks || !/^[1-9]$/.test(event.key)) return;
     const index = Number(event.key) - 1;
     const choice = (gifts ? GIFT_WRAPS : TREE_DECORATIONS)[index];
     if (choice) choose(choice.id);
@@ -86,7 +87,8 @@ export function useScene(props: SceneProps): Scene {
   return {
     className: [
       needsLightInk(props.background) && "bouquet-dark-canvas",
-      active && "bouquet-tree-editing-item",
+      showLinks && "tree-shows-links",
+      active && !showLinks && "bouquet-tree-editing-item",
     ].filter(Boolean).join(" "),
     selected: active && !expanded ? active.id : undefined,
     deselect, create,
@@ -112,14 +114,14 @@ export function useScene(props: SceneProps): Scene {
       </div>
       {viewing && items.length > 0 && !opened.size && (
         <p className="pointer-events-none absolute top-full left-1/2 z-10 mt-1 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full bg-[#fffaf4]/95 px-4 py-2 text-center text-sm text-black shadow-lg">
-          {giftItems.length === items.length ? "Tap a gift to unwrap" : giftItems.length ? "Tap a gift or ornament" : "Tap an ornament to preview"}
+          {showLinks ? "Tap a link to open it" : giftItems.length === items.length ? "Tap a gift to unwrap" : giftItems.length ? "Tap a gift or ornament" : "Tap an ornament to preview"}
         </p>
       )}
     </>,
     label(item) {
       if (revealed(item) && !getMediaUrl(item)) return "Link unavailable";
-      if (expanded === item.id) return "Open " + getLinkLabel(item);
-      if (!viewing) return "Edit " + getLinkLabel(item) + (wrapped(item) ? " gift" : " ornament") + ". Use arrow keys to move.";
+      if (expanded === item.id || (showLinks && viewing)) return "Open " + getLinkLabel(item);
+      if (!viewing) return "Edit " + getLinkLabel(item) + (showLinks ? " link" : wrapped(item) ? " gift" : " ornament") + ". Use arrow keys to move.";
       return wrapped(item) ? "Unwrap gift " + (giftItems.indexOf(item) + 1) : "Preview " + getLinkLabel(item);
     },
     markerStyle(item) {
@@ -157,9 +159,14 @@ export function useScene(props: SceneProps): Scene {
     },
     tools: <>
       <div className="ornament-tools">
-        {active && <LinkOrnamentActions label={getLinkLabel(active)} wrapped={wrapped(active)}
+        {active && <LinkOrnamentActions label={getLinkLabel(active)} kind={showLinks ? "link" : wrapped(active) ? "gift" : "ornament"}
           onPreview={() => reveal(active)} onDone={deselect} />}
-        {gifts ? <GiftWrapHotbar selected={active ? giftStyle(active).id : null} onSelect={choose} />
+        {showLinks ? !active && !props.inputOpen && (
+          <button type="button" onClick={openInput}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#fffaf4] px-5 text-sm font-medium text-primary shadow-lg hover:bg-white">
+            <Plus aria-hidden="true" size={16} />Add link
+          </button>
+        ) : gifts ? <GiftWrapHotbar selected={active ? giftStyle(active).id : null} onSelect={choose} />
           : <OrnamentHotbar selected={active ? getLinkOrnamentId(active.id, active.ornamentId) : null} restyling={!!active} onSelect={choose} />}
       </div>
       <button onClick={() => { deselect(); customize(true); }} aria-expanded={customizing}
@@ -167,7 +174,7 @@ export function useScene(props: SceneProps): Scene {
         <Palette size={16} /><span>Customize<span className="tree-action-suffix"> {tree ? "tree" : gifts ? "gifts" : "globe"}</span></span>
       </button>
     </>,
-    panels: viewing ? (giftItems.length > 0 && <audio ref={unwrapSound} src="/christmas/unwrap.mp3" preload="auto" />) : customizing && <Customize {...props} suggest={media => {
+    panels: viewing ? (!showLinks && giftItems.length > 0 && <audio ref={unwrapSound} src="/christmas/unwrap.mp3" preload="auto" />) : customizing && <Customize {...props} suggest={media => {
       update([...items, create({ ...media, id: createId(), scale: 0.8, rotation: 0, x: 50, y: 50 })]);
       customize(false);
     }} />,

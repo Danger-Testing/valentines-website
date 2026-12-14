@@ -233,6 +233,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
   const [flowerImage, setFlowerImage] = useState(initialDraft?.flowerImage || DEFAULT_FLOWER_IMAGE);
 
   const [bgColor, setBgColor] = useState(initialDraft?.bgColor || theme.background);
+  const [showLinks, setShowLinks] = useState(initialDraft?.showLinks ?? false);
   const [shareStep, setShareStep] = useState<"name" | "details" | null>(null);
   // Preview only changes the presentation. Ownership and autosave stay with the editor.
   const [previewing, setPreviewing] = useState(false);
@@ -264,7 +265,8 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
   const attribution = danger.viewerId && (!knownSave || !fromName.trim()) ? danger.viewerName : fromName;
   const draft = useMemo<BouquetDraft>(() => ({
     version: 1, items, flowerImage, bgColor, note, customTitle, fromName, toName, isGallery: false,
-  }), [items, flowerImage, bgColor, note, customTitle, fromName, toName]);
+    ...(showLinks ? { showLinks } : {}),
+  }), [items, flowerImage, bgColor, note, customTitle, fromName, toName, showLinks]);
   const freshBouquet = !knownSave && isEmptyDraft(draft, guestDefault);
   const normalizedDraft = useMemo(() => ({ ...draft, customTitle: customTitle.trim(), fromName: attribution.trim() }),
     [draft, customTitle, attribution]);
@@ -450,6 +452,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
           setSavedFromName(result.from_name || null);
           setSavedToName(result.to_name || null);
           setBgColor(draft?.bgColor || result.bg_color || theme.background);
+          setShowLinks(Boolean(draft ? draft.showLinks : result.show_links));
           // Also set editable note/names if in edit mode
           if (isEditMode) {
             const existingNote = draft?.note ?? result.note ?? "";
@@ -514,6 +517,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     setSavedFromName(updated.from_name || null);
     setSavedToName(updated.to_name || null);
     setBgColor(updated.bg_color || theme.background);
+    setShowLinks(Boolean(updated.show_links));
     setFlowerImage(flowerSelection(updated.image_url));
   });
   useEffect(() => activeSave?.subscribe(snapshot => receiveSave(snapshot)), [activeSave]);
@@ -605,7 +609,9 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     location.assign(`/?bouquet=${id}`);
   }
 
-  const shareArtwork = useMemo(() => ({ image_url: flowerUrl(flowerImage), bg_color: bgColor, items }), [flowerImage, bgColor, items]);
+  const shareArtwork = useMemo(() => ({
+    image_url: flowerUrl(flowerImage), bg_color: bgColor, items, show_links: showLinks,
+  }), [flowerImage, bgColor, items, showLinks]);
   const publishSelected = Boolean(danger.viewerId && wantsToPublish && !saveSnapshot?.sharing.showOnProfile);
   const handleShare = async (publish: boolean) => {
     if (isSaving || !items.length || !danger.client) return;
@@ -641,6 +647,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     } : undefined,
     customizing: showStyle, blocked: Boolean(showInput || showModal || showNoteModal || shareUrl || isLoading || loadError),
     setBackground: setBgColor, customize: setShowStyle,
+    showLinks, setShowLinks,
     openInput: openLinkInput, preview: setShowModal, startNew: () => void openNewBouquet(),
     update: next => { checkpoint(); setItems(next); },
     sender: previewing ? normalizedDraft.fromName : savedFromName,

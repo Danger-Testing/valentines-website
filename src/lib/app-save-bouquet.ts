@@ -48,6 +48,7 @@ export function readArrangement(snapshot: Pick<AppSaveSnapshot, "kind" | "data">
     custom_title: typeof data.custom_title === "string" ? data.custom_title : legacyTitle ?? null,
     ...(typeof data.legacyLikes === "number" && Number.isSafeInteger(data.legacyLikes) && data.legacyLikes > 0 ? { legacyLikes: data.legacyLikes } : {}),
     items: data.items,
+    ...(data.show_links === true ? { show_links: true } : {}),
     paths: Array.isArray(data.paths) && data.paths.every(validPath)
       ? data.paths.map((path) => path.map(({ x, y }) => ({ x, y }))) : [],
     image_url: flowerUrl(flowerSelection(typeof data.image_url === "string" ? data.image_url : null)),
@@ -71,6 +72,7 @@ export async function openBouquet(player: Player, slug: string, current: boolean
 export function arrangementPayload(bouquet: BouquetData) {
   const title = getBouquetTitle(bouquet.from_name || "", bouquet.to_name || "", bouquet.custom_title);
   const data = {
+    ...(bouquet.show_links ? { show_links: true } : {}),
     ...(bouquet.legacyLikes ? { legacyLikes: bouquet.legacyLikes } : {}),
     custom_title: bouquet.custom_title?.trim() || null,
     image_url: bouquet.image_url, bg_color: bouquet.bg_color ?? null,

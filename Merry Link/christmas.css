@@ -107,6 +107,24 @@ button:not(:disabled) { cursor: pointer; }
   height: 4rem;
 }
 
+/* Cards are scaled along with the tree, down to 44% at the default item size. */
+.tree-shows-links .tree-link-preview {
+  width: 10.5rem;
+  gap: .375rem;
+  padding: .5rem;
+}
+.tree-shows-links .tree-link-cover { height: 6rem; }
+.tree-shows-links .tree-link-cover svg { width: 3.25rem; height: 3.25rem; }
+.tree-shows-links .tree-link-preview > .truncate {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  padding-inline: 0;
+  font-size: 1.375rem;
+  line-height: 1.1;
+}
+
 .bouquet-dark-canvas .canvas-decoration {
   filter: brightness(0) invert(1);
   opacity: 0.8;

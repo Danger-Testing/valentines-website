@@ -6,6 +6,8 @@ New creations use the Christmas tree. Earlier gift-only and snow globe saves sti
 
 Each new decoration starts selected. Move it, change its style, or choose **Preview link**. Choose **Done** or tap the background to add another decoration.
 
+In **Customize**, choose **Links** to show the cards immediately. Tap **Add link** to add a card. Recipients can open each card in one tap. The display choice is saved with the tree. Switching back to **Decorations** restores the original gifts and ornaments in place.
+
 Choose **Preview tree** in the editor or sharing form to try the whole tree as a recipient. Preview uses the current draft, including names and the holiday note, without creating a share link. Return to editing or sharing to keep working. Each new preview starts with every gift wrapped.
 
 Recipients tap a gift or ornament to reveal a preview on its branch. Tap the card for the full viewer, or tap elsewhere on the tree to leave a thumbnail. The editor's **Preview link** button shows a single card without changing the saved decoration.

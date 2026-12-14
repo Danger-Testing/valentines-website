@@ -7,6 +7,8 @@ export type SceneProps = {
   items: MediaItem[];
   artwork: string;
   background: string;
+  showLinks: boolean;
+  setShowLinks: (enabled: boolean) => void;
   viewing: boolean;
   recipientPreview?: { backLabel: string; close: () => void };
   customizing: boolean;

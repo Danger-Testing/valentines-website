@@ -6,6 +6,7 @@ export interface BouquetDraft {
   baseVersion?: number;
   items: MediaItem[];
   flowerImage: string;
+  showLinks?: boolean;
   bgColor: string;
   note: string;
   customTitle?: string;
@@ -43,6 +44,7 @@ export function validDraft(value: unknown): value is BouquetDraft {
   const draft = value as BouquetDraft;
   return (
     draft.version === 1 &&
+    (draft.showLinks === undefined || typeof draft.showLinks === "boolean") &&
     Array.isArray(draft.items) &&
     draft.items.length <= 200 &&
     draft.items.every(
@@ -79,6 +81,7 @@ export function validDraft(value: unknown): value is BouquetDraft {
 
 export function matchesArrangement(draft: BouquetDraft, saved: BouquetData) {
   return saved.image_url === flowerUrl(draft.flowerImage) && saved.bg_color === draft.bgColor &&
+    Boolean(saved.show_links) === Boolean(draft.showLinks) &&
     (saved.note || "") === draft.note && (saved.custom_title || "") === (draft.customTitle || "") &&
     (saved.from_name || "") === draft.fromName && (saved.to_name || "") === draft.toName &&
     saved.items.length === draft.items.length && saved.items.every((item, index) => {
@@ -180,6 +183,7 @@ export function editableBouquetNote(note: string) {
 export function isEmptyDraft(draft: BouquetDraft, defaultFrom = "") {
   return (
     !draft.items.length &&
+    !draft.showLinks &&
     !draft.customTitle &&
     (!draft.fromName || draft.fromName === defaultFrom) &&
     !draft.toName &&
