@@ -150,7 +150,7 @@ test("a revealed song shows its saved title and destination before artwork loads
   assert.doesNotMatch(html, /iframe|present\.webp/);
 });
 
-test("creator preview starts wrapped and keeps the recipient's create button out of the editor", async () => {
+test("shared trees keep the note without a create button and only creator previews offer a way back", async () => {
   const { useScene } = await server.ssrLoadModule("/use-scene.tsx");
   const gift = { ...link, ornamentId: "gift-classic" };
   function Recipient({ recipientPreview }) {
@@ -168,8 +168,8 @@ test("creator preview starts wrapped and keeps the recipient's create button out
   assert.match(preview, /Back to sharing/);
   assert.doesNotMatch(preview, /Make your own tree|example\.org/);
   const shared = renderToStaticMarkup(createElement(Recipient));
-  assert.match(shared, /Make your own tree/);
-  assert.doesNotMatch(shared, /Recipient preview/);
+  assert.match(shared, /For Mia/);
+  assert.doesNotMatch(shared, /Make your own tree|Recipient preview|Back to sharing/);
 });
 
 test("ornaments show a link badge only in the editor", async () => {

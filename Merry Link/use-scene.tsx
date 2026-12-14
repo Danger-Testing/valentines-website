@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { ArrowLeft, ArrowUpRight, Link2, Palette, Plus, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Link2, Palette, Plus } from "lucide-react";
 import type { Scene, SceneProps } from "../src/app/use-scene";
 import type { MediaItem } from "@/lib/bouquet";
 import { createId } from "@/lib/utils";
@@ -185,7 +185,7 @@ export function useScene(props: SceneProps): Scene {
         </div>
         {note && <p className="mt-1 text-sm whitespace-pre-wrap wrap-anywhere">{note}</p>}
       </div>}
-      {props.recipientPreview ? (
+      {props.recipientPreview && (
         <div className="pointer-events-auto flex items-center gap-3 rounded-full bg-[#fffaf4] py-1.5 pr-1.5 pl-4 text-sm shadow-lg">
           <span role="status" className="text-xs text-[#350811]">Recipient preview</span>
           <button type="button" autoFocus onClick={props.recipientPreview.close}
@@ -193,9 +193,7 @@ export function useScene(props: SceneProps): Scene {
             <ArrowLeft aria-hidden="true" size={16} /> {props.recipientPreview.backLabel}
           </button>
         </div>
-      ) : <button type="button" onClick={props.startNew} className="pointer-events-auto inline-flex min-h-10 items-center gap-2 rounded-full bg-[#fffaf4]/95 px-4 py-2 text-xs text-primary shadow-lg">
-        <Sparkles size={14} /> Make your own tree
-      </button>}
+      )}
     </div>,
   };
 }

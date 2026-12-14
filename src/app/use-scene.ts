@@ -17,7 +17,6 @@ export type SceneProps = {
   setBackground: (color: string) => void;
   customize: (open: boolean) => void;
   openInput: () => void;
-  startNew: () => void;
   preview: (item: MediaItem) => void;
   update: (items: MediaItem[]) => void;
   sender: string | null;

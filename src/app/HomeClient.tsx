@@ -648,7 +648,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     customizing: showStyle, blocked: Boolean(showInput || showModal || showNoteModal || shareUrl || isLoading || loadError),
     setBackground: setBgColor, customize: setShowStyle,
     showLinks, setShowLinks,
-    openInput: openLinkInput, preview: setShowModal, startNew: () => void openNewBouquet(),
+    openInput: openLinkInput, preview: setShowModal,
     update: next => { checkpoint(); setItems(next); },
     sender: previewing ? normalizedDraft.fromName : savedFromName,
     recipient: previewing ? toName : savedToName,
