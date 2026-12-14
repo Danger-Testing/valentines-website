@@ -132,6 +132,22 @@ test("creator preview starts wrapped and keeps the recipient's create button out
   assert.doesNotMatch(shared, /Recipient preview/);
 });
 
+test("ornaments show a link badge only in the editor", async () => {
+  const { useScene } = await server.ssrLoadModule("/use-scene.tsx");
+  const ornament = { ...link, ornamentId: "gingerbread" };
+  function Marker({ viewing, recipientPreview }) {
+    return useScene({
+      items: [ornament], artwork: "tree", background: "#350811", viewing, recipientPreview,
+    }).marker(ornament);
+  }
+  assert.match(renderToStaticMarkup(createElement(Marker, { viewing: false })), /lucide-link-2/);
+  for (const recipientPreview of [undefined, { backLabel: "Back to editing", close: () => {} }]) {
+    const html = renderToStaticMarkup(createElement(Marker, { viewing: true, recipientPreview }));
+    assert.match(html, /gingerbread\.webp/);
+    assert.doesNotMatch(html, /<svg/);
+  }
+});
+
 test("only gifts in shared trees and recipient previews load the unwrap sound, without controls", async () => {
   const { useScene } = await server.ssrLoadModule("/use-scene.tsx");
   const gift = { ...link, id: "gift", ornamentId: "gift-classic" };

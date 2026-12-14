@@ -141,7 +141,7 @@ export function useScene(props: SceneProps): Scene {
       return <span className="relative block motion-safe:transition-transform motion-safe:hover:-translate-y-1">
         <img src={decorationSource(item, gifts)} alt="" draggable={false}
           className={"gift-wrap-in object-contain drop-shadow-lg " + (wrapped(item) ? "size-[120px]" : "size-28")} />
-        {!wrapped(item) && <span aria-hidden="true" className="absolute bottom-0 left-0 grid size-8 place-items-center rounded-full bg-[#fff6e8] text-[#350811] shadow-md">
+        {!viewing && !wrapped(item) && <span aria-hidden="true" className="absolute bottom-0 left-0 grid size-8 place-items-center rounded-full bg-[#fff6e8] text-[#350811] shadow-md">
           <Link2 size={20} />
         </span>}
       </span>;
