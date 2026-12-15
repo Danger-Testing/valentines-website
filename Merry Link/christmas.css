@@ -31,6 +31,14 @@ button:not(:disabled) { cursor: pointer; }
 .bouquet-dark-canvas > .fixed > img { filter: brightness(0) invert(1); opacity: 0.8; }
 .bouquet-control-surface, .dialog-panel { background-color: rgb(255 250 244 / 94%); }
 .bouquet-switch:focus-visible, .bouquet-field:focus-within { outline-color: var(--primary); }
+/* Keep the tabs still while searches load. Only the results scroll. */
+.link-search-panel { height: min(36rem, 100%); container-type: size; }
+.link-search-panel .dialog-scroll { flex: 1; }
+@container (height < 26rem) {
+  .link-search-header { padding-top: .75rem; }
+  .link-search-handle, .link-search-title { display: none; }
+  .link-search-panel .dialog-actions { padding-block: .375rem; }
+}
 .editor-toolbar { width: 10rem; }
 .bouquet-shared { --stage-bottom: 3rem; }
 .tree-note { overflow-wrap: anywhere; }

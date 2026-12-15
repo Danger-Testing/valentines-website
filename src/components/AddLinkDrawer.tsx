@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Player } from "@/lib/use-danger-player";
 import { theme } from "@/lib/theme";
 import { ProviderResults, type SearchFunction } from "./ProviderResults";
-import { ArrowUpRight, Link2, Search } from "lucide-react";
+import { ArrowUpRight, Link2, Search, X } from "lucide-react";
 import {
   LetterboxdIcon,
   SpotifyIcon,
@@ -125,25 +125,22 @@ export function AddLinkDrawer({
     >
       <form
         onSubmit={handleSubmit}
-        className="dialog-panel flex flex-col rounded-t-2xl border-t border-white/60 bg-white/92 shadow-2xl backdrop-blur-xl w-full max-w-lg"
+        className={`dialog-panel flex flex-col rounded-t-2xl border-t border-white/60 bg-white/92 shadow-2xl backdrop-blur-xl w-full max-w-lg ${!isUrl ? "link-search-panel" : ""}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div
-          ref={scrollRef}
-          className="dialog-scroll min-h-0 overflow-y-auto overscroll-contain px-6 pt-5"
-        >
+        <div className="link-search-header shrink-0 px-6 pt-5">
           {/* Drawer handle */}
-          <div className="flex justify-center mb-4">
+          <div className="link-search-handle flex justify-center mb-4">
             <div className="w-12 h-1.5 bg-black/20 rounded-full" />
           </div>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="link-search-title mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 id="url-modal-title" className="flex items-center gap-2 font-medium text-black">
               Add a link
             </h2>
             {decoration}
           </div>
 
-          <div className="bouquet-field mb-3 flex w-full items-center gap-2 py-3">
+          <div className="bouquet-field relative mb-3 flex w-full items-center gap-2 py-3">
             {isUrl ? (
               <Link2 className="w-4 h-4 text-black/45 shrink-0" aria-hidden="true" />
             ) : (
@@ -167,9 +164,18 @@ export function AddLinkDrawer({
               aria-invalid={Boolean(inputError)}
               aria-describedby={inputError ? "link-input-error" : undefined}
               placeholder="Search or paste a link…"
-              className="min-w-0 flex-1 placeholder:text-black/45 focus:outline-none"
+              className="min-w-0 flex-1 pr-8 placeholder:text-black/45 focus:outline-none"
               autoFocus
             />
+            {query && <button type="button" aria-label="Clear search" className="absolute right-0 grid size-11 place-items-center text-black/60"
+              onMouseDown={event => event.preventDefault()}
+              onClick={() => {
+                setQuery("");
+                setInputError(null);
+                inputRef.current?.focus({ preventScroll: true });
+              }}>
+              <X aria-hidden="true" size={16} />
+            </button>}
           </div>
 
           {!isUrl && (
@@ -182,9 +188,11 @@ export function AddLinkDrawer({
                 <button
                   key={s.id}
                   type="button"
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={() => {
                     setSourceId(s.id);
                     inputRef.current?.focus({ preventScroll: true });
+                    if (trimmed === preset?.query) inputRef.current?.select();
                   }}
                   aria-label={`Search ${s.label}`}
                   aria-pressed={sourceId === s.id}
@@ -203,7 +211,9 @@ export function AddLinkDrawer({
               ))}
             </div>
           )}
-
+        </div>
+        <div ref={scrollRef} key={[sourceId, trimmed, viewerId].join(":")}
+          className="dialog-scroll min-h-0 overflow-y-auto overscroll-contain px-6">
           {inputError && (
             <p
               id="link-input-error"
@@ -216,11 +226,11 @@ export function AddLinkDrawer({
 
           {externalSearchUrl && inlineSearch && (
             <ProviderResults
-              key={[sourceId, trimmed, viewerId].join(":")}
               player={player}
               name={inlineSearch}
               query={trimmed}
-              suggestions={!viewerId && sourceId === "spotify" && preset?.query === trimmed ? preset.tracks : undefined}
+              viewerId={viewerId}
+              suggestions={sourceId === "spotify" && preset?.query === trimmed ? preset.tracks : undefined}
               onAdd={onSubmitUrl}
             />
           )}

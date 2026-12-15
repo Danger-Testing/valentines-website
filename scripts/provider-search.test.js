@@ -60,6 +60,21 @@ test('a guest can select a film and resolve its canonical Letterboxd page', asyn
   await expect(letterboxd({ resolve: 'tt23' }, guest)).rejects.toMatchObject({ status: 404 })
 })
 
+test('Letterboxd verifies IMDb IDs when a movie title has multiple releases', async () => {
+  const film = { resolve: 'tt8623904', title: 'Last Christmas', year: 2019 }
+  const requests = []
+  globalThis.fetch = async target => {
+    const path = new URL(target).pathname
+    requests.push(path)
+    if (path.startsWith('/imdb/')) return new Response(null, { status: 403 })
+    const imdbId = path === '/film/last-christmas-2019/' ? 'tt8623904' : 'tt0223623'
+    return new Response(`<a href="http://www.imdb.com/title/${imdbId}/maindetails">IMDb</a>`)
+  }
+  expect(await letterboxd(film)).toBe('https://letterboxd.com/film/last-christmas-2019/')
+  expect(requests).toEqual(['/imdb/tt8623904/', '/film/last-christmas/', '/film/last-christmas-2019/'])
+  await expect(letterboxd({ ...film, resolve: 'tt862390' })).rejects.toMatchObject({ status: 404 })
+})
+
 test('a guest can search YouTube without credentials', async () => {
   globalThis.fetch = async (target, options) => {
     expect(new URL(target).hostname).toBe('www.youtube.com')
