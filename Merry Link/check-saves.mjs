@@ -122,6 +122,27 @@ test("unknown artwork and ornament names cannot load external resources", () => 
   assert.match(decorationSource(saved.items[0], false), /^\/christmas\/ornaments\/[a-z-]+\.webp$/);
 });
 
+test("the painted picker uses all 17 saved slots and the same artwork as shared trees", async () => {
+  const { TREE_DECORATIONS, GIFT_WRAPS } = await server.ssrLoadModule("/ornaments.ts");
+  const { OrnamentHotbar } = await server.ssrLoadModule("/TreeOrnaments.tsx");
+  const picker = renderToStaticMarkup(createElement(OrnamentHotbar, { selected: null }));
+  const sources = new Set();
+  assert.deepEqual(GIFT_WRAPS.map(gift => gift.id),
+    ["gift-classic", "gift-evergreen", "gift-cranberry", "gift-snowflake", "gift-candy-stripe"]);
+  for (const { id, label, painting } of TREE_DECORATIONS) {
+    const item = { ...link, ornamentId: id };
+    const src = decorationSource(item, false);
+    assert.ok(picker.includes(`aria-label="${label}"`));
+    assert.ok(picker.includes(`Inspired by ${painting}`));
+    assert.ok(picker.includes(`src="${src}"`));
+    assert.equal(isGift(item, false), id.startsWith("gift-"));
+    assert.ok((await stat("public" + src)).size > 0);
+    sources.add(src);
+  }
+  assert.equal(sources.size, 17);
+  assert.equal(decorationSource({ ...link, ornamentId: "bell" }, false), "/christmas/ornaments/reindeer.webp");
+});
+
 test("mixed trees preserve the chosen wrapping and ornament artwork", () => {
   const gift = { ...link, id: "surprise", ornamentId: "gift-evergreen", giftWrapIndex: 0 };
   const { items } = readArrangement({ kind: "bouquet", data: { items: [gift, link] } });

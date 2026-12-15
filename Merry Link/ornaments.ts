@@ -1,26 +1,32 @@
 import type { MediaItem } from "@/lib/bouquet";
 
+const GIFT_TABLE = "Christmas table of gifts · 1840";
+const MULLER = "C. Müller · Weihnachtsbaum · 1914";
+const LARSSON = "Carl Larsson · Decorating the Tree · 1917";
+const STETTHEIMER = "Florine Stettheimer · Christmas · 1930s";
+
+// Keep the original slot IDs and filenames for previously saved decorations.
 const ORNAMENTS = {
-  bauble: { id: "bauble", label: "Ribbon bauble" },
-  star: { id: "star", label: "Gold velvet star" },
-  heart: { id: "heart", label: "Pearl heart" },
-  moon: { id: "moon", label: "Crescent and star" },
-  bird: { id: "bird", label: "Embroidered bird" },
-  mushroom: { id: "mushroom", label: "Beaded mushroom" },
-  "night-star": { id: "night-star", label: "Midnight star" },
-  snowflake: { id: "snowflake", label: "Stitched snowflake" },
-  gingerbread: { id: "gingerbread", label: "Gingerbread person" },
-  "gingerbread-house": { id: "gingerbread-house", label: "Gingerbread house" },
-  "celestial-heart": { id: "celestial-heart", label: "Celestial heart" },
-  reindeer: { id: "reindeer", label: "Felt reindeer" },
+  bauble: { id: "bauble", label: "Red glass bauble", painting: MULLER },
+  star: { id: "star", label: "Golden star", painting: STETTHEIMER },
+  heart: { id: "heart", label: "Ribbon pretzel", painting: GIFT_TABLE },
+  moon: { id: "moon", label: "Golden boot", painting: GIFT_TABLE },
+  bird: { id: "bird", label: "Blue and ivory bird", painting: LARSSON },
+  mushroom: { id: "mushroom", label: "Porcelain pitcher", painting: GIFT_TABLE },
+  "night-star": { id: "night-star", label: "Shooting star", painting: MULLER },
+  snowflake: { id: "snowflake", label: "Rose wreath", painting: STETTHEIMER },
+  gingerbread: { id: "gingerbread", label: "Red dress doll", painting: GIFT_TABLE },
+  "gingerbread-house": { id: "gingerbread-house", label: "Mantel clock", painting: MULLER },
+  "celestial-heart": { id: "celestial-heart", label: "Christmas candle", painting: LARSSON },
+  reindeer: { id: "reindeer", label: "Chestnut horse", painting: STETTHEIMER },
 } as const;
 
 const GIFTS = {
-  classic: { id: "gift-classic", label: "Classic gift", src: "/christmas/present.webp" },
-  evergreen: { id: "gift-evergreen", label: "Evergreen gift", src: "/christmas/present-evergreen.webp" },
-  cranberry: { id: "gift-cranberry", label: "Cranberry gift", src: "/christmas/present-cranberry.webp" },
-  snowflake: { id: "gift-snowflake", label: "Snowflake gift", src: "/christmas/present-snowflake.webp" },
-  "candy-stripe": { id: "gift-candy-stripe", label: "Candy stripe gift", src: "/christmas/present-candy-stripe.webp" },
+  classic: { id: "gift-classic", label: "Floral gift", painting: LARSSON, src: "/christmas/present.webp" },
+  evergreen: { id: "gift-evergreen", label: "Evergreen gift", painting: GIFT_TABLE, src: "/christmas/present-evergreen.webp" },
+  cranberry: { id: "gift-cranberry", label: "Cranberry gift", painting: GIFT_TABLE, src: "/christmas/present-cranberry.webp" },
+  snowflake: { id: "gift-snowflake", label: "Pastel hatbox gift", painting: STETTHEIMER, src: "/christmas/present-snowflake.webp" },
+  "candy-stripe": { id: "gift-candy-stripe", label: "Striped gift", painting: LARSSON, src: "/christmas/present-candy-stripe.webp" },
 } as const;
 
 // This order is the giftWrapIndex used in existing Danger saves.

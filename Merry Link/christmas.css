@@ -271,9 +271,9 @@ button:not(:disabled) { cursor: pointer; }
 }
 
 .ornament-slot-icon {
-  width: 75%;
-  max-width: 2.25rem;
-  height: auto;
+  width: min(88%, 2.5rem);
+  height: 2.5rem;
+  object-fit: contain;
   pointer-events: none;
 }
 

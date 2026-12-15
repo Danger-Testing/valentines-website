@@ -8,6 +8,8 @@ Pick a gift or ornament below the tree to open Spotify with an empty search fiel
 
 Letterboxd search uses IMDb suggestions without an API key or a film database. If the IMDb redirect is unavailable, the search function checks the film page against the selected IMDb ID. You can also paste a Letterboxd link directly.
 
+The picker has 12 ornaments and five gifts adapted from [four vintage paintings](public/christmas/ornaments/CREDITS.md). Hover over a decoration to see its source. Existing trees show the new artwork in the same slots, preserving links, positions and gift wrapping behavior.
+
 Each new decoration starts selected. Move it, change its style, or choose **Preview link**. Choose **Done** or tap the background to add another decoration.
 
 In **Customize**, choose **Links** to show the cards immediately. Tap **Add link** to add a card. Recipients can open each card in one tap. The display choice is saved with the tree. Switching back to **Decorations** restores the original gifts and ornaments in place.

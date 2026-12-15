@@ -66,7 +66,7 @@ export function OrnamentHotbar({
           <ChevronLeft aria-hidden="true" size={20} />
         </button>
       <div ref={slotsRef} className="ornament-slots ornament-slots-scroll" onScroll={updateScrollButtons}>
-        {TREE_DECORATIONS.map(({ id, label }, index) => (
+        {TREE_DECORATIONS.map(({ id, label, painting }, index) => (
           <button
             key={id}
             type="button"
@@ -74,7 +74,7 @@ export function OrnamentHotbar({
             aria-label={label}
             aria-pressed={selected === id}
             aria-keyshortcuts={index < 9 ? String(index + 1) : undefined}
-            title={index < 9 ? `${label} (${index + 1})` : label}
+            title={`${label}${index < 9 ? ` (${index + 1})` : ""}\nInspired by ${painting}`}
             onClick={() => onSelect(id)}
           >
             <OrnamentIcon id={id} className="ornament-slot-icon" />
@@ -96,7 +96,7 @@ export function GiftWrapHotbar({ selected, onSelect }: { selected: OrnamentId | 
         {selected === null ? "Pick a gift to add a link" : "Change the wrapping"}
       </span>
       <div className="ornament-slots">
-        {GIFT_WRAPS.map(({ id, src, label }, index) => (
+        {GIFT_WRAPS.map(({ id, src, label, painting }, index) => (
           <button
             key={src}
             type="button"
@@ -104,7 +104,7 @@ export function GiftWrapHotbar({ selected, onSelect }: { selected: OrnamentId | 
             aria-label={label}
             aria-pressed={selected === id}
             aria-keyshortcuts={String(index + 1)}
-            title={`${label} (${index + 1})`}
+            title={`${label} (${index + 1})\nInspired by ${painting}`}
             onClick={() => onSelect(id)}
           >
             <img src={src} alt="" width={40} height={40} className="ornament-slot-icon" draggable={false} />
