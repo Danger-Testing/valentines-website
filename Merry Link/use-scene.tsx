@@ -88,6 +88,7 @@ export function useScene(props: SceneProps): Scene {
     className: [
       needsLightInk(props.background) && "bouquet-dark-canvas",
       showLinks && "tree-shows-links",
+      viewing && items.some(item => item.y >= 90) && "tree-low-decorations",
     ].filter(Boolean).join(" "),
     selected: active && !expanded ? active.id : undefined,
     deselect, create,
@@ -107,16 +108,9 @@ export function useScene(props: SceneProps): Scene {
         {pendingDecoration.label}
       </span>
     ),
-    backdrop: <>
-      <div className="absolute inset-0" onClick={deselect}>
-        {!gifts && <img src={art.src} alt={tree ? `${art.label} Christmas tree` : art.label} className="size-full object-contain select-none" draggable={false} fetchPriority="high" />}
-      </div>
-      {viewing && items.length > 0 && !opened.size && (
-        <p className="pointer-events-none absolute top-full left-1/2 z-10 mt-1 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full bg-[#fffaf4]/95 px-4 py-2 text-center text-sm text-black shadow-lg">
-          {showLinks ? "Tap a link to open it" : giftItems.length === items.length ? "Tap a gift to unwrap" : giftItems.length ? "Tap a gift or ornament" : "Tap an ornament to preview"}
-        </p>
-      )}
-    </>,
+    backdrop: <div className="absolute inset-0" onClick={deselect}>
+      {!gifts && <img src={art.src} alt={tree ? `${art.label} Christmas tree` : art.label} className="size-full object-contain select-none" draggable={false} fetchPriority="high" />}
+    </div>,
     label(item) {
       if (revealed(item) && !getMediaUrl(item)) return "Link unavailable";
       if (expanded === item.id || (showLinks && viewing)) return "Open " + getLinkLabel(item);
@@ -141,7 +135,7 @@ export function useScene(props: SceneProps): Scene {
       }
       return <span className="relative block motion-safe:transition-transform motion-safe:hover:-translate-y-1">
         <img src={decorationSource(item, gifts)} alt="" draggable={false}
-          className={"gift-wrap-in object-contain drop-shadow-lg " + (wrapped(item) ? "size-[120px]" : "size-28")} />
+          className={"tree-decoration gift-wrap-in object-contain drop-shadow-lg " + (wrapped(item) ? "size-[120px]" : "size-28")} />
         {!viewing && !wrapped(item) && <span aria-hidden="true" className="ornament-link-badge absolute bottom-0 left-0 grid size-8 place-items-center rounded-full bg-[#fff6e8] text-[#350811] shadow-md">
           <Link2 size={20} />
         </span>}
@@ -177,19 +171,25 @@ export function useScene(props: SceneProps): Scene {
       update([...items, create({ ...media, id: createId(), scale: 0.8, rotation: 0, x: 50, y: 50 })]);
       customize(false);
     }} />,
-    footer: viewing && <div className="pointer-events-none fixed bottom-4 inset-x-4 z-40 flex flex-col items-end gap-2.5 md:inset-x-auto md:right-6 md:bottom-6">
-      {(sender || recipient || note) && <div className="tree-note pointer-events-auto max-h-[18dvh] max-w-full overflow-auto rounded-2xl border border-white/60 bg-[#fffaf4]/95 p-4 text-black shadow-xl backdrop-blur-xl">
-        <div className="flex flex-wrap gap-x-3 text-xs font-medium text-black/65">
+    footer: viewing && <div className="tree-footer">
+      {items.length > 0 && (
+        <p className={`tree-hint text-center text-sm ${opened.size ? "invisible" : ""}`}>
+          {showLinks ? "Tap a link to open it" : giftItems.length === items.length ? "Tap a gift to unwrap" : giftItems.length ? "Tap a gift or ornament" : "Tap an ornament to preview"}
+        </p>
+      )}
+      {(sender || recipient || note) && <div className="tree-note">
+        <div className="flex flex-wrap gap-x-3 text-sm font-medium">
           {sender && <span>From {sender}</span>}{recipient && <span>To {recipient}</span>}
         </div>
         {note && <p className="mt-1 text-sm whitespace-pre-wrap wrap-anywhere">{note}</p>}
       </div>}
       {props.recipientPreview && (
-        <div className="pointer-events-auto flex items-center gap-3 rounded-full bg-[#fffaf4] py-1.5 pr-1.5 pl-4 text-sm shadow-lg">
-          <span role="status" className="text-xs text-[#350811]">Recipient preview</span>
+        <div className="tree-return flex items-center gap-3 text-sm">
+          <span role="status" className="sr-only lg:not-sr-only text-xs opacity-75">Recipient preview</span>
           <button type="button" autoFocus onClick={props.recipientPreview.close}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary px-3 font-medium text-white hover:bg-primary-hover">
-            <ArrowLeft aria-hidden="true" size={16} /> {props.recipientPreview.backLabel}
+            aria-label={props.recipientPreview.backLabel}
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-primary px-4 font-medium text-white hover:bg-primary-hover">
+            <ArrowLeft aria-hidden="true" size={16} /><span>{props.recipientPreview.backLabel}</span>
           </button>
         </div>
       )}
