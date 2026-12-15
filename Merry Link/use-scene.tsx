@@ -88,7 +88,6 @@ export function useScene(props: SceneProps): Scene {
     className: [
       needsLightInk(props.background) && "bouquet-dark-canvas",
       showLinks && "tree-shows-links",
-      active && !showLinks && "bouquet-tree-editing-item",
     ].filter(Boolean).join(" "),
     selected: active && !expanded ? active.id : undefined,
     deselect, create,

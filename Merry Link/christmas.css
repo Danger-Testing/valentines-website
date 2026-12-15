@@ -23,7 +23,8 @@ body, .bouquet-loading { background: #350811; }
 .bouquet-loading > div { border-color: #fff4; border-top-color: #fff; }
 
 button:not(:disabled) { cursor: pointer; }
-.bouquet-editor { --stage-top: 4.25rem; --stage-bottom: 7.25rem; }
+/* Size the canvas for the toolbar once, independently of the selection. */
+.bouquet-editor { --stage-top: 4.25rem; --stage-bottom: 8.75rem; }
 .bouquet-logo { transform: none; }
 .bouquet-editor > .fixed:has(> img) { pointer-events: none; }
 .bouquet-editor > .fixed > img { width: 6rem; height: 6rem; }
@@ -56,10 +57,6 @@ button:not(:disabled) { cursor: pointer; }
 .bouquet-gallery button { cursor: pointer; }
 .media-remove, [data-scale-handle] { transform: scale(var(--inverse-item-scale, 1)); }
 .media-remove { opacity: 1; }
-
-.bouquet-tree-editing-item {
-  --stage-bottom: 10.5rem;
-}
 
 .tree-customize-panel {
   right: max(1.5rem, env(safe-area-inset-right));
@@ -171,13 +168,15 @@ button:not(:disabled) { cursor: pointer; }
 }
 
 .ornament-tools {
+  --action-height: 2.875rem;
+  --action-gap: 0.375rem;
   position: fixed;
   bottom: max(1.5rem, env(safe-area-inset-bottom));
   left: 50%;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  gap: 0.375rem;
+  gap: var(--action-gap);
   width: min(38rem, calc(100vw - 24rem));
   transform: translateX(-50%);
 }
@@ -189,10 +188,17 @@ button:not(:disabled) { cursor: pointer; }
   width: 100%;
 }
 
+/* The edit actions take the hint's place above the same row of decorations. */
+.ornament-actions { min-height: var(--action-height); }
 .ornament-hint {
+  display: grid;
+  align-items: center;
+  min-height: calc(var(--action-height) + var(--action-gap));
   color: rgb(0 0 0 / 74%);
   text-align: center;
 }
+
+.ornament-actions + .ornament-hotbar .ornament-hint { display: none; }
 
 .bouquet-dark-canvas .ornament-hint {
   color: #fff6e8;
@@ -278,10 +284,7 @@ button:not(:disabled) { cursor: pointer; }
 }
 
 @media (max-width: 767px), (max-width: 1023px) and (max-height: 500px) {
-  .bouquet-editor { --stage-bottom: calc(10rem + env(safe-area-inset-bottom)); }
-  .bouquet-tree-editing-item {
-    --stage-bottom: calc(13.5rem + env(safe-area-inset-bottom));
-  }
+  .bouquet-editor { --stage-bottom: calc(12rem + env(safe-area-inset-bottom)); }
   .tree-customize-panel {
     right: max(0.75rem, env(safe-area-inset-right));
     bottom: max(0.75rem, env(safe-area-inset-bottom));
@@ -315,10 +318,9 @@ button:not(:disabled) { cursor: pointer; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .bouquet-title { top: .25rem; width: min(45vw, 26rem); }
-  .bouquet-editor { --stage-top: 3.5rem; --stage-bottom: 7rem; }
+  .bouquet-editor { --stage-top: 3.5rem; --stage-bottom: calc(8.75rem + env(safe-area-inset-bottom)); }
   .editor-toolbar { grid-template-columns: minmax(0, 1fr) 6.5rem 5.5rem 5rem; align-items: center; }
   .ornament-tools { grid-column: 1; }
-  .bouquet-tree-editing-item { --stage-bottom: 10rem; }
   .customize-button { padding-inline: .25rem; }
   .bouquet-shared, .bouquet-shared:has(.tree-note) { --stage-top: 3.5rem; --stage-bottom: 3rem; }
   .bouquet-shared > .pointer-events-none { max-width: 28vw; left: auto; }
