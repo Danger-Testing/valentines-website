@@ -10,7 +10,7 @@ import type { BouquetEntry } from "@/components/DeleteBouquetDialog";
 import { BouquetLibrary } from "@/components/BouquetLibrary";
 import { BouquetSaveControls } from "@/components/BouquetSaveControls";
 import { useState, useRef, useCallback, useEffect, useEffectEvent, useMemo } from "react";
-import { Check, Copy, Eye, X, Flower2, Plus } from "lucide-react";
+import { Check, Copy, Eye, X, Flower2, Plus, Undo2 } from "lucide-react";
 import type { MediaItem, MediaType } from "@/lib/bouquet";
 import {
   DEFAULT_FLOWER_IMAGE,
@@ -51,7 +51,7 @@ function BouquetTitleInput({ generated, custom, onChange }: {
   generated: string; custom: string; onChange: (value: string) => void;
 }) {
   const [cleared, setCleared] = useState(false);
-  return <input aria-label="Bouquet title" maxLength={200} className="bouquet-field bouquet-control-surface"
+  return <input aria-label={theme.itemName + " title"} maxLength={200} className="bouquet-field bouquet-control-surface"
     value={custom || (cleared ? "" : generated)}
     onChange={(event) => {
       const value = event.target.value;
@@ -346,7 +346,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     } else {
       success = writeDraft(key, { ...draft, baseVersion: writer.baseVersion }, knownSave ? "" : guestDefault);
     }
-    setDraftStatus(success ? "Bouquet saved on this device" : "Could not save this bouquet on this device");
+    setDraftStatus(success ? (danger.client ? "Saved on this device" : "Saved on this device only") : "Could not save on this device");
   }, [writer, initialDraftKey, normalizedDraft, draft, knownSave, guestDefault, danger.client]);
 
   // Older builds left a gallery save under the root draft key. Recover its identity
@@ -523,7 +523,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
   useEffect(() => activeSave?.subscribe(snapshot => receiveSave(snapshot)), [activeSave]);
 
   const persistBouquet = useCallback(async (preparePreview = false) => {
-    if (!danger.client || isViewingShared || isLoading || loadError) throw new Error("Cannot edit this bouquet.");
+    if (!danger.client || isViewingShared || isLoading || loadError) throw new Error("Editing is unavailable.");
     return writer.write(danger.client, draftId, normalizedDraft, ({ save, snapshot }) => {
       if (!slug && !activeSave) {
         if (danger.viewerId) setFromName(normalizedDraft.fromName);
@@ -558,7 +558,12 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     let timer: ReturnType<typeof setTimeout>;
     const sync = async () => {
       flushPendingDraft();
-      if (discarded.current || freshBouquet || checkingReceipt || isSaving) return;
+      // Local previews still checkpoint edits, but cannot start a remote write.
+      if (freshBouquet) {
+        setSyncError(null);
+        return;
+      }
+      if (!danger.client || discarded.current || checkingReceipt || isSaving) return;
       try {
         // While an earlier write finishes, a newer edit can supersede this one.
         await writer.whenIdle();
@@ -570,7 +575,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
         }
       } catch (error) {
         if (cancelled) return;
-        setSyncError(error instanceof Error ? error : new Error("Could not sync this bouquet."));
+        setSyncError(error instanceof Error ? error : new Error("Could not sync changes."));
         if (error instanceof BouquetEditConflict) return;
         schedule(retryDelay);
         retryDelay = Math.min(retryDelay * 2, 30000);
@@ -595,7 +600,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
       window.removeEventListener("pagehide", flushPendingDraft);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [writer, checkpointDraft, persistBouquet, isLoading, isViewingShared, loadError, freshBouquet, checkingReceipt, isSaving, syncAttempt]);
+  }, [writer, checkpointDraft, persistBouquet, isLoading, isViewingShared, loadError, freshBouquet, checkingReceipt, isSaving, syncAttempt, danger.client]);
 
   function keepBothBouquets() {
     const id = `local-${crypto.randomUUID()}`;
@@ -860,6 +865,13 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     };
   }, []);
 
+  const undoEdit = useCallback(() => {
+    const previous = undoStack.at(-1);
+    if (!previous) return;
+    setItems(previous);
+    setUndoStack(stack => stack.slice(0, -1));
+  }, [undoStack]);
+
   useEffect(() => {
     const handlePasteEvent = (event: ClipboardEvent) => {
       if (
@@ -882,6 +894,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
       pasteLink(parsed);
     };
     const handleEscape = (event: KeyboardEvent) => {
+      if (event.target instanceof Element && event.target.closest("dialog")) return;
       if (
         (event.metaKey || event.ctrlKey) &&
         !event.shiftKey &&
@@ -897,11 +910,9 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
           event.target.closest('input, textarea, [contenteditable="true"]')
         )
       ) {
-        const previous = undoStack.at(-1);
-        if (previous) {
+        if (undoStack.length) {
           event.preventDefault();
-          setItems(previous);
-          setUndoStack((stack) => stack.slice(0, -1));
+          undoEdit();
         }
         return;
       }
@@ -932,6 +943,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     isSaving,
     items,
     undoStack,
+    undoEdit,
   ]);
 
   useDialogViewport(
@@ -1269,13 +1281,18 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                 transform: `translate(-50%, -50%) rotate(${item.rotation}deg) scale(${item.scale * markerScale})`,
                 touchAction: viewing ? "manipulation" : "pinch-zoom",
                 userSelect: "none",
+                "--inverse-item-scale": 1 / Math.max(0.05, item.scale * markerScale),
                 ...scene?.markerStyle?.(item),
-              }}
+              } as React.CSSProperties}
               onPointerDown={(event) => startItemDrag(event, item)}
               onPointerMove={moveItemDrag}
               onPointerUp={finishItemDrag}
               onPointerCancel={finishItemDrag}
-              onLostPointerCapture={finishItemDrag}
+              onLostPointerCapture={event => {
+                // Touch transfers implicit capture from the child to this wrapper
+                // when dragging starts. The child's loss bubbles here too.
+                if (event.target === event.currentTarget) finishItemDrag(event);
+              }}
               onClickCapture={(event) => {
                 if (suppressItemClick.current && event.detail !== 0) {
                   event.preventDefault();
@@ -1356,12 +1373,6 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                         deleteItem(item.id);
                       }}
                       aria-label="Remove item"
-                      style={
-                        {
-                          "--inverse-item-scale":
-                            1 / Math.max(0.05, item.scale * markerScale),
-                        } as React.CSSProperties
-                      }
                       className="media-remove absolute -top-2 -right-2 w-8 h-8 rounded-full bouquet-control-surface border-2 border-[#EAEAEA] hover:bg-white/90 text-black flex items-center justify-center shadow-lg md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 transition-opacity focus:outline-none focus:ring-2 focus:ring-black/30"
                       title="Remove"
                     >
@@ -1504,6 +1515,11 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
 
       {/* Decorative turtle */}
       <div className="bouquet-turtle fixed top-4 right-4 md:top-6 md:right-6 z-40">
+        {scene && !viewing && undoStack.length > 0 && (
+          <button type="button" aria-label="Undo last edit" className="tree-undo" onClick={undoEdit}>
+            <Undo2 aria-hidden="true" size={20} />
+          </button>
+        )}
         <img
           src="/turtle.png"
           alt="Turtle"
@@ -1662,7 +1678,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                 const isFirstShare = !saveSnapshot || saveSnapshot.sharing.audience === "private";
                 setShareStep(!danger.viewerId && !customTitle.trim() && isFirstShare ? "name" : "details");
               }}
-              disabled={items.length === 0 || Boolean(checkingReceipt)}
+              disabled={!danger.client || items.length === 0 || Boolean(checkingReceipt)}
               hidden={Boolean(saveSnapshot && !saveSnapshot.permissions.share)}
               aria-label="Share"
               className="h-12 w-full rounded-lg bg-[var(--action-color,#DB234F)] hover:bg-[var(--action-hover,#B81D42)] transition-all flex items-center justify-center text-white disabled:opacity-50 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#DB234F]/50"
@@ -1676,15 +1692,20 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
       )}
 
       {!isViewingShared && (
-        <p className="sr-only" role="status">
+        <p role="status" className={!danger.client && !freshBouquet && !viewing && draftStatus
+          ? "sync-alert fixed left-1/2 z-30 -translate-x-1/2 rounded-xl bg-white px-3 py-2 text-center text-sm pointer-events-none"
+          : "sr-only"}>
           {draftStatus}
         </p>
       )}
-      {syncError && !viewing && <div role="alert" className="fixed bottom-3 left-1/2 z-50 max-w-sm -translate-x-1/2 rounded-lg bg-white p-3 text-sm">
-        {syncError.message} {syncError instanceof BouquetEditConflict
-          ? <button type="button" className="underline" onClick={keepBothBouquets}>Keep my edits as a new bouquet</button>
-          : <button type="button" className="underline" onClick={() => setSyncAttempt(n => n + 1)}>Retry sync</button>}
-      </div>}
+      {syncError && !viewing && !showInput && !showStyle && !showNoteModal && !shareUrl && !showModal && (
+        <div role="alert" className="sync-alert fixed bottom-3 left-1/2 z-40 flex max-w-sm -translate-x-1/2 items-center gap-2 rounded-xl bg-white px-3 text-sm">
+          <span className="min-w-0 flex-1 wrap-anywhere py-2">{syncError.message}</span>
+          {syncError instanceof BouquetEditConflict
+            ? <button type="button" className="min-h-11 font-medium underline" onClick={keepBothBouquets}>Save a copy</button>
+            : <button type="button" className="min-h-11 font-medium underline" onClick={() => setSyncAttempt(n => n + 1)}>Retry sync</button>}
+        </div>
+      )}
       {/* Share dialog */}
       {showNoteModal && (
         <div
@@ -1780,7 +1801,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
           >
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 id="share-modal-title" className="text-2xl font-medium leading-tight text-black">
-                {sentTo ? "Bouquet sent!" : shareResult.published ? "Your bouquet is live" : "Your bouquet is ready"}
+                {sentTo ? "Sent!" : `Your ${theme.itemName} is ${shareResult.published ? "live" : "ready"}`}
               </h2>
               <button type="button" onClick={() => closeShareDialog()} aria-label="Close share dialog"
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/5 text-black/60 hover:bg-black/10">
@@ -1809,7 +1830,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                       event.preventDefault();
                       void signInToKeepBouquet(String(new FormData(event.currentTarget).get("email")).trim());
                     }}>
-                      <h3 className="font-medium">Keep or share this bouquet</h3>
+                      <h3 className="font-medium">Keep or share this {theme.itemName}</h3>
                       <input aria-label="Your email" type="email" name="email" required autoComplete="email" maxLength={254} className="bouquet-field" placeholder="you@example.com" />
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-sm text-black/60">Sign in with Danger</span>
@@ -1828,7 +1849,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                     type="text"
                     value={shareUrl}
                     readOnly
-                    aria-label="Bouquet share link"
+                    aria-label={theme.itemName + " share link"}
                     onFocus={(event) => event.currentTarget.select()}
                     className="bouquet-field flex-1 py-3"
                   />
@@ -1851,7 +1872,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                   </button>
                 </div>
                 <span className="sr-only" aria-live="polite">
-                  {isShareUrlCopied ? "Bouquet link copied to clipboard" : ""}
+                  {isShareUrlCopied ? "Link copied to clipboard" : ""}
                 </span>
               </>
             )}

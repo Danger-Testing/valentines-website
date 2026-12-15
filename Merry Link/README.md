@@ -12,6 +12,8 @@ The picker has 12 ornaments and five gifts adapted from [four vintage paintings]
 
 Each new decoration starts selected. Move it, change its style, or choose **Preview link**. Choose **Done** or tap the background to add another decoration.
 
+On phones, swipe the picker or tap the grid to see all 17 decorations. Tap the trash icon in the editing row to remove a link. The undo arrow at the top right restores the last addition, move, decoration change or removal. In landscape, the controls sit beside the tree on wider phones.
+
 In **Customize**, choose **Links** to show the cards immediately. Tap **Add link** to add a card. Recipients can open each card in one tap. The display choice is saved with the tree. Switching back to **Decorations** restores the original gifts and ornaments in place.
 
 Choose **Preview tree** in the editor or sharing form to try the whole tree as a recipient. Preview uses the current draft, including names and the holiday note, without creating a share link. Return to editing or sharing to keep working. Each new preview starts with every gift wrapped.
@@ -35,6 +37,8 @@ npm run lint
 npm run build
 npx @dangertesting/cli@0.3.0 deploy out --dry-run
 ```
+
+With Playwright and Chromium available, run `node smoke-touch.mjs` here to exercise the mobile picker, drag, undo, local recovery and removal in three viewports. The test starts a temporary Vite server and runs without a Danger account. It accepts the same `PLAYWRIGHT_MODULE` and `CHROMIUM_PATH` overrides as the root preview smoke test.
 
 The build stages the four shared search handlers in the ignored `functions/` directory. The static output is in `out/`. Spotify search uses the `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` secrets on the `searchSpotify` Danger function. The preview and live scopes are separate. Spotify and X searches require a signed-in Danger account. Guests can paste direct links. Validate the app ID in the dry run against [danger.json](danger.json). The root project's production release script targets Link Bouquet and is not used here.
 

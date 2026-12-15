@@ -67,7 +67,7 @@ export function useScene(props: SceneProps): Scene {
   }
   const shortcut = useEffectEvent((event: KeyboardEvent) => {
     if (blocked || customizing || event.metaKey || event.altKey || event.ctrlKey ||
-        (event.target instanceof Element && event.target.closest("input, textarea, [contenteditable], [popover]"))) return;
+        (event.target instanceof Element && event.target.closest("input, textarea, [contenteditable], [popover], dialog"))) return;
     if (event.key === "Escape") {
       if (props.recipientPreview && !expanded) props.recipientPreview.close();
       else deselect();
@@ -120,7 +120,7 @@ export function useScene(props: SceneProps): Scene {
     markerStyle(item) {
       if (expanded !== item.id) return;
       // Keep the open card upright, readable and inside the centered player.
-      const edge = "50vw - var(--preview-half) - .5rem";
+      const edge = "var(--stage-half, 50vw) - var(--preview-half) - .5rem";
       return {
         left: `clamp(calc(50% - (${edge})), ${item.x}%, calc(50% + (${edge})))`,
         top: `clamp(2.5rem, ${item.y}%, max(2.5rem, 100% - 2.5rem))`,
@@ -153,6 +153,7 @@ export function useScene(props: SceneProps): Scene {
     tools: <>
       <div className="ornament-tools" data-has-items={items.length > 0 || undefined}>
         {active && <LinkOrnamentActions label={getLinkLabel(active)} kind={showLinks ? "link" : wrapped(active) ? "gift" : "ornament"}
+          onRemove={() => { update(items.filter(item => item.id !== active.id)); deselect(); }}
           onPreview={() => reveal(active)} onDone={deselect} />}
         {showLinks ? !active && !props.inputOpen && (
           <button type="button" onClick={openInput}

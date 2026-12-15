@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Link2 } from "lucide-react";
-import { GIFT_WRAPS, TREE_DECORATIONS, ornamentSource, type OrnamentId } from "./ornaments";
+import { ChevronLeft, ChevronRight, Grid2X2, Link2, Trash2, X } from "lucide-react";
+import { GIFT_WRAPS, TREE_DECORATIONS, TREE_ORNAMENTS, ornamentSource, type OrnamentId } from "./ornaments";
 
 export function OrnamentIcon({ id, size = 40, className }: { id: OrnamentId; size?: number; className?: string }) {
   return (
@@ -25,6 +25,7 @@ export function OrnamentHotbar({
   onSelect: (id: OrnamentId) => void;
 }) {
   const slotsRef = useRef<HTMLDivElement>(null);
+  const palette = useRef<HTMLDialogElement>(null);
   const [atStart, setAtStart] = useState(true);
   const [atEnd, setAtEnd] = useState(false);
   const updateScrollButtons = useCallback(() => {
@@ -48,7 +49,7 @@ export function OrnamentHotbar({
     const slots = slotsRef.current;
     const activeSlot = slots?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (!slots || !activeSlot) return;
-    activeSlot.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+    activeSlot.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [selected]);
 
   const scroll = (direction: -1 | 1) => {
@@ -84,7 +85,35 @@ export function OrnamentHotbar({
         <button type="button" className="ornament-scroll" aria-label="Next decorations" disabled={atEnd} onClick={() => scroll(1)}>
           <ChevronRight aria-hidden="true" size={20} />
         </button>
+        <button type="button" className="decoration-grid-button" aria-label="All decorations" aria-haspopup="dialog"
+          onClick={() => palette.current?.showModal()}>
+          <Grid2X2 aria-hidden="true" size={20} />
+        </button>
       </div>
+      <dialog ref={palette} aria-labelledby="decoration-title" className="decoration-sheet"
+        onClick={event => { if (event.target === event.currentTarget) palette.current?.close(); }}>
+        <div className="px-4 pb-4">
+          <div className="sticky top-0 flex items-center justify-between bg-[#fffaf4] py-2">
+            <h2 id="decoration-title" className="font-medium">{restyling ? "Change decoration" : "Choose a decoration"}</h2>
+            <button type="button" className="grid size-11 place-items-center rounded-full bg-black/5"
+              aria-label="Close decorations" onClick={() => palette.current?.close()}><X size={20} /></button>
+          </div>
+          {([["Ornaments", TREE_ORNAMENTS], ["Gifts", GIFT_WRAPS]] as const).map(([name, options]) => (
+            <fieldset key={name} className="min-w-0 mb-3">
+              <legend className="mb-2 text-sm text-black/65">{name}</legend>
+              <div className="decoration-grid">
+                {options.map(({ id, label }) => (
+                  <button type="button" key={id} aria-label={label} aria-pressed={id === selected}
+                    className="grid min-h-14 place-items-center rounded-xl bg-black/5 aria-pressed:bg-primary/10 aria-pressed:ring-2 aria-pressed:ring-primary"
+                    onClick={() => { palette.current?.close(); onSelect(id); }}>
+                    <OrnamentIcon id={id} size={44} className="size-11 object-contain" />
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+        </div>
+      </dialog>
     </div>
   );
 }
@@ -121,15 +150,20 @@ export function LinkOrnamentActions({
   label,
   kind,
   onPreview,
+  onRemove,
   onDone,
 }: {
   label: string;
   kind: "gift" | "ornament" | "link";
   onPreview: () => void;
+  onRemove: () => void;
   onDone: () => void;
 }) {
   return (
     <div className="ornament-actions flex max-w-full items-center gap-0.5 rounded-xl border border-transparent px-1.5 text-xs" role="group" aria-label={`Edit ${kind} for ${label}`}>
+      <button type="button" className="remove-decoration shrink-0 size-11 place-items-center rounded-xl" aria-label="Remove item" onClick={onRemove}>
+        <Trash2 aria-hidden="true" size={17} />
+      </button>
       <span className="flex min-w-0 max-w-[10rem] items-center gap-1.5 pl-2 pr-1 sm:max-w-[14rem]">
         <Link2 aria-hidden="true" className="size-3.5 shrink-0" />
         <span className="truncate font-medium">{label}</span>

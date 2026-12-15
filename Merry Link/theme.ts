@@ -4,6 +4,7 @@ import { renderChristmasPreview } from "./preview";
 
 export const theme: BouquetTheme = {
   title: "Merry Linkmas",
+  itemName: "tree",
   freshTitle: "My Christmas tree",
   storage: "merry-linkmas",
   background: DEFAULT_BOUQUET_BACKGROUND,

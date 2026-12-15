@@ -143,6 +143,27 @@ test("the painted picker uses all 17 saved slots and the same artwork as shared 
   assert.equal(decorationSource({ ...link, ornamentId: "bell" }, false), "/christmas/ornaments/reindeer.webp");
 });
 
+test("the mobile sheet offers every decoration and marks the current wrapping", async () => {
+  const { TREE_DECORATIONS } = await server.ssrLoadModule("/ornaments.ts");
+  const { OrnamentHotbar } = await server.ssrLoadModule("/TreeOrnaments.tsx");
+  const picker = renderToStaticMarkup(createElement(OrnamentHotbar, {
+    selected: "gift-classic", restyling: true, onSelect: () => {},
+  }));
+  assert.match(picker, /aria-label="All decorations" aria-haspopup="dialog"/);
+  const sheet = picker.match(/<dialog[\s\S]*?<\/dialog>/)?.[0];
+  assert.ok(sheet);
+  assert.match(sheet, /Change decoration/);
+  assert.match(sheet, /aria-label="Floral gift" aria-pressed="true"/);
+  assert.equal(sheet.match(/aria-pressed="true"/g)?.length, 1);
+  const choices = [...sheet.matchAll(/aria-label="([^"]+)" aria-pressed=/g)].map(match => match[1]);
+  assert.deepEqual(choices.sort(), TREE_DECORATIONS.map(item => item.label).sort());
+});
+
+test("the sharing prompt asks guests to name their tree", async () => {
+  const { BouquetNameStep } = await server.ssrLoadModule("@/components/BouquetNameStep");
+  assert.match(renderToStaticMarkup(createElement(BouquetNameStep)), /give your tree a name/);
+});
+
 test("mixed trees preserve the chosen wrapping and ornament artwork", () => {
   const gift = { ...link, id: "surprise", ornamentId: "gift-evergreen", giftWrapIndex: 0 };
   const { items } = readArrangement({ kind: "bouquet", data: { items: [gift, link] } });

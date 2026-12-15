@@ -12,7 +12,7 @@ export function BouquetNameStep({ onBack, onContinue }: {
       event.preventDefault();
       onContinue(editedName.trim());
     }}>
-      <h2 id="save-modal-title" className="text-xl font-medium">Want to give your bouquet a name?</h2>
+      <h2 id="save-modal-title" className="text-xl font-medium">Want to give your {theme.itemName} a name?</h2>
       <input aria-labelledby="save-modal-title" className="bouquet-field" maxLength={200} placeholder={theme.title} value={editedName}
         onChange={event => setEditedName(event.target.value)} />
       <div className="flex items-center justify-between gap-3">

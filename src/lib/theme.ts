@@ -3,6 +3,7 @@ import type { ArtworkInput } from "./bouquet-artwork";
 export interface BouquetTheme {
   title: string;
   freshTitle: string;
+  itemName: string;
   storage: string;
   background: string;
   note: string;
@@ -16,6 +17,7 @@ export interface BouquetTheme {
 
 export const theme: BouquetTheme = {
   title: "Link Bouquet",
+  itemName: "bouquet",
   freshTitle: "New Link Bouquet",
   storage: "linkbouquet",
   background: "#ffffff",
