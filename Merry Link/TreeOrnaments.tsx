@@ -62,7 +62,7 @@ export function OrnamentHotbar({
         {restyling ? "Change the gift or ornament" : "Pick a gift or ornament to add a link"}
       </span>
       <div className="ornament-carousel">
-        <button type="button" className="ornament-scroll canvas-control" aria-label="Previous decorations" disabled={atStart} onClick={() => scroll(-1)}>
+        <button type="button" className="ornament-scroll" aria-label="Previous decorations" disabled={atStart} onClick={() => scroll(-1)}>
           <ChevronLeft aria-hidden="true" size={20} />
         </button>
       <div ref={slotsRef} className="ornament-slots ornament-slots-scroll" onScroll={updateScrollButtons}>
@@ -70,7 +70,7 @@ export function OrnamentHotbar({
           <button
             key={id}
             type="button"
-            className="ornament-slot canvas-control bg-[#E6E6E6]/50 backdrop-blur-md"
+            className="ornament-slot"
             aria-label={label}
             aria-pressed={selected === id}
             aria-keyshortcuts={index < 9 ? String(index + 1) : undefined}
@@ -81,7 +81,7 @@ export function OrnamentHotbar({
           </button>
         ))}
       </div>
-        <button type="button" className="ornament-scroll canvas-control" aria-label="Next decorations" disabled={atEnd} onClick={() => scroll(1)}>
+        <button type="button" className="ornament-scroll" aria-label="Next decorations" disabled={atEnd} onClick={() => scroll(1)}>
           <ChevronRight aria-hidden="true" size={20} />
         </button>
       </div>
@@ -100,7 +100,7 @@ export function GiftWrapHotbar({ selected, onSelect }: { selected: OrnamentId | 
           <button
             key={src}
             type="button"
-            className="ornament-slot canvas-control bg-[#E6E6E6]/50 backdrop-blur-md"
+            className="ornament-slot"
             aria-label={label}
             aria-pressed={selected === id}
             aria-keyshortcuts={String(index + 1)}
@@ -115,7 +115,7 @@ export function GiftWrapHotbar({ selected, onSelect }: { selected: OrnamentId | 
   );
 }
 
-const EDIT_ACTION = "inline-flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 font-medium hover:bg-black/10 transition-colors cursor-pointer aria-pressed:bg-black/10";
+const EDIT_ACTION = "inline-flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2.5 font-medium hover:bg-current/10 transition-colors cursor-pointer";
 
 export function LinkOrnamentActions({
   label,
@@ -129,16 +129,16 @@ export function LinkOrnamentActions({
   onDone: () => void;
 }) {
   return (
-    <div className="ornament-actions flex max-w-full items-center gap-0.5 rounded-xl border border-white/60 bg-[#fffaf4]/92 px-1.5 text-xs text-black shadow-lg backdrop-blur-md" role="group" aria-label={`Edit ${kind} for ${label}`}>
-      <span className="flex min-w-0 max-w-[10rem] items-center gap-1.5 pl-2 pr-1 text-black/70 sm:max-w-[14rem]">
-        <Link2 aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
-        <span className="truncate font-medium text-black">{label}</span>
+    <div className="ornament-actions flex max-w-full items-center gap-0.5 rounded-xl border border-transparent px-1.5 text-xs" role="group" aria-label={`Edit ${kind} for ${label}`}>
+      <span className="flex min-w-0 max-w-[10rem] items-center gap-1.5 pl-2 pr-1 sm:max-w-[14rem]">
+        <Link2 aria-hidden="true" className="size-3.5 shrink-0" />
+        <span className="truncate font-medium">{label}</span>
       </span>
-      <span aria-hidden="true" className="h-5 w-px shrink-0 bg-black/10" />
+      <span aria-hidden="true" className="h-5 w-px shrink-0 bg-current/20" />
       <button type="button" className={EDIT_ACTION} onClick={onPreview}>
         Preview link
       </button>
-      <button type="button" className={`${EDIT_ACTION} text-primary`} onClick={onDone}>
+      <button type="button" className={EDIT_ACTION} onClick={onDone}>
         Done
       </button>
     </div>

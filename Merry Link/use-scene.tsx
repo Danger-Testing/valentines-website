@@ -100,7 +100,7 @@ export function useScene(props: SceneProps): Scene {
       expand(undefined);
       select(item.id);
     },
-    wordmark: <span className="christmas-wordmark canvas-decoration block text-[clamp(1.75rem,5vw,4.5rem)] leading-[0.9] font-bold tracking-tight text-black">Merry<br />Linkmas</span>,
+    wordmark: <span className="christmas-wordmark block text-[clamp(1.5rem,4vw,3.5rem)] leading-[0.9] font-bold tracking-tight">Merry<br />Linkmas</span>,
     inputDecoration: pendingDecoration && (
       <span className="inline-flex items-center gap-2 rounded-full bg-black/5 px-3 py-1 text-xs font-medium">
         <OrnamentIcon id={pendingDecoration.id} size={24} className="size-6 object-contain" />
@@ -142,7 +142,7 @@ export function useScene(props: SceneProps): Scene {
       return <span className="relative block motion-safe:transition-transform motion-safe:hover:-translate-y-1">
         <img src={decorationSource(item, gifts)} alt="" draggable={false}
           className={"gift-wrap-in object-contain drop-shadow-lg " + (wrapped(item) ? "size-[120px]" : "size-28")} />
-        {!viewing && !wrapped(item) && <span aria-hidden="true" className="absolute bottom-0 left-0 grid size-8 place-items-center rounded-full bg-[#fff6e8] text-[#350811] shadow-md">
+        {!viewing && !wrapped(item) && <span aria-hidden="true" className="ornament-link-badge absolute bottom-0 left-0 grid size-8 place-items-center rounded-full bg-[#fff6e8] text-[#350811] shadow-md">
           <Link2 size={20} />
         </span>}
       </span>;
@@ -157,19 +157,19 @@ export function useScene(props: SceneProps): Scene {
       </div>;
     },
     tools: <>
-      <div className="ornament-tools">
+      <div className="ornament-tools" data-has-items={items.length > 0 || undefined}>
         {active && <LinkOrnamentActions label={getLinkLabel(active)} kind={showLinks ? "link" : wrapped(active) ? "gift" : "ornament"}
           onPreview={() => reveal(active)} onDone={deselect} />}
         {showLinks ? !active && !props.inputOpen && (
           <button type="button" onClick={openInput}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#fffaf4] px-5 text-sm font-medium text-primary shadow-lg hover:bg-white">
+            className="tree-add-link inline-flex min-h-11 items-center gap-2 rounded-xl px-5 text-sm font-medium">
             <Plus aria-hidden="true" size={16} />Add link
           </button>
         ) : gifts ? <GiftWrapHotbar selected={active ? giftStyle(active).id : null} onSelect={choose} />
           : <OrnamentHotbar selected={active ? getLinkOrnamentId(active.id, active.ornamentId) : null} restyling={!!active} onSelect={choose} />}
       </div>
       <button onClick={() => { deselect(); customize(true); }} aria-expanded={customizing}
-        className="customize-button canvas-control inline-flex min-h-11 items-center justify-center gap-2 self-center rounded-lg px-3 text-sm font-medium md:bg-white/60">
+        className="customize-button inline-flex min-h-11 items-center justify-center gap-2 self-center rounded-lg px-3 text-sm font-medium">
         <Palette size={16} /><span>Customize<span className="tree-action-suffix"> {tree ? "tree" : gifts ? "gifts" : "globe"}</span></span>
       </button>
     </>,

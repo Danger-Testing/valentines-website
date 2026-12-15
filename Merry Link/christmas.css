@@ -24,14 +24,47 @@ body, .bouquet-loading { background: #350811; }
 
 button:not(:disabled) { cursor: pointer; }
 /* Size the canvas for the toolbar once, independently of the selection. */
-.bouquet-editor { --stage-top: 4.25rem; --stage-bottom: 8.75rem; }
+.bouquet-editor {
+  --stage-top: 4.25rem;
+  --stage-bottom: 8.75rem;
+  --tree-ink: #191410;
+  --glass: rgb(255 253 247 / 42%);
+  --glass-edge: rgb(48 30 15 / 16%);
+  --control-hover: rgb(30 20 10 / 8%);
+}
+.bouquet-dark-canvas {
+  --tree-ink: #fffaf4;
+  --glass: rgb(255 246 230 / 13%);
+  --glass-edge: rgb(255 246 230 / 23%);
+  --control-hover: rgb(255 246 230 / 12%);
+}
 .bouquet-logo { transform: none; }
+.christmas-wordmark { color: var(--tree-ink); opacity: .65; }
 .bouquet-editor > .fixed:has(> img) { pointer-events: none; }
 .bouquet-editor > .fixed > img { width: 6rem; height: 6rem; }
 .bouquet-editor .bouquet-turtle img { width: 3.5rem; height: 3.5rem; }
 .bouquet-dark-canvas > .fixed > img { filter: brightness(0) invert(1); opacity: 0.8; }
 .bouquet-control-surface, .dialog-panel { background-color: rgb(255 250 244 / 94%); }
-.bouquet-switch:focus-visible, .bouquet-field:focus-within { outline-color: var(--primary); }
+.bouquet-field:focus-within { outline-color: var(--primary); }
+.bouquet-title { gap: 0; font-size: clamp(1rem, 1.7vw, 1.25rem); }
+.bouquet-title > .bouquet-control-surface {
+  color: var(--tree-ink);
+  background: transparent;
+  backdrop-filter: none;
+}
+.bouquet-title :is(h1, input) { padding-inline: .5rem; }
+.bouquet-title .bouquet-switch { width: 2.75rem; }
+.bouquet-switch svg { opacity: .7; }
+.bouquet-title input:focus,
+.bouquet-title :is(input, .bouquet-switch):hover,
+.editor-toolbar :is(.customize-button, .preview-tree-button, .ornament-scroll):enabled:hover {
+  background: var(--control-hover);
+}
+.bouquet-title :is(input, .bouquet-switch):focus-visible,
+.bouquet-editor .editor-toolbar button:focus-visible,
+.bouquet-editor .bouquet-logo:focus-visible {
+  outline: 2px solid var(--tree-ink);
+}
 /* Keep the tabs still while searches load. Only the results scroll. */
 .link-search-panel { height: min(36rem, 100%); container-type: size; }
 .link-search-panel .dialog-scroll { flex: 1; }
@@ -40,7 +73,14 @@ button:not(:disabled) { cursor: pointer; }
   .link-search-handle, .link-search-title { display: none; }
   .link-search-panel .dialog-actions { padding-block: .375rem; }
 }
-.editor-toolbar { width: 10rem; }
+.editor-toolbar { width: 10rem; color: var(--tree-ink); }
+.editor-toolbar :is(.customize-button, .preview-tree-button) {
+  background: transparent;
+  color: inherit;
+}
+.editor-actions button {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 20%);
+}
 .bouquet-shared { --stage-bottom: 3rem; }
 .tree-note { overflow-wrap: anywhere; }
 @media (min-width: 768px) {
@@ -130,18 +170,14 @@ button:not(:disabled) { cursor: pointer; }
   line-height: 1.1;
 }
 
-.bouquet-dark-canvas .canvas-decoration {
-  filter: brightness(0) invert(1);
-  opacity: 0.8;
-}
-
-.bouquet-dark-canvas .canvas-control {
+.bouquet-dark-canvas .tree-customize-panel .canvas-control {
   background-color: rgb(255 250 244 / 90%);
 }
 
-.bouquet-dark-canvas .bouquet-logo:focus-visible,
-.bouquet-dark-canvas .editor-actions button:focus-visible {
-  outline-color: #fff5ef;
+.ornament-link-badge { opacity: 0; pointer-events: none; }
+:is(.selected-link-ornament, [role="button"]:focus-visible) .ornament-link-badge { opacity: 1; }
+@media (hover: hover) {
+  [role="button"]:hover .ornament-link-badge { opacity: 1; }
 }
 .selected-link-ornament {
   box-shadow: 0 0 0 2px rgb(255 235 191 / 92%);
@@ -194,14 +230,18 @@ button:not(:disabled) { cursor: pointer; }
   display: grid;
   align-items: center;
   min-height: calc(var(--action-height) + var(--action-gap));
-  color: rgb(0 0 0 / 74%);
   text-align: center;
 }
 
+.ornament-tools[data-has-items] .ornament-hint { visibility: hidden; }
 .ornament-actions + .ornament-hotbar .ornament-hint { display: none; }
 
-.bouquet-dark-canvas .ornament-hint {
-  color: #fff6e8;
+/* Frost the whole row, keeping the individual painted silhouettes clear. */
+.ornament-carousel, .ornament-hotbar > .ornament-slots, .ornament-actions, .tree-add-link {
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(125%);
+  box-shadow: inset 0 0 0 1px var(--glass-edge), 0 4px 18px #18070912;
+  border-radius: 1.125rem;
 }
 
 .ornament-slots {
@@ -245,8 +285,6 @@ button:not(:disabled) { cursor: pointer; }
   height: 3rem;
   place-items: center;
   border-radius: 0.65rem;
-  background: rgb(230 230 230 / 50%);
-  color: black;
   cursor: pointer;
 }
 
@@ -260,26 +298,25 @@ button:not(:disabled) { cursor: pointer; }
   min-height: 3rem;
   place-items: center;
   border-radius: 0.65rem;
-  box-shadow: 0 2px 8px rgb(33 7 14 / 12%);
   cursor: pointer;
-  transition: filter 150ms ease, box-shadow 150ms ease;
 }
-
-.ornament-slot:hover { filter: brightness(1.08); }
 
 .ornament-slot[aria-pressed="true"] {
-  background-color: #fffaf4;
-  box-shadow: inset 0 0 0 2.5px var(--primary), 0 2px 10px rgb(33 7 14 / 18%);
+  background: var(--control-hover);
+  box-shadow: inset 0 0 0 1.5px currentColor;
 }
 
-.bouquet-dark-canvas .ornament-slot:focus-visible {
-  outline-color: #fff5ef;
+.editor-toolbar .ornament-slot:focus-visible { outline-offset: -2px; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ornament-slot-icon { transition: transform 160ms ease-out; }
+  .ornament-slot:hover .ornament-slot-icon { transform: scale(1.12); }
 }
 
 .ornament-slot-icon {
   width: min(88%, 2.5rem);
   height: 2.5rem;
   object-fit: contain;
+  filter: drop-shadow(0 2px 2px #18070938);
   pointer-events: none;
 }
 
@@ -306,15 +343,15 @@ button:not(:disabled) { cursor: pointer; }
     grid-template-columns: 1.2fr 1fr 1fr;
     width: auto;
     gap: .5rem;
-    background: rgb(255 250 244 / 96%);
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    backdrop-filter: none;
   }
-  .customize-button, .preview-tree-button { background: #0001; height: 3rem; padding-inline: .25rem; gap: .25rem; }
+  .customize-button, .preview-tree-button { height: 3rem; padding-inline: .25rem; gap: .25rem; }
   .tree-action-suffix { display: none; }
   .mobile-share-label { display: inline; }
   .ornament-tools { position: static; grid-column: 1 / -1; justify-self: center; width: min(38rem, 100%); transform: none; }
-  .ornament-tools .ornament-slot, .ornament-tools .ornament-scroll { background-color: #3508110c; }
-  .ornament-tools .ornament-slot:focus-visible { outline-color: var(--primary); }
-  .bouquet-dark-canvas .ornament-hint { color: rgb(0 0 0 / 74%); }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .bouquet-title { top: .25rem; width: min(45vw, 26rem); }
