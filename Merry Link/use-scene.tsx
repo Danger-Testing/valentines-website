@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowUpRight, Link2, Palette, Plus } from "lucide-react";
 import type { Scene, SceneProps } from "../src/app/use-scene";
 import type { MediaItem } from "@/lib/bouquet";
 import { createId } from "@/lib/utils";
-import { CHRISTMAS_ARTWORK, needsLightInk } from "./artwork";
+import { CHRISTMAS_ARTWORK, isTreeArtwork, needsLightInk } from "./artwork";
 import { Customize } from "./Customize";
 import { TreeLinkPreview } from "./TreeLinkPreview";
 import { getLinkLabel, getMediaUrl } from "./links";
@@ -19,7 +19,7 @@ export function useScene(props: SceneProps): Scene {
   const unwrapSound = useRef<HTMLAudioElement>(null);
   const art = CHRISTMAS_ARTWORK.find(option => option.id === artwork) ?? CHRISTMAS_ARTWORK[0];
   const gifts = art.id === "present";
-  const tree = art.id === "tree";
+  const tree = isTreeArtwork(art.id);
   const active = !viewing && items.find(item => item.id === selectedId);
   const wrapped = (item: MediaItem) => isGift(item, gifts) && !(viewing && opened.has(item.id));
   const revealed = (item: MediaItem) => showLinks || expanded === item.id || (viewing && opened.has(item.id));
@@ -110,7 +110,7 @@ export function useScene(props: SceneProps): Scene {
     ),
     backdrop: <>
       <div className="absolute inset-0" onClick={deselect}>
-        {!gifts && <img src={art.src} alt={art.label} className="size-full object-contain select-none" draggable={false} fetchPriority="high" />}
+        {!gifts && <img src={art.src} alt={tree ? `${art.label} Christmas tree` : art.label} className="size-full object-contain select-none" draggable={false} fetchPriority="high" />}
       </div>
       {viewing && items.length > 0 && !opened.size && (
         <p className="pointer-events-none absolute top-full left-1/2 z-10 mt-1 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full bg-[#fffaf4]/95 px-4 py-2 text-center text-sm text-black shadow-lg">

@@ -6,6 +6,7 @@ export type SceneProps = {
   player: Player | null;
   items: MediaItem[];
   artwork: string;
+  setArtwork: (id: string) => void;
   background: string;
   showLinks: boolean;
   setShowLinks: (enabled: boolean) => void;

@@ -646,7 +646,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
       close: togglePreview,
     } : undefined,
     customizing: showStyle, blocked: Boolean(showInput || showModal || showNoteModal || shareUrl || isLoading || loadError),
-    setBackground: setBgColor, customize: setShowStyle,
+    setArtwork: setFlowerImage, setBackground: setBgColor, customize: setShowStyle,
     showLinks, setShowLinks,
     openInput: openLinkInput, preview: setShowModal,
     update: next => { checkpoint(); setItems(next); },

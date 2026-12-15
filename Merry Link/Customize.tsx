@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { ArrowLeft, Gift, PanelsTopLeft, Link2, Sparkles, X } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Check, Gift, PanelsTopLeft, Link2, Sparkles, X } from "lucide-react";
 import type { SceneProps } from "../src/app/use-scene";
 import type { MediaItem } from "@/lib/bouquet";
-import { DEFAULT_BOUQUET_BACKGROUND } from "./artwork";
+import { DEFAULT_BOUQUET_BACKGROUND, isTreeArtwork, TREE_ARTWORK } from "./artwork";
 import { CURATED_BUCKETS } from "./suggestions";
 
 const BACKGROUND_PRESETS = [
@@ -19,7 +19,44 @@ const DISPLAY_OPTIONS = [
   { label: "Links", links: true, Icon: PanelsTopLeft },
 ];
 
-export function Customize({ background: bgColor, setBackground: setBgColor,
+function TreePicker({ artwork, setArtwork }: Pick<SceneProps, "artwork" | "setArtwork">) {
+  const active = TREE_ARTWORK.find(({ id }) => id === artwork);
+  return (
+    <fieldset className="min-w-0">
+      <legend className="mb-2 text-sm font-medium">Tree style</legend>
+      <div className="grid grid-cols-5 gap-1.5">
+        {TREE_ARTWORK.map(({ id, src, label, year }) => (
+          <button
+            key={id}
+            type="button"
+            aria-label={`${label}, ${year}`}
+            aria-pressed={id === artwork}
+            title={label}
+            onClick={() => setArtwork(id)}
+            className="relative flex min-h-20 flex-col items-center justify-center gap-1 rounded-lg border-2 border-transparent bg-black/5 py-1 text-xs hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-offset-2 aria-pressed:border-primary aria-pressed:bg-primary/10"
+          >
+            <img src={src} alt="" width={42} height={56} className="h-14 w-[42px] object-contain" />
+            {year}
+            {id === artwork && <Check aria-hidden="true" className="absolute right-0.5 top-0.5 size-4 rounded-full bg-primary p-0.5 text-white" />}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 min-h-10 text-xs leading-5 text-black/75" aria-live="polite">
+        {active ? (
+          <>
+            <strong>{active.label}</strong> · Inspired by{" "}
+            <a className="underline underline-offset-2" href={active.source.url} target="_blank" rel="noopener noreferrer">
+              {active.source.title}<ArrowUpRight aria-hidden="true" className="inline size-3" />
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </>
+        ) : "Choose a year to try a tree from a painting or photograph."}
+      </p>
+    </fieldset>
+  );
+}
+
+export function Customize({ artwork, setArtwork, background: bgColor, setBackground: setBgColor,
   showLinks, setShowLinks, customize, suggest }: SceneProps & {
     suggest: (media: Suggestion) => void;
   }) {
@@ -90,6 +127,9 @@ export function Customize({ background: bgColor, setBackground: setBgColor,
           ))}
         </div>
       </> : <>
+        {isTreeArtwork(artwork) && (
+          <TreePicker artwork={artwork} setArtwork={setArtwork} />
+        )}
         <div role="group" aria-labelledby="tree-display-label">
           <p id="tree-display-label" className="mb-2 text-sm font-medium">Show on the tree</p>
           <div className="grid grid-cols-2 gap-1 rounded-xl bg-black/5 p-1">

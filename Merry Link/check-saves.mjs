@@ -24,6 +24,43 @@ const draft = {
   fromName: "", toName: "", note: "", isGallery: false,
 };
 
+test("new trees start on Candlelight and only the five historical trees are offered", async () => {
+  const { DEFAULT_FLOWER_IMAGE } = await server.ssrLoadModule("@/lib/drafts");
+  const { Customize } = await server.ssrLoadModule("/Customize.tsx");
+  assert.equal(DEFAULT_FLOWER_IMAGE, "tree-candlelight");
+  const panel = artwork => renderToStaticMarkup(createElement(Customize, {
+    artwork, background: draft.bgColor, showLinks: false,
+  }));
+  const html = panel(DEFAULT_FLOWER_IMAGE);
+  assert.match(html, /aria-label="Candlelight, 1891" aria-pressed="true"/);
+  assert.match(html, /Viggo Johansen/);
+  for (const picker of [html, panel("tree")]) {
+    assert.deepEqual([...picker.matchAll(/<img src="\/christmas\/trees\/(\w+)\.webp"/g)].map(m => m[1]),
+      ["candlelight", "vermilion", "silver", "pastel", "ribbon"]);
+    assert.doesNotMatch(picker, /Classic|Orbital tinsel|\/christmas\/tree\.webp/);
+  }
+  for (const id of ["present", "snow-globe"]) assert.doesNotMatch(panel(id), /Tree style/);
+});
+
+test("tree styles survive drafts and App Saves without moving links", async () => {
+  const { TREE_ARTWORK } = await server.ssrLoadModule("/artwork.ts");
+  const { flowerSelection, flowerUrl, isEmptyDraft } = await server.ssrLoadModule("@/lib/drafts");
+  for (const { id, src } of TREE_ARTWORK) {
+    assert.ok((await stat("public" + src)).size > 0);
+    const styled = { ...draft, flowerImage: id };
+    assert.equal(validDraft(styled), true);
+    assert.equal(isEmptyDraft({ ...styled, items: [] }), id === "tree-candlelight");
+    const payload = arrangementPayload({
+      image_url: flowerUrl(id), items: styled.items, paths: [], bg_color: styled.bgColor,
+    });
+    const saved = readArrangement({ kind: "bouquet", ...payload });
+    assert.equal(saved.image_url, src);
+    assert.equal(flowerSelection(saved.image_url), id);
+    assert.equal(matchesArrangement(styled, saved), true);
+    assert.equal(matchesArrangement(draft, saved), false);
+  }
+});
+
 test("changing just the ornament or wrapping needs another Danger save", () => {
   const payload = arrangementPayload({
     image_url: "/christmas/tree.webp", items: draft.items, paths: [], bg_color: draft.bgColor,
@@ -81,7 +118,7 @@ test("unknown artwork and ornament names cannot load external resources", () => 
   const image_url = "https://example.org/tracker";
   const items = [{ ...link, ornamentId: image_url }];
   const saved = readArrangement({ kind: "bouquet", data: { image_url, items } });
-  assert.equal(saved.image_url, "/christmas/tree.webp");
+  assert.equal(saved.image_url, "/christmas/trees/candlelight.webp");
   assert.match(decorationSource(saved.items[0], false), /^\/christmas\/ornaments\/[a-z-]+\.webp$/);
 });
 
