@@ -125,41 +125,14 @@ test("the first tap replaces a gift with its link card, never another decoration
   assert.doesNotMatch(missing, /<img|<iframe/);
 });
 
-test("the Spotify preset shares a signed-in request without moving the first tracks", async () => {
-  const { spotifyPreset } = await server.ssrLoadModule("@/lib/spotify-preset");
-  const calls = [];
-  const player = { functions: { call: async (name, input) => {
-    calls.push([name, input]);
-    return [{ title: "Another track", url: "https://open.spotify.com/track/other" },
-      { title: "Duplicate", url: "https://open.spotify.com/track/2FRnf9qhLbvw8fu4IBXx78" }];
-  } } };
-  assert.equal(spotifyPreset(player, null), undefined);
-  const warm = spotifyPreset(player, 12);
-  assert.equal(spotifyPreset(player, 12), warm);
-  const rows = await warm;
-  assert.equal(rows[0].subtitle, "Wham!");
-  assert.equal(rows.length, 4);
-  assert.equal(rows[3].title, "Another track");
-  assert.equal(spotifyPreset(player, 12), warm);
-  assert.deepEqual(calls, [["searchSpotify", { query: "Last Christmas" }]]);
-  assert.notEqual(spotifyPreset(player, 13), warm);
-});
-
-test("a failed preload keeps the suggestions and allows a fresh request", async () => {
-  const { spotifyPreset } = await server.ssrLoadModule("@/lib/spotify-preset");
-  const player = { functions: { call: async () => { throw new Error("offline"); } } };
-  const first = spotifyPreset(player, 12);
-  assert.equal((await first)[0].subtitle, "Wham!");
-  assert.notEqual(spotifyPreset(player, 12), first);
-});
-
-test("the drawer shows Spotify suggestions immediately for guests and signed-in editors", async () => {
+test("Spotify opens with an empty, focused field and local suggestions for guests and signed-in editors", async () => {
   const { AddLinkDrawer } = await server.ssrLoadModule("@/components/AddLinkDrawer");
   for (const viewerId of [null, 12]) {
     const html = renderToStaticMarkup(createElement(AddLinkDrawer, {
       player: { functions: {} }, viewerId, isLink: () => false,
     }));
-    assert.match(html, /value="Last Christmas"/);
+    assert.match(html, /<input [^>]*autoFocus=""[^>]*value=""/i);
+    assert.doesNotMatch(html, /Clear search|Search on Spotify|Searching…|Enter 2 to 100 characters/);
     assert.match(html, /aria-label="Search Spotify" aria-pressed="true"/);
     assert.ok(html.indexOf("Search Spotify") < html.indexOf("Search YouTube"));
     assert.match(html, /Wham!/);

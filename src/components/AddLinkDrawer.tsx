@@ -60,8 +60,7 @@ const SOURCES: Record<SearchSource, Source> = {
   },
 };
 
-const preset = theme.spotifySearch;
-const services = preset
+const services = theme.spotifySuggestions
   ? [SOURCES.spotify, SOURCES.youtube, SOURCES.twitter, SOURCES.letterboxd]
   : Object.values(SOURCES);
 
@@ -78,7 +77,7 @@ export function AddLinkDrawer({
   onSubmitUrl: (url: string, label?: string) => boolean;
   onClose: () => void;
 }) {
-  const [query, setQuery] = useState(preset?.query ?? "");
+  const [query, setQuery] = useState("");
   const [sourceId, setSourceId] = useState<SearchSource>(services[0].id);
   const [inputError, setInputError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -91,9 +90,7 @@ export function AddLinkDrawer({
   const isUrl = /^https?:\/\//i.test(trimmed) || isLink(trimmed);
   const externalSearchUrl = trimmed && !isUrl ? source.externalSearch(trimmed) : null;
 
-  useEffect(() => {
-    if (preset) inputRef.current?.select();
-  }, []);
+  const suggestions = sourceId === "spotify" && !trimmed ? theme.spotifySuggestions : undefined;
 
   useEffect(() => {
     // Keep validation beside the field visible in a short keyboard viewport.
@@ -192,7 +189,6 @@ export function AddLinkDrawer({
                   onClick={() => {
                     setSourceId(s.id);
                     inputRef.current?.focus({ preventScroll: true });
-                    if (trimmed === preset?.query) inputRef.current?.select();
                   }}
                   aria-label={`Search ${s.label}`}
                   aria-pressed={sourceId === s.id}
@@ -224,13 +220,12 @@ export function AddLinkDrawer({
             </p>
           )}
 
-          {externalSearchUrl && inlineSearch && (
+          {(externalSearchUrl || suggestions) && inlineSearch && (
             <ProviderResults
               player={player}
               name={inlineSearch}
               query={trimmed}
-              viewerId={viewerId}
-              suggestions={sourceId === "spotify" && preset?.query === trimmed ? preset.tracks : undefined}
+              suggestions={suggestions}
               onAdd={onSubmitUrl}
             />
           )}

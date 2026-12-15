@@ -2,7 +2,7 @@
 
 The Christmas edition of Link Bouquet. This directory builds its own editor and gallery and targets the **merry-linkmas** Danger listing. Install dependencies once at the repository root with Node 24 and `npm ci`. The parent project supplies Vite, React, the Danger SDK and the shared editor.
 
-New creations use the Christmas tree. Earlier gift-only and snow globe saves still open with their original artwork. Pick a gift or ornament below the tree to open Spotify with “Last Christmas” selected. Everyone sees three suggested tracks immediately. For signed-in editors, the app preloads the Spotify search and appends additional tracks below those suggestions. Type or paste to replace the query.
+New creations use the Christmas tree. Earlier gift-only and snow globe saves still open with their original artwork. Pick a gift or ornament below the tree to open Spotify with an empty search field. Type or paste right away, or choose one of the three suggested tracks. Live search begins when you type at least two characters.
 
 Letterboxd search uses IMDb suggestions without an API key or a film database. If the IMDb redirect is unavailable, the search function checks the film page against the selected IMDb ID. You can also paste a Letterboxd link directly.
 

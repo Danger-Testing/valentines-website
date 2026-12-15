@@ -43,7 +43,6 @@ import {
   LinkEmbed,
 } from "@/components/embeds";
 import { AddLinkDrawer } from "@/components/AddLinkDrawer";
-import { spotifyPreset } from "@/lib/spotify-preset";
 import { createId } from "@/lib/utils";
 
 const AUTOSAVE_DELAY_MS = 750;
@@ -239,11 +238,6 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
   // Preview only changes the presentation. Ownership and autosave stay with the editor.
   const [previewing, setPreviewing] = useState(false);
   const viewing = isViewingShared || previewing;
-  useEffect(() => {
-    if (!viewing && !isLoading && !loadError && danger.client) {
-      void spotifyPreset(danger.client, danger.viewerId);
-    }
-  }, [viewing, isLoading, loadError, danger.client, danger.viewerId]);
   const showNoteModal = shareStep !== null && !previewing;
   const [note, setNote] = useState(
     editableBouquetNote(initialDraft?.note ?? DEFAULT_BOUQUET_NOTE),

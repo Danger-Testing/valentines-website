@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { Player } from "@/lib/use-danger-player";
-import { spotifyPreset } from "@/lib/spotify-preset";
 
 export type SearchFunction = "searchYouTube" | "searchSpotify" | "searchX" | "searchLetterboxd";
 
 type Result = { title: string; subtitle?: string; url?: string; resolve?: string; year?: number };
 
-export function ProviderResults({ player, viewerId, name, query, suggestions, onAdd }: {
+export function ProviderResults({ player, name, query, suggestions, onAdd }: {
   player: Player | null; name: SearchFunction; query: string;
-  viewerId: number | null;
   suggestions?: Result[];
   onAdd: (url: string, label?: string) => boolean;
 }) {
@@ -24,11 +22,7 @@ export function ProviderResults({ player, viewerId, name, query, suggestions, on
   useEffect(() => {
     active.current = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    if (suggestions && player) {
-      void spotifyPreset(player, viewerId)?.then(rows => {
-        if (active.current) setResults(rows);
-      });
-    } else if (functions && canSearch) timer = setTimeout(async () => {
+    if (functions && canSearch) timer = setTimeout(async () => {
       try {
         const rows = await functions.call<Result[]>(name, { query });
         if (active.current) { setResults(rows); setMessage(rows.length ? "" : "No results found."); }
@@ -41,7 +35,7 @@ export function ProviderResults({ player, viewerId, name, query, suggestions, on
       }
     }, 350);
     return () => { active.current = false; clearTimeout(timer); };
-  }, [functions, name, query, suggestions, player, viewerId, canSearch, retry]);
+  }, [functions, name, query, canSearch, retry]);
   async function add(row: Result) {
     setBusy(row.resolve);
     setMessage("");
