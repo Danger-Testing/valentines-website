@@ -73,7 +73,14 @@ button:not(:disabled) { cursor: pointer; }
   .link-search-handle, .link-search-title { display: none; }
   .link-search-panel .dialog-actions { padding-block: .375rem; }
 }
-.editor-toolbar { width: 10rem; color: var(--tree-ink); }
+.editor-toolbar {
+  --toolbar-height: 3rem;
+  width: 10rem;
+  color: var(--tree-ink);
+}
+.editor-toolbar :is(.customize-button, .preview-tree-button, .editor-actions button, .tree-add-link, .ornament-slots) {
+  height: var(--toolbar-height);
+}
 .editor-toolbar :is(.customize-button, .preview-tree-button) {
   background: transparent;
   color: inherit;
@@ -256,7 +263,6 @@ button:not(:disabled) { cursor: pointer; }
 }
 
 .ornament-tools {
-  --action-height: 2.875rem;
   --action-gap: 0.375rem;
   position: fixed;
   bottom: max(1.5rem, env(safe-area-inset-bottom));
@@ -277,11 +283,11 @@ button:not(:disabled) { cursor: pointer; }
 }
 
 /* The edit actions take the hint's place above the same row of decorations. */
-.ornament-actions { min-height: var(--action-height); }
+.ornament-actions { min-height: var(--toolbar-height); }
 .ornament-hint {
   display: grid;
   align-items: center;
-  min-height: calc(var(--action-height) + var(--action-gap));
+  min-height: calc(var(--toolbar-height) + var(--action-gap));
   text-align: center;
 }
 
@@ -303,7 +309,7 @@ button:not(:disabled) { cursor: pointer; }
   gap: 0.375rem;
   width: 100%;
   overflow-x: auto;
-  padding: 4px 3px 6px;
+  padding: 2px 3px;
   scroll-padding-inline: 4px;
   scrollbar-width: thin;
   scrollbar-color: #a98991 transparent;
@@ -334,7 +340,7 @@ button:not(:disabled) { cursor: pointer; }
 .ornament-scroll {
   display: grid;
   width: 2.75rem;
-  height: 3rem;
+  height: var(--toolbar-height);
   place-items: center;
   border-radius: 0.65rem;
   cursor: pointer;
@@ -347,7 +353,7 @@ button:not(:disabled) { cursor: pointer; }
 
 .ornament-slot {
   display: grid;
-  min-height: 3rem;
+  min-height: 2.75rem;
   place-items: center;
   border-radius: 0.65rem;
   cursor: pointer;
@@ -434,7 +440,7 @@ button:not(:disabled) { cursor: pointer; }
     box-shadow: none;
     backdrop-filter: none;
   }
-  .customize-button, .preview-tree-button { height: 3rem; padding-inline: .25rem; gap: .25rem; }
+  .customize-button, .preview-tree-button { padding-inline: .25rem; gap: .25rem; }
   .tree-action-suffix { display: none; }
   .mobile-share-label { display: inline; }
   .ornament-tools { position: static; grid-column: 1 / -1; justify-self: center; width: min(38rem, 100%); transform: none; }
