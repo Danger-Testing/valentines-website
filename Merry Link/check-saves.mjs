@@ -32,11 +32,12 @@ test("new trees start on Candlelight and only the five historical trees are offe
     artwork, background: draft.bgColor, showLinks: false,
   }));
   const html = panel(DEFAULT_FLOWER_IMAGE);
-  assert.match(html, /aria-label="Candlelight, 1891" aria-pressed="true"/);
+  assert.match(html, /aria-label="Candlelight" aria-pressed="true"/);
   assert.match(html, /Viggo Johansen/);
   for (const picker of [html, panel("tree")]) {
     assert.deepEqual([...picker.matchAll(/<img src="\/christmas\/trees\/(\w+)\.webp"/g)].map(m => m[1]),
       ["candlelight", "vermilion", "silver", "pastel", "ribbon"]);
+    assert.doesNotMatch(picker, /1891|1911|1923|1930s|1961|Choose a year/);
     assert.doesNotMatch(picker, /Classic|Orbital tinsel|\/christmas\/tree\.webp/);
   }
   for (const id of ["present", "snow-globe"]) assert.doesNotMatch(panel(id), /Tree style/);

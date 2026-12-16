@@ -25,18 +25,17 @@ function TreePicker({ artwork, setArtwork }: Pick<SceneProps, "artwork" | "setAr
     <fieldset className="min-w-0">
       <legend className="mb-2 text-sm font-medium">Tree style</legend>
       <div className="grid grid-cols-5 gap-1.5">
-        {TREE_ARTWORK.map(({ id, src, label, year }) => (
+        {TREE_ARTWORK.map(({ id, src, label }) => (
           <button
             key={id}
             type="button"
-            aria-label={`${label}, ${year}`}
+            aria-label={label}
             aria-pressed={id === artwork}
             title={label}
             onClick={() => setArtwork(id)}
-            className="relative flex min-h-20 flex-col items-center justify-center gap-1 rounded-lg border-2 border-transparent bg-black/5 py-1 text-xs hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-offset-2 aria-pressed:border-primary aria-pressed:bg-primary/10"
+            className="relative grid place-items-center rounded-lg border-2 border-transparent bg-black/5 py-1 hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-offset-2 aria-pressed:border-primary aria-pressed:bg-primary/10"
           >
             <img src={src} alt="" width={42} height={56} className="h-14 w-[42px] object-contain" />
-            {year}
             {id === artwork && <Check aria-hidden="true" className="absolute right-0.5 top-0.5 size-4 rounded-full bg-primary p-0.5 text-white" />}
           </button>
         ))}
@@ -50,7 +49,7 @@ function TreePicker({ artwork, setArtwork }: Pick<SceneProps, "artwork" | "setAr
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
           </>
-        ) : "Choose a year to try a tree from a painting or photograph."}
+        ) : "Choose a tree style inspired by a painting or photograph."}
       </p>
     </fieldset>
   );
