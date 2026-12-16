@@ -4,7 +4,11 @@ The Christmas edition of Link Bouquet. This directory builds its own editor and 
 
 New trees start with **Candlelight (1891)**. Under **Customize → Tree style**, choose Candlelight, Vermilion, Silver lights, Pastel or Blue ribbon. Each style links to its [artwork source](public/christmas/trees/CREDITS.md). Changing trees keeps the decorations in place. Existing classic trees, gift-only saves and snow globes keep their original artwork.
 
-Pick a gift or ornament below the tree to open Spotify with an empty search field. Type or paste right away, or choose one of the three suggested tracks. Live search begins when you type at least two characters.
+Hover over a tree or background color in **Customize** to preview it. Moving away restores your current style. Click or tap to save the change.
+
+Tap a gift or ornament for automatic placement, or drag it from the tray to a spot on the tree. Drop outside the tree to cancel. The link picker opens on Spotify. Type or paste right away, or choose one of the three suggested tracks. Live search begins when you type at least two characters.
+
+You can also paste a URL directly onto the editor to add a random ornament on an available branch. Ornaments swing gently after placement or movement unless you prefer reduced motion.
 
 Letterboxd search uses IMDb suggestions without an API key or a film database. If the IMDb redirect is unavailable, the search function checks the film page against the selected IMDb ID. You can also paste a Letterboxd link directly.
 
@@ -19,6 +23,8 @@ In **Customize**, choose **Links** to show the cards immediately. Tap **Add link
 Choose **Preview tree** in the editor or sharing form to try the whole tree as a recipient. Preview uses the current draft, including names and the holiday note, without creating a share link. Return to editing or sharing to keep working. Each new preview starts with every gift wrapped.
 
 Recipients tap a gift or ornament to reveal a preview on its branch. Tap the card for the full viewer, or tap elsewhere on the tree to leave a thumbnail. The editor's **Preview link** button shows a single card without changing the saved decoration.
+
+Opening the last decoration lights up the tree and reveals the personal note. In **Links** mode the note is visible from the start.
 
 In **Preview tree** and shared trees, the first tap on each decoration plays a short sound. Gifts rustle like wrapping paper. Each of the 12 painted ornaments has its own effect, from the bird’s chirp to the mantel clock’s tick and chime. Opening the link card, editing and Links mode stay silent.
 

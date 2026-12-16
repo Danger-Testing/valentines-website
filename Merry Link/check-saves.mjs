@@ -233,26 +233,36 @@ test("a revealed song shows its saved title and destination before artwork loads
   assert.doesNotMatch(html, /iframe|present\.webp/);
 });
 
-test("shared trees keep the note without a create button and only creator previews offer a way back", async () => {
+test("the final reveal lights the tree and shows its note in previews and shared trees", async () => {
   const { useScene } = await server.ssrLoadModule("/use-scene.tsx");
-  const gift = { ...link, ornamentId: "gift-classic" };
-  function Recipient({ recipientPreview }) {
+  const gift = { ...link, id: "gift", ornamentId: "gift-classic" };
+  function Recipient({ recipientPreview, taps, showLinks }) {
+    const [count, setCount] = useState(0);
     const scene = useScene({
-      items: [gift], viewing: true, artwork: "tree", background: "#350811",
-      note: "For Mia", recipientPreview,
+      items: [gift, link], viewing: true, artwork: "tree", background: "#350811",
+      note: "For Mia", recipientPreview, showLinks, blocked: true,
     });
-    return createElement("div", { "aria-label": scene.label(gift) }, scene.marker(gift), scene.footer);
+    if (count < taps) {
+      setCount(count + 1);
+      scene.activate(count === 0 ? gift : link);
+    }
+    return createElement("div", { "aria-label": scene.label(gift) }, scene.backdrop, scene.footer);
   }
-  const preview = renderToStaticMarkup(createElement(Recipient, {
-    recipientPreview: { backLabel: "Back to sharing", close: () => {} },
-  }));
-  assert.match(preview, /Unwrap gift 1/);
-  assert.match(preview, /For Mia/);
-  assert.match(preview, /Back to sharing/);
-  assert.doesNotMatch(preview, /Make your own tree|example\.org/);
-  const shared = renderToStaticMarkup(createElement(Recipient));
-  assert.match(shared, /For Mia/);
-  assert.doesNotMatch(shared, /Make your own tree|Recipient preview|Back to sharing/);
+  for (const recipientPreview of [undefined, { backLabel: "Back to sharing", close: () => {} }]) {
+    const render = taps => renderToStaticMarkup(createElement(Recipient, { taps, recipientPreview }));
+    assert.match(render(0), /Unwrap gift 1/);
+    assert.doesNotMatch(render(0), /For Mia|tree-light/);
+    assert.doesNotMatch(render(1), /For Mia|tree-light/);
+    const complete = render(2);
+    assert.match(complete, /For Mia/);
+    assert.match(complete, /tree-light/);
+    assert.doesNotMatch(complete, /Make your own tree/);
+    if (recipientPreview) assert.match(complete, /Back to sharing/);
+    else assert.doesNotMatch(complete, /Recipient preview|Back to sharing/);
+  }
+  const links = renderToStaticMarkup(createElement(Recipient, { showLinks: true }));
+  assert.match(links, /For Mia/);
+  assert.doesNotMatch(links, /tree-light/);
 });
 
 test("ornaments show a link badge only in the editor", async () => {

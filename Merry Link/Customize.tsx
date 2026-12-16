@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState, type ButtonHTMLAttributes } from "react";
 import { ArrowLeft, ArrowUpRight, Check, Gift, PanelsTopLeft, Link2, Sparkles, X } from "lucide-react";
 import type { SceneProps } from "../src/app/use-scene";
 import type { MediaItem } from "@/lib/bouquet";
@@ -19,7 +19,19 @@ const DISPLAY_OPTIONS = [
   { label: "Links", links: true, Icon: PanelsTopLeft },
 ];
 
-function TreePicker({ artwork, setArtwork }: Pick<SceneProps, "artwork" | "setArtwork">) {
+export type StylePreview = { artwork?: string; background?: string };
+type Preview = (sample?: StylePreview) => void;
+
+function previewEvents(onPreview: Preview, sample: StylePreview): ButtonHTMLAttributes<HTMLButtonElement> {
+  return {
+    onPointerEnter: event => { if (event.pointerType !== "touch") onPreview(sample); },
+    onPointerLeave: () => onPreview(),
+    onFocus: event => { if (event.currentTarget.matches(":focus-visible")) onPreview(sample); },
+    onBlur: () => onPreview(),
+  };
+}
+
+function TreePicker({ artwork, setArtwork, onPreview }: Pick<SceneProps, "artwork" | "setArtwork"> & { onPreview: Preview }) {
   const active = TREE_ARTWORK.find(({ id }) => id === artwork);
   return (
     <fieldset className="min-w-0">
@@ -32,6 +44,7 @@ function TreePicker({ artwork, setArtwork }: Pick<SceneProps, "artwork" | "setAr
             aria-label={label}
             aria-pressed={id === artwork}
             title={label}
+            {...previewEvents(onPreview, { artwork: id })}
             onClick={() => setArtwork(id)}
             className="relative grid place-items-center rounded-lg border-2 border-transparent bg-black/5 py-1 hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-offset-2 aria-pressed:border-primary aria-pressed:bg-primary/10"
           >
@@ -56,11 +69,13 @@ function TreePicker({ artwork, setArtwork }: Pick<SceneProps, "artwork" | "setAr
 }
 
 export function Customize({ artwork, setArtwork, background: bgColor, setBackground: setBgColor,
-  showLinks, setShowLinks, customize, suggest }: SceneProps & {
+  showLinks, setShowLinks, customize, suggest, onPreview }: SceneProps & {
+    onPreview: Preview;
     suggest: (media: Suggestion) => void;
   }) {
   const [browse, setBrowse] = useState(false);
   const [bucket, setBucket] = useState(3);
+  useEffect(() => () => onPreview(), [onPreview]);
   const backgroundColors = (
     <div className="flex flex-wrap justify-center gap-2 md:py-1">
       {BACKGROUND_PRESETS.map((preset) => {
@@ -69,6 +84,7 @@ export function Customize({ artwork, setArtwork, background: bgColor, setBackgro
           <button
             key={preset.color}
             type="button"
+            {...previewEvents(onPreview, { background: preset.color })}
             onClick={() => setBgColor(preset.color)}
             className={`canvas-control flex size-11 cursor-pointer items-center justify-center rounded-lg bg-[#E6E6E6]/50 backdrop-blur-md transition-transform hover:scale-110 md:size-9 ${
               isSelected ? "ring-2 ring-primary ring-offset-1" : ""
@@ -127,7 +143,7 @@ export function Customize({ artwork, setArtwork, background: bgColor, setBackgro
         </div>
       </> : <>
         {isTreeArtwork(artwork) && (
-          <TreePicker artwork={artwork} setArtwork={setArtwork} />
+          <TreePicker artwork={artwork} setArtwork={setArtwork} onPreview={onPreview} />
         )}
         <div role="group" aria-labelledby="tree-display-label">
           <p id="tree-display-label" className="mb-2 text-sm font-medium">Show on the tree</p>

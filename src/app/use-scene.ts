@@ -15,6 +15,7 @@ export type SceneProps = {
   customizing: boolean;
   blocked: boolean;
   inputOpen: boolean;
+  canvasRect: () => DOMRect | undefined;
   setBackground: (color: string) => void;
   customize: (open: boolean) => void;
   openInput: () => void;
@@ -27,6 +28,8 @@ export type SceneProps = {
 
 export type Scene = {
   className: string;
+  previewBackground?: string;
+  onMoveEnd?: (item: MediaItem) => void;
   wordmark: ReactNode;
   backdrop: ReactNode;
   tools: ReactNode;

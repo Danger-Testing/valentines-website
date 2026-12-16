@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { createPortal } from "react-dom";
+import type { Point } from "@/lib/bouquet";
+import { PointerDrag } from "@/lib/pointer-gestures";
 import { ChevronLeft, ChevronRight, Grid2X2, Link2, Trash2, X } from "lucide-react";
 import { GIFT_WRAPS, TREE_DECORATIONS, TREE_ORNAMENTS, ornamentSource, type OrnamentId } from "./ornaments";
 
@@ -15,14 +18,116 @@ export function OrnamentIcon({ id, size = 40, className }: { id: OrnamentId; siz
   );
 }
 
+type TrayProps = {
+  canvasRect: () => DOMRect | undefined;
+  onSelect: (id: OrnamentId, position?: Point) => void;
+  selected: OrnamentId | null;
+};
+
+function dropPoint(event: PointerEvent, rect?: DOMRect): Point | undefined {
+  if (!rect?.width || !rect.height) return;
+  const x = (event.clientX - rect.left) / rect.width;
+  const y = (event.clientY - rect.top) / rect.height;
+  if (x < 0 || x > 1 || y < 0 || y > 1) return;
+  const percent = (n: number) => Math.max(5, Math.min(95, n * 100));
+  return { x: percent(x), y: percent(y) };
+}
+
+function TrayButton({ option: { id, label, painting }, index, selected, canvasRect, onSelect }: TrayProps & {
+  option: (typeof TREE_DECORATIONS)[number];
+  index: number;
+}) {
+  const gesture = useRef<PointerDrag | null>(null);
+  const swipe = useRef<{ row: HTMLElement; start: number; bounds: DOMRect } | null>(null);
+  const suppressClick = useRef(false);
+  const [ghost, setGhost] = useState<{ x: number; y: number; over: boolean }>();
+
+  function endSwipe(restore: boolean) {
+    if (!swipe.current) return;
+    const { row, start } = swipe.current;
+    if (restore) row.scrollLeft = start;
+    row.style.removeProperty("scroll-snap-type");
+    swipe.current = null;
+  }
+
+  function finish(event: PointerEvent<HTMLButtonElement>) {
+    const result = gesture.current?.end(event.pointerId);
+    if (!result) return;
+    endSwipe(event.type !== "pointerup");
+    gesture.current = null;
+    setGhost(undefined);
+    if (!result.moved || event.type !== "pointerup") return;
+    const position = dropPoint(event, canvasRect());
+    if (position) onSelect(id, position);
+  }
+
+  return <>
+    <button
+      type="button"
+      className="ornament-slot"
+      aria-label={label}
+      aria-pressed={selected === id}
+      aria-keyshortcuts={index < 9 ? String(index + 1) : undefined}
+      title={`${label}${index < 9 ? ` (${index + 1})` : ""}\nInspired by ${painting}`}
+      onPointerDown={event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        suppressClick.current = false;
+        gesture.current = new PointerDrag(event);
+        event.currentTarget.setPointerCapture(event.pointerId);
+        // In landscape the tree and the scrollable tray share a horizontal
+        // axis. Track the swipe until the finger leaves the row for the tree.
+        const row = event.currentTarget.parentElement;
+        if (event.pointerType === "touch" && row && getComputedStyle(event.currentTarget).touchAction === "pinch-zoom") {
+          swipe.current = { row, start: row.scrollLeft, bounds: row.getBoundingClientRect() };
+        }
+      }}
+      onPointerMove={event => {
+        const delta = gesture.current?.move(event);
+        if (!delta) return;
+        suppressClick.current = true;
+        if (swipe.current) {
+          const { row, start, bounds } = swipe.current;
+          if (event.clientX >= bounds.left && event.clientY >= bounds.top && event.clientY <= bounds.bottom) {
+            row.style.scrollSnapType = "none";
+            row.scrollLeft = start - delta.x;
+            return;
+          }
+          endSwipe(true);
+        }
+        setGhost({ x: event.clientX, y: event.clientY, over: !!dropPoint(event, canvasRect()) });
+      }}
+      onPointerUp={finish}
+      onPointerCancel={finish}
+      onLostPointerCapture={finish}
+      onKeyDown={event => {
+        if (event.key === "Escape" && gesture.current) {
+          event.stopPropagation();
+          suppressClick.current = true;
+          endSwipe(true);
+          gesture.current = null;
+          setGhost(undefined);
+        }
+      }}
+      onClick={event => {
+        if (!event.detail || !suppressClick.current) onSelect(id);
+      }}
+    >
+      <OrnamentIcon id={id} className="ornament-slot-icon" />
+    </button>
+    {ghost && createPortal(
+      <span className="tray-ghost" aria-hidden="true" data-over={ghost.over} style={{ left: ghost.x, top: ghost.y }}>
+        <OrnamentIcon id={id} size={56} className="size-full object-contain" />
+      </span>, document.body)}
+  </>;
+}
+
 export function OrnamentHotbar({
   selected,
   restyling,
   onSelect,
-}: {
-  selected: OrnamentId | null;
+  canvasRect,
+}: TrayProps & {
   restyling: boolean;
-  onSelect: (id: OrnamentId) => void;
 }) {
   const slotsRef = useRef<HTMLDivElement>(null);
   const palette = useRef<HTMLDialogElement>(null);
@@ -60,26 +165,15 @@ export function OrnamentHotbar({
   return (
     <div id="tree-ornament-hotbar" className="ornament-hotbar" data-restyling={restyling ? "" : undefined} role="group" aria-labelledby="tree-ornament-hint">
       <span id="tree-ornament-hint" className="ornament-hint rounded-full px-3 py-1 text-xs font-medium" aria-live="polite">
-        {restyling ? "Change the gift or ornament" : "Pick a gift or ornament to add a link"}
+        {restyling ? "Change the gift or ornament" : "Tap or drag a decoration, or paste a link"}
       </span>
       <div className="ornament-carousel">
         <button type="button" className="ornament-scroll" aria-label="Previous decorations" disabled={atStart} onClick={() => scroll(-1)}>
           <ChevronLeft aria-hidden="true" size={20} />
         </button>
       <div ref={slotsRef} className="ornament-slots ornament-slots-scroll" onScroll={updateScrollButtons}>
-        {TREE_DECORATIONS.map(({ id, label, painting }, index) => (
-          <button
-            key={id}
-            type="button"
-            className="ornament-slot"
-            aria-label={label}
-            aria-pressed={selected === id}
-            aria-keyshortcuts={index < 9 ? String(index + 1) : undefined}
-            title={`${label}${index < 9 ? ` (${index + 1})` : ""}\nInspired by ${painting}`}
-            onClick={() => onSelect(id)}
-          >
-            <OrnamentIcon id={id} className="ornament-slot-icon" />
-          </button>
+        {TREE_DECORATIONS.map((option, index) => (
+          <TrayButton key={option.id} {...{ option, index, selected, canvasRect, onSelect }} />
         ))}
       </div>
         <button type="button" className="ornament-scroll" aria-label="Next decorations" disabled={atEnd} onClick={() => scroll(1)}>
@@ -118,26 +212,15 @@ export function OrnamentHotbar({
   );
 }
 
-export function GiftWrapHotbar({ selected, onSelect }: { selected: OrnamentId | null; onSelect: (id: OrnamentId) => void }) {
+export function GiftWrapHotbar({ selected, onSelect, canvasRect }: TrayProps) {
   return (
     <div id="tree-ornament-hotbar" className="ornament-hotbar" data-restyling="" role="group" aria-labelledby="gift-wrap-hint">
       <span id="gift-wrap-hint" className="ornament-hint rounded-full px-3 py-1 text-xs font-medium" aria-live="polite">
         {selected === null ? "Pick a gift to add a link" : "Change the wrapping"}
       </span>
       <div className="ornament-slots">
-        {GIFT_WRAPS.map(({ id, src, label, painting }, index) => (
-          <button
-            key={src}
-            type="button"
-            className="ornament-slot"
-            aria-label={label}
-            aria-pressed={selected === id}
-            aria-keyshortcuts={String(index + 1)}
-            title={`${label} (${index + 1})\nInspired by ${painting}`}
-            onClick={() => onSelect(id)}
-          >
-            <img src={src} alt="" width={40} height={40} className="ornament-slot-icon" draggable={false} />
-          </button>
+        {GIFT_WRAPS.map((option, index) => (
+          <TrayButton key={option.id} {...{ option, index, selected, canvasRect, onSelect }} />
         ))}
       </div>
     </div>

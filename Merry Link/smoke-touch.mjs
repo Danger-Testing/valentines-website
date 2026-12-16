@@ -34,7 +34,10 @@ try {
       // Native touch events reproduce implicit pointer capture on the nested image.
       const touch = await page.context().newCDPSession(page);
       const gift = page.locator(".tree-decoration");
-      const start = await gift.boundingBox();
+      // The image scales in and can swing. Measure the stationary hit target.
+      const canvas = page.locator(".bouquet-canvas");
+      const marker = canvas.locator("[role=button]");
+      const start = await marker.boundingBox();
       const x = start.x + start.width / 2;
       const y = start.y + start.height / 2;
       for (let i = 0; i <= 10; i++) {
@@ -43,15 +46,50 @@ try {
         });
       }
       await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-      const moved = await gift.boundingBox();
+      const moved = await marker.boundingBox();
       assert.ok(Math.abs(moved.x - start.x - 30) < 1 && Math.abs(moved.y - start.y - 40) < 1);
       await button("Undo last edit").tap();
-      assert.deepEqual(await gift.boundingBox(), start);
+      assert.deepEqual(await marker.boundingBox(), start);
       await page.reload();
       await gift.waitFor();
       await page.touchscreen.tap(x + 19, y);
       await button("Remove item").tap();
       assert.equal(await gift.count(), 0);
+
+      // In short landscape layouts the tray is beside the tree, along the swipe axis.
+      const star = button("Golden star");
+      await star.scrollIntoViewIfNeeded();
+      const slot = await star.boundingBox();
+      const tree = await canvas.boundingBox();
+      const target = { x: tree.x + tree.width * .47, y: tree.y + tree.height * .35 };
+      for (let i = 0; i <= 12; i++) {
+        const t = i / 12;
+        await touch.send("Input.dispatchTouchEvent", {
+          type: i ? "touchMove" : "touchStart",
+          touchPoints: [{
+            x: (slot.x + slot.width / 2) * (1 - t) + target.x * t,
+            y: (slot.y + slot.height / 2) * (1 - t) + target.y * t,
+          }],
+        });
+      }
+      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await page.getByRole("textbox", { name: "Search or paste a link" }).fill("https://example.org/star");
+      await button("Add link").tap();
+      await button("Done").tap();
+      const placed = await marker.boundingBox();
+      assert.ok(Math.abs(placed.x + placed.width / 2 - target.x) < 2);
+      assert.ok(Math.abs(placed.y + placed.height / 2 - target.y) < 2);
+
+      await canvas.evaluate(element => {
+        const clipboardData = new DataTransfer();
+        clipboardData.setData("text/plain", "https://example.org/pasted");
+        element.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+      });
+      await button("Done").waitFor();
+      assert.equal(await gift.count(), 2);
+      assert.match(await gift.last().getAttribute("src"), /ornaments/);
+      await button("Undo last edit").tap();
+      assert.equal(await gift.count(), 1);
       await page.close();
       console.log(`Touch editing passed at ${width} × ${height}`);
     }

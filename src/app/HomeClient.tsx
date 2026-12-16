@@ -645,6 +645,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
   }
   const scene = useScene({
     player: danger.client,
+    canvasRect: () => canvasRef.current?.getBoundingClientRect(),
     inputOpen: showInput, items, artwork: flowerImage, background: bgColor, viewing,
     recipientPreview: previewing ? {
       backLabel: shareStep ? "Back to sharing" : "Back to editing",
@@ -811,9 +812,12 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
     );
   };
   const finishItemDrag = (event: React.PointerEvent<HTMLDivElement>) => {
-    const result = itemDragRef.current?.gesture.end(event.pointerId);
+    const drag = itemDragRef.current;
+    if (!drag) return;
+    const result = drag.gesture.end(event.pointerId);
     if (!result) return;
     suppressItemClick.current = result.moved || event.type === "pointercancel";
+    if (result.moved && event.type === "pointerup") scene?.onMoveEnd?.(drag.item);
     itemDragRef.current = null;
     setDragging(null);
     if (event.currentTarget.hasPointerCapture(event.pointerId))
@@ -885,7 +889,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
         return;
       if (
         event.target instanceof Element &&
-        event.target.closest('input, textarea, [contenteditable="true"]')
+        event.target.closest('input, textarea, [contenteditable], dialog, [popover]')
       )
         return;
       const parsed = parseUrl(event.clipboardData?.getData("text/plain") || "");
@@ -1186,7 +1190,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
   return (
     <div
       className={`bouquet-editor ${scene?.className ?? ""} h-dvh min-h-0 relative overflow-hidden ${viewing ? "bouquet-shared" : ""}`}
-      style={{ backgroundColor: bgColor }}
+      style={{ backgroundColor: scene?.previewBackground ?? bgColor }}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseUp}
@@ -1325,6 +1329,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                       event.preventDefault();
                       checkpoint();
                       const step = event.shiftKey ? 5 : 1;
+                      scene?.onMoveEnd?.(item);
                       setItems((previous) =>
                         previous.map((value) =>
                           value.id === item.id
