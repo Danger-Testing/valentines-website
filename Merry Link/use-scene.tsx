@@ -7,7 +7,7 @@ import { CHRISTMAS_ARTWORK, isTreeArtwork, needsLightInk } from "./artwork";
 import { Customize } from "./Customize";
 import { TreeLinkPreview } from "./TreeLinkPreview";
 import { getLinkLabel, getMediaUrl } from "./links";
-import { TREE_DECORATIONS, GIFT_WRAPS, decorationSource, getOrnament, giftStyle, isGift, getLinkOrnamentId, nextGiftPosition, nextTreeOrnamentPosition, type OrnamentId } from "./ornaments";
+import { TREE_DECORATIONS, GIFT_WRAPS, decorationSource, getOrnament, giftStyle, isGift, getLinkOrnamentId, nextGiftPosition, nextTreeOrnamentPosition, revealSound, type OrnamentId } from "./ornaments";
 import { GiftWrapHotbar, LinkOrnamentActions, OrnamentHotbar, OrnamentIcon } from "./TreeOrnaments";
 
 export function useScene(props: SceneProps): Scene {
@@ -16,7 +16,7 @@ export function useScene(props: SceneProps): Scene {
   const [pending, setPending] = useState<OrnamentId>();
   const [opened, markOpened] = useState(new Set<string>());
   const [expanded, expand] = useState<string>();
-  const unwrapSound = useRef<HTMLAudioElement>(null);
+  const sounds = useRef(new Map<string, HTMLAudioElement>());
   const art = CHRISTMAS_ARTWORK.find(option => option.id === artwork) ?? CHRISTMAS_ARTWORK[0];
   const gifts = art.id === "present";
   const tree = isTreeArtwork(art.id);
@@ -24,6 +24,7 @@ export function useScene(props: SceneProps): Scene {
   const wrapped = (item: MediaItem) => isGift(item, gifts) && !(viewing && opened.has(item.id));
   const revealed = (item: MediaItem) => showLinks || expanded === item.id || (viewing && opened.has(item.id));
   const giftItems = items.filter(item => isGift(item, gifts));
+  const clips = viewing && !showLinks ? new Set(items.map(item => revealSound(item, gifts))) : null;
   const pendingDecoration = !showLinks && pending && getOrnament(pending);
   const deselect = () => { select(undefined); expand(undefined); };
   function reveal(item: MediaItem) {
@@ -32,8 +33,12 @@ export function useScene(props: SceneProps): Scene {
     if (expanded === item.id) return url ? preview(item) : expand(undefined);
     if (!url && !isGift(item, gifts)) return preview(item);
     if (viewing && !opened.has(item.id)) {
-      const sound = unwrapSound.current;
-      if (sound && isGift(item, gifts) && !blocked && !document.hidden) {
+      const sound = sounds.current.get(revealSound(item, gifts));
+      if (sound && !blocked && !document.hidden) {
+        // A quick sequence of taps should never pile up several effects.
+        for (const other of sounds.current.values()) {
+          if (other !== sound && !other.paused) other.pause();
+        }
         sound.currentTime = 0;
         void sound.play().catch(() => {});
       }
@@ -168,7 +173,12 @@ export function useScene(props: SceneProps): Scene {
         <Palette size={16} /><span>Customize<span className="tree-action-suffix"> {tree ? "tree" : gifts ? "gifts" : "globe"}</span></span>
       </button>
     </>,
-    panels: viewing ? (!showLinks && giftItems.length > 0 && <audio ref={unwrapSound} src="/christmas/unwrap.mp3" preload="auto" />) : customizing && <Customize {...props} suggest={media => {
+    panels: viewing ? (clips && [...clips].map(src => (
+      <audio key={src} src={src} preload="auto" ref={node => {
+        if (node) sounds.current.set(src, node);
+        else sounds.current.delete(src);
+      }} />
+    ))) : customizing && <Customize {...props} suggest={media => {
       update([...items, create({ ...media, id: createId(), scale: 0.8, rotation: 0, x: 50, y: 50 })]);
       customize(false);
     }} />,

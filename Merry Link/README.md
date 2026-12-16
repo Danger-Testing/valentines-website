@@ -20,7 +20,7 @@ Choose **Preview tree** in the editor or sharing form to try the whole tree as a
 
 Recipients tap a gift or ornament to reveal a preview on its branch. Tap the card for the full viewer, or tap elsewhere on the tree to leave a thumbnail. The editor's **Preview link** button shows a single card without changing the saved decoration.
 
-In **Preview tree** and shared trees, each gift plays a short paper rustle the first time you unwrap it. Ornaments open silently.
+In **Preview tree** and shared trees, the first tap on each decoration plays a short sound. Gifts rustle like wrapping paper. Each of the 12 painted ornaments has its own effect, from the bird’s chirp to the mantel clock’s tick and chime. Opening the link card, editing and Links mode stay silent.
 
 From this directory:
 

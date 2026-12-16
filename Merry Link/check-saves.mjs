@@ -271,19 +271,38 @@ test("ornaments show a link badge only in the editor", async () => {
   }
 });
 
-test("only gifts in shared trees and recipient previews load the unwrap sound, without controls", async () => {
+test("recipient views preload one effect per decoration style on the tree", async () => {
   const { useScene } = await server.ssrLoadModule("/use-scene.tsx");
   const gift = { ...link, id: "gift", ornamentId: "gift-classic" };
-  function Panels({ viewing, recipientPreview, items = [link, gift] }) {
-    return useScene({ items, artwork: "tree", background: "#350811", viewing, recipientPreview }).panels;
+  function Panels(props) {
+    return useScene({ items: [link, gift], artwork: "tree", background: "#350811", viewing: true, ...props }).panels;
   }
-  assert.doesNotMatch(renderToStaticMarkup(createElement(Panels, { viewing: false })), /<audio/);
-  assert.doesNotMatch(renderToStaticMarkup(createElement(Panels, { viewing: true, items: [link] })), /<audio/);
-  for (const recipientPreview of [undefined, { backLabel: "Back to editing", close: () => {} }]) {
-    const html = renderToStaticMarkup(createElement(Panels, { viewing: true, recipientPreview }));
+  function clips(props) {
+    const html = renderToStaticMarkup(createElement(Panels, props));
     assert.doesNotMatch(html, /<button|autoplay|controls|loop/i);
-    const clips = [...html.matchAll(/<audio [^>]*src="([^"]+)"/g)].map(match => match[1]);
-    assert.deepEqual(clips, ["/christmas/unwrap.mp3"]);
-    for (const clip of clips) assert.ok((await stat("public" + clip)).size > 0);
+    return [...html.matchAll(/<audio [^>]*src="([^"]+)"/g)].map(match => match[1]);
+  }
+  assert.deepEqual(clips({ viewing: false }), []);
+  assert.deepEqual(clips({ showLinks: true }), []);
+  assert.deepEqual(clips({ items: [] }), []);
+  assert.deepEqual(clips({ artwork: "present" }), ["/christmas/unwrap.mp3"]);
+  assert.deepEqual(clips({ items: [link] }), ["/christmas/sounds/star.mp3"]);
+  for (const recipientPreview of [undefined, { backLabel: "Back to editing", close: () => {} }]) {
+    const items = [link, gift, { ...link, id: "another-star" }];
+    assert.deepEqual(clips({ items, recipientPreview }), ["/christmas/sounds/star.mp3", "/christmas/unwrap.mp3"]);
+  }
+});
+
+test("every ornament has a matching local sound, including legacy and fallback artwork", async () => {
+  const { TREE_ORNAMENTS, GIFT_WRAPS, revealSound } = await server.ssrLoadModule("/ornaments.ts");
+  for (const { id } of GIFT_WRAPS) {
+    assert.equal(revealSound({ ...link, ornamentId: id }, false), "/christmas/unwrap.mp3");
+  }
+  assert.ok((await stat("public/christmas/unwrap.mp3")).size > 0);
+  for (const id of [...TREE_ORNAMENTS.map(item => item.id), "bell", undefined, "../../unknown"]) {
+    const item = { ...link, ornamentId: id };
+    const clip = revealSound(item, false);
+    assert.equal(clip, decorationSource(item, false).replace("/ornaments/", "/sounds/").replace(".webp", ".mp3"));
+    assert.ok((await stat("public" + clip)).size > 0);
   }
 });

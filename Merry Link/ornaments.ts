@@ -144,6 +144,12 @@ export function decorationSource(item: MediaItem, presentsOnly: boolean) {
   return ornamentSource(getLinkOrnamentId(item.id, item.ornamentId));
 }
 
+export function revealSound(item: MediaItem, presentsOnly: boolean) {
+  if (isGift(item, presentsOnly)) return "/christmas/unwrap.mp3";
+  // The artwork and sound share a catalog ID, including for retired designs.
+  return `/christmas/sounds/${getLinkOrnamentId(item.id, item.ornamentId)}.mp3`;
+}
+
 export function nextGiftPosition(items: MediaItem[]) {
   const positions = [
     [50, 50], [29, 35], [71, 35], [29, 65], [71, 65],
