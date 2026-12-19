@@ -1,10 +1,10 @@
-import type { AppSaveHandle, AppSaveSnapshot } from "@dangertesting/sdk";
+import type { AppSaveHandle, AppSaveSnapshot } from "@appstar/sdk";
 import { arrangementPayload, readArrangement, setArtwork } from "./app-save-bouquet";
 import { flowerUrl, bouquetRequestId, matchesArrangement, type BouquetDraft } from "./drafts";
 import type { Player } from "./use-danger-player";
 
 export class BouquetEditConflict extends Error {
-  constructor() { super("Another editor changed this bouquet."); }
+  constructor() { super("Someone else made changes."); }
 }
 
 type SavedBouquet = { save: AppSaveHandle; snapshot: AppSaveSnapshot };
@@ -30,6 +30,7 @@ export class BouquetAutosave {
         custom_title: draft.customTitle || null, from_name: draft.fromName || null,
         to_name: draft.toName || null, note: draft.note || null,
         bg_color: draft.bgColor, image_url: flowerUrl(draft.flowerImage),
+        show_links: draft.showLinks,
         legacyLikes: previous?.legacyLikes,
         items: draft.items, paths: previous?.paths ?? [],
       };
@@ -52,7 +53,7 @@ export class BouquetAutosave {
           snapshot = result.error.state;
           if (!matchesArrangement(draft, readArrangement(snapshot))) throw new BouquetEditConflict();
         } else {
-          throw new Error("Could not save this bouquet (" + result.error.code + ").");
+          throw new Error("Could not save changes (" + result.error.code + ").");
         }
         current = { save: current.save, snapshot };
         this.current = current;

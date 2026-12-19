@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Player } from "@/lib/use-danger-player";
+import { theme } from "@/lib/theme";
 import { ProviderResults, type SearchFunction } from "./ProviderResults";
-import { ArrowUpRight, Link2, Search } from "lucide-react";
+import { ArrowUpRight, Link2, Search, X } from "lucide-react";
 import {
   LetterboxdIcon,
   SpotifyIcon,
@@ -59,20 +60,25 @@ const SOURCES: Record<SearchSource, Source> = {
   },
 };
 
+const services = theme.spotifySuggestions
+  ? [SOURCES.spotify, SOURCES.youtube, SOURCES.twitter, SOURCES.letterboxd]
+  : Object.values(SOURCES);
+
 export function AddLinkDrawer({
-  player, viewerId,
+  player, viewerId, decoration,
   isLink,
   onSubmitUrl,
   onClose,
 }: {
+  decoration?: ReactNode;
   player: Player | null;
   viewerId: number | null;
   isLink: (value: string) => boolean;
-  onSubmitUrl: (url: string) => boolean;
+  onSubmitUrl: (url: string, label?: string) => boolean;
   onClose: () => void;
 }) {
   const [query, setQuery] = useState("");
-  const [sourceId, setSourceId] = useState<SearchSource>("youtube");
+  const [sourceId, setSourceId] = useState<SearchSource>(services[0].id);
   const [inputError, setInputError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -83,6 +89,8 @@ export function AddLinkDrawer({
   // An incomplete HTTP address still stays in link mode for validation.
   const isUrl = /^https?:\/\//i.test(trimmed) || isLink(trimmed);
   const externalSearchUrl = trimmed && !isUrl ? source.externalSearch(trimmed) : null;
+
+  const suggestions = sourceId === "spotify" && !trimmed ? theme.spotifySuggestions : undefined;
 
   useEffect(() => {
     // Keep validation beside the field visible in a short keyboard viewport.
@@ -114,24 +122,22 @@ export function AddLinkDrawer({
     >
       <form
         onSubmit={handleSubmit}
-        className="dialog-panel flex flex-col rounded-t-2xl border-t border-white/60 bg-white/92 shadow-2xl backdrop-blur-xl w-full max-w-lg"
+        className={`dialog-panel flex flex-col rounded-t-2xl border-t border-white/60 bg-white/92 shadow-2xl backdrop-blur-xl w-full max-w-lg ${!isUrl ? "link-search-panel" : ""}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div
-          ref={scrollRef}
-          className="dialog-scroll min-h-0 overflow-y-auto overscroll-contain px-6 pt-5"
-        >
+        <div className="link-search-header shrink-0 px-6 pt-5">
           {/* Drawer handle */}
-          <div className="flex justify-center mb-4">
+          <div className="link-search-handle flex justify-center mb-4">
             <div className="w-12 h-1.5 bg-black/20 rounded-full" />
           </div>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 id="url-modal-title" className="font-medium text-black">
+          <div className="link-search-title mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 id="url-modal-title" className="flex items-center gap-2 font-medium text-black">
               Add a link
             </h2>
+            {decoration}
           </div>
 
-          <div className="bouquet-field mb-3 flex w-full items-center gap-2 py-3">
+          <div className="bouquet-field relative mb-3 flex w-full items-center gap-2 py-3">
             {isUrl ? (
               <Link2 className="w-4 h-4 text-black/45 shrink-0" aria-hidden="true" />
             ) : (
@@ -155,9 +161,18 @@ export function AddLinkDrawer({
               aria-invalid={Boolean(inputError)}
               aria-describedby={inputError ? "link-input-error" : undefined}
               placeholder="Search or paste a link…"
-              className="min-w-0 flex-1 placeholder:text-black/45 focus:outline-none"
+              className="min-w-0 flex-1 pr-8 placeholder:text-black/45 focus:outline-none"
               autoFocus
             />
+            {query && <button type="button" aria-label="Clear search" className="absolute right-0 grid size-11 place-items-center text-black/60"
+              onMouseDown={event => event.preventDefault()}
+              onClick={() => {
+                setQuery("");
+                setInputError(null);
+                inputRef.current?.focus({ preventScroll: true });
+              }}>
+              <X aria-hidden="true" size={16} />
+            </button>}
           </div>
 
           {!isUrl && (
@@ -166,10 +181,11 @@ export function AddLinkDrawer({
               aria-label="Search services"
               className="mb-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.75rem_2.75rem] gap-2 sm:grid-cols-4"
             >
-              {Object.values(SOURCES).map((s) => (
+              {services.map((s) => (
                 <button
                   key={s.id}
                   type="button"
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={() => {
                     setSourceId(s.id);
                     inputRef.current?.focus({ preventScroll: true });
@@ -191,7 +207,9 @@ export function AddLinkDrawer({
               ))}
             </div>
           )}
-
+        </div>
+        <div ref={scrollRef} key={[sourceId, trimmed, viewerId].join(":")}
+          className="dialog-scroll min-h-0 overflow-y-auto overscroll-contain px-6">
           {inputError && (
             <p
               id="link-input-error"
@@ -202,12 +220,12 @@ export function AddLinkDrawer({
             </p>
           )}
 
-          {externalSearchUrl && inlineSearch && (
+          {(externalSearchUrl || suggestions) && inlineSearch && (
             <ProviderResults
-              key={[sourceId, trimmed, viewerId].join(":")}
               player={player}
               name={inlineSearch}
               query={trimmed}
+              suggestions={suggestions}
               onAdd={onSubmitUrl}
             />
           )}
@@ -238,7 +256,7 @@ export function AddLinkDrawer({
           {isUrl && (
             <button
               type="submit"
-              className="flex-1 px-4 py-3 bg-[#DB234F] hover:bg-[#B81D42] text-white rounded-lg transition-colors font-medium cursor-pointer"
+              className="flex-1 px-4 py-3 bg-[var(--action-color,#DB234F)] hover:bg-[var(--action-hover,#B81D42)] text-white rounded-lg transition-colors font-medium cursor-pointer"
             >
               Add link
             </button>

@@ -1,0 +1,11 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@/lib/theme": ["./theme.ts"],
+      "@/app/use-scene": ["./use-scene.tsx"],
+      "@/*": ["../src/*"]
+    }
+  },
+  "include": ["*.ts", "*.tsx"]
+}

@@ -1,9 +1,10 @@
+import { theme } from "@/lib/theme";
 import type { PendingPublication } from "./danger-bouquet";
-import type { AppSaveHandle } from "@dangertesting/sdk";
+import type { AppSaveHandle } from "@appstar/sdk";
 import type { Player } from "./use-danger-player";
 
-const legacyKey = "linkbouquet:app-saves:publication:v1";
-const receiptKey = (id: string) => `linkbouquet:publish:${id}`;
+const legacyKey = `${theme.storage}:app-saves:publication:v1`;
+const receiptKey = (id: string) => `${theme.storage}:publish:${id}`;
 
 export function legacyPublication(): PendingPublication | null {
   try { return JSON.parse(localStorage.getItem(legacyKey) || "null"); }
@@ -18,7 +19,7 @@ export function forgetPublication(id: string) {
 
 // Profile publication and posting its card are separate SDK operations.
 // If a post response is lost, check the chat before offering another copy.
-const pendingChatKey = (id: string) => "linkbouquet:pending-chat:" + id;
+const pendingChatKey = (id: string) => `${theme.storage}:pending-chat:` + id;
 export function hasPendingChat(id: string) {
   try { return localStorage.getItem(pendingChatKey(id)) !== null; }
   catch { return false; }

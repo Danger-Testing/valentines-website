@@ -1,5 +1,6 @@
-import { isRaster } from "./drafts";
-import type { AppSaveHandle, AppSaveSnapshot } from "@dangertesting/sdk";
+import { theme } from "@/lib/theme";
+import { flowerSelection, flowerUrl, validDecoration } from "./drafts";
+import type { AppSaveHandle, AppSaveSnapshot } from "@appstar/sdk";
 import { getBouquetTitle } from "./bouquet-title";
 import { renderBouquetPreview } from "./render-bouquet-preview";
 import type { BouquetData, MediaItem, Point } from "./bouquet";
@@ -10,7 +11,7 @@ function record(value: unknown): value is Record<string, unknown> {
 }
 
 function validMedia(value: unknown): value is MediaItem {
-  if (!record(value) || typeof value.id !== "string" || typeof value.mediaId !== "string" ||
+  if (!record(value) || !validDecoration(value) || typeof value.id !== "string" || typeof value.mediaId !== "string" ||
       ![value.x, value.y, value.scale, value.rotation].every(Number.isFinite) ||
       (value.label !== undefined && typeof value.label !== "string")) return false;
   switch (value.type) {
@@ -47,12 +48,12 @@ export function readArrangement(snapshot: Pick<AppSaveSnapshot, "kind" | "data">
     custom_title: typeof data.custom_title === "string" ? data.custom_title : legacyTitle ?? null,
     ...(typeof data.legacyLikes === "number" && Number.isSafeInteger(data.legacyLikes) && data.legacyLikes > 0 ? { legacyLikes: data.legacyLikes } : {}),
     items: data.items,
+    ...(data.show_links === true ? { show_links: true } : {}),
     paths: Array.isArray(data.paths) && data.paths.every(validPath)
       ? data.paths.map((path) => path.map(({ x, y }) => ({ x, y }))) : [],
-    image_url: typeof data.image_url === "string" && (/^\/(flowers2?|[1-7])\.png$/.test(data.image_url) || isRaster(data.image_url))
-      ? data.image_url : "/flowers.png",
+    image_url: flowerUrl(flowerSelection(typeof data.image_url === "string" ? data.image_url : null)),
     bg_color: typeof data.bg_color === "string" && /^#[\da-f]{6}$/i.test(data.bg_color)
-      ? data.bg_color : "#ffffff",
+      ? data.bg_color : theme.background,
     from_name: from,
     to_name: to,
     note: typeof data.note === "string" ? data.note : null,
@@ -71,6 +72,7 @@ export async function openBouquet(player: Player, slug: string, current: boolean
 export function arrangementPayload(bouquet: BouquetData) {
   const title = getBouquetTitle(bouquet.from_name || "", bouquet.to_name || "", bouquet.custom_title);
   const data = {
+    ...(bouquet.show_links ? { show_links: true } : {}),
     ...(bouquet.legacyLikes ? { legacyLikes: bouquet.legacyLikes } : {}),
     custom_title: bouquet.custom_title?.trim() || null,
     image_url: bouquet.image_url, bg_color: bouquet.bg_color ?? null,

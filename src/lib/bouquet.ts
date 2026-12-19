@@ -19,6 +19,8 @@ export interface MediaItem {
   type: MediaType;
   mediaId: string;
   label?: string;
+  ornamentId?: string;
+  giftWrapIndex?: number;
   x: number;
   y: number;
   rotation: number;
@@ -26,6 +28,7 @@ export interface MediaItem {
 }
 
 export interface BouquetData {
+  show_links?: boolean;
   legacyLikes?: number;
   custom_title?: string | null;
   image_url: string | null;

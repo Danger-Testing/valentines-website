@@ -1,6 +1,7 @@
+import { theme } from "@/lib/theme";
 import { Children, useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
-import type { AppSaveCard } from "@dangertesting/sdk";
+import type { AppSaveCard } from "@appstar/sdk";
 import { DeleteBouquetDialog, type BouquetEntry } from "./DeleteBouquetDialog";
 import type { Player } from "@/lib/use-danger-player";
 
@@ -51,7 +52,7 @@ export function BouquetLibrary({ player, viewerId, currentDraft, currentSave, on
     const refresh = () => { void load(); };
     const storageChanged = (event: StorageEvent) => {
       if (!event.key) return refresh();
-      if (event.key.startsWith("linkbouquet:draft:")) {
+      if (event.key.startsWith(`${theme.storage}:draft:`)) {
         setDrafts(listLocalDrafts().filter(({ id }) => id !== currentDraft));
       }
     };

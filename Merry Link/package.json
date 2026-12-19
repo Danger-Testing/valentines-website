@@ -1,0 +1,12 @@
+{
+  "name": "merry-linkmas",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test check-saves.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --ignore-pattern out --ignore-pattern functions --ignore-pattern .danger"
+  }
+}

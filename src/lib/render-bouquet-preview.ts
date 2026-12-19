@@ -1,3 +1,4 @@
+import { theme } from "@/lib/theme";
 import { isRaster } from "./drafts";
 import { artworkSize, describeArtwork, type ArtworkInput } from "./bouquet-artwork";
 
@@ -9,6 +10,7 @@ async function loadImage(src: string) {
 }
 
 export async function renderBouquetPreview(bouquet: ArtworkInput): Promise<Blob> {
+  if (theme.preview) return theme.preview(bouquet);
   const { filename, width, background, overlay } = describeArtwork(bouquet);
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = artworkSize;
