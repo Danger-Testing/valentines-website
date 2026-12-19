@@ -3,7 +3,7 @@ import { defineConfig, loadEnv } from "vite";
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
-  const player = env.VITE_DANGER_PLAYER_ORIGIN || "https://dangertesting.com";
+  const player = env.VITE_DANGER_PLAYER_ORIGIN || "https://appstar.so";
   const slug = env.VITE_DANGER_APP_SLUG || "link-bouquet-preview";
   return {
     resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },

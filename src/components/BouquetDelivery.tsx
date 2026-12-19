@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { DangerError } from "@dangertesting/sdk";
+import { DangerError } from "@appstar/sdk";
 import type { ArtworkInput } from "@/lib/bouquet-artwork";
 import { playerOrigin } from "@/lib/danger-bouquet";
 import { renderBouquetPreview } from "@/lib/render-bouquet-preview";

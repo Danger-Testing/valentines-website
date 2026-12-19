@@ -1,7 +1,7 @@
 import { readArrangement } from "@/lib/app-save-bouquet";
 import { useState } from "react";
 import { Heart, Pencil } from "lucide-react";
-import type { AppSaveHandle, AppSaveSnapshot } from "@dangertesting/sdk";
+import type { AppSaveHandle, AppSaveSnapshot } from "@appstar/sdk";
 
 export function BouquetSaveControls({ save, snapshot, onChange }: {
   save: AppSaveHandle;
