@@ -201,7 +201,7 @@ export function useScene(props: SceneProps): Scene {
             <Plus aria-hidden="true" size={16} />Add link
           </button>
         ) : gifts ? <GiftWrapHotbar canvasRect={props.canvasRect} selected={active ? giftStyle(active).id : null} onSelect={choose} />
-          : <OrnamentHotbar canvasRect={props.canvasRect} selected={active ? getLinkOrnamentId(active.id, active.ornamentId) : null} restyling={!!active} onSelect={choose} />}
+          : <OrnamentHotbar key={props.player?.auth.current?.id} player={props.player} canvasRect={props.canvasRect} selected={active ? getLinkOrnamentId(active.id, active.ornamentId) : null} restyling={!!active} onSelect={choose} />}
       </div>
       <button onClick={() => { deselect(); customize(true); }} aria-expanded={customizing}
         className="customize-button inline-flex min-h-11 items-center justify-center gap-2 self-center rounded-lg px-3 text-sm font-medium">

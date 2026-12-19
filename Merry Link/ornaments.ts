@@ -1,3 +1,4 @@
+import { glassImage, type GlassId } from "./paintedGlass";
 import type { MediaItem } from "@/lib/bouquet";
 
 const GIFT_TABLE = "Christmas table of gifts · 1840";
@@ -67,7 +68,7 @@ export const TREE_DECORATIONS = [
   ORNAMENTS["celestial-heart"],
 ] as const;
 
-export type OrnamentId = (typeof TREE_DECORATIONS)[number]["id"];
+export type OrnamentId = (typeof TREE_DECORATIONS)[number]["id"] | GlassId;
 
 const RETIRED_ORNAMENTS = new Map<string, OrnamentId>([
   ["candy-cane", "gingerbread"],
@@ -76,6 +77,8 @@ const RETIRED_ORNAMENTS = new Map<string, OrnamentId>([
 ]);
 
 export function getOrnament(id: string) {
+  const src = glassImage(id);
+  if (src) return { id: id as GlassId, label: "Painted ornament", painting: "Custom glass", src };
   const activeId = RETIRED_ORNAMENTS.get(id) ?? id;
   return TREE_DECORATIONS.find((ornament) => ornament.id === activeId);
 }
@@ -147,7 +150,8 @@ export function decorationSource(item: MediaItem, presentsOnly: boolean) {
 export function revealSound(item: MediaItem, presentsOnly: boolean) {
   if (isGift(item, presentsOnly)) return "/christmas/unwrap.mp3";
   // The artwork and sound share a catalog ID, including for retired designs.
-  return `/christmas/sounds/${getLinkOrnamentId(item.id, item.ornamentId)}.mp3`;
+  const id = getLinkOrnamentId(item.id, item.ornamentId);
+  return `/christmas/sounds/${id.startsWith("glass1:") ? "bauble" : id}.mp3`;
 }
 
 export function nextGiftPosition(items: MediaItem[]) {

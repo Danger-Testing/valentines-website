@@ -90,6 +90,42 @@ try {
       assert.match(await gift.last().getAttribute("src"), /ornaments/);
       await button("Undo last edit").tap();
       assert.equal(await gift.count(), 1);
+      await button("Generate ornament").tap();
+      await button("Use example ornament").tap();
+      if (await button("Close").isVisible()) await button("Close").tap();
+      await button("Painted ornament").waitFor();
+
+      // Exercise the SDK's real isolated worker without making a paid request.
+      if (width === 390) {
+        const images = await page.evaluate(async () => {
+          const { startPainter } = await import("/generateGlass.ts");
+          const { glassImage } = await import("/paintedGlass.ts");
+          const painter = startPainter({
+            auth: { current: { id: 123 }, subscribe: () => () => {} },
+            player: {
+              supportsBehaviors: true,
+              async promptBehavior({ kind, version, contract, baseBehaviorId, prompt }) {
+                if (prompt === "cancel") return null;
+                const star = { shape: "star", color: "gold", x: 50, y: 50, w: 70, h: 70, angle: 0 };
+                const design = { glass: baseBehaviorId ? "evergreen" : "ruby", back: [], middle: [star], front: [] };
+                return { id: "test", title: "Star", kind, version, ...contract, samples: [{ size: 100 }],
+                  source: "() => (" + JSON.stringify(design) + ")" };
+              },
+            },
+          });
+          try {
+            const first = await painter.paint("gold star", false);
+            const cancelled = await painter.paint("cancel", true);
+            const second = await painter.paint("green glass", true);
+            return [decodeURIComponent(glassImage(first)), cancelled, decodeURIComponent(glassImage(second))];
+          } finally {
+            painter.close();
+          }
+        });
+        assert.match(images[0], /#a20e20/);
+        assert.equal(images[1], null);
+        assert.match(images[2], /#07563d/);
+      }
       await page.close();
       console.log(`Touch editing passed at ${width} × ${height}`);
     }

@@ -19,6 +19,9 @@ async function stage(dest) {
   for (const file of ["package-lock.json", "tsconfig.json", "postcss.config.mjs"]) {
     await copyFile("../" + file, dest + "/" + file);
   }
+  // Register the same AI drawing contract at the root of each editable copy.
+  await copyFile("appstar.scopes.ts", dest + "/appstar.scopes.ts");
+  await writeFile(dest + "/tree/appstar.scopes.ts", 'export { ornament } from "../appstar.scopes";\n');
   const pkg = JSON.parse(await readFile("../package.json", "utf8"));
   pkg.scripts = {
     dev: "cd tree && vite",

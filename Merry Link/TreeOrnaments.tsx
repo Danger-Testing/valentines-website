@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent } from "rea
 import { createPortal } from "react-dom";
 import type { Point } from "@/lib/bouquet";
 import { PointerDrag } from "@/lib/pointer-gestures";
-import { ChevronLeft, ChevronRight, Grid2X2, Link2, Trash2, X } from "lucide-react";
-import { GIFT_WRAPS, TREE_DECORATIONS, TREE_ORNAMENTS, ornamentSource, type OrnamentId } from "./ornaments";
+import { ChevronLeft, ChevronRight, Grid2X2, Link2, Plus, Trash2, X } from "lucide-react";
+import type { Player } from "@/lib/use-danger-player";
+import { PaintOrnament } from "./PaintOrnament";
+import { GIFT_WRAPS, TREE_DECORATIONS, TREE_ORNAMENTS, getOrnament, ornamentSource, type OrnamentId } from "./ornaments";
 
 export function OrnamentIcon({ id, size = 40, className }: { id: OrnamentId; size?: number; className?: string }) {
   return (
@@ -34,7 +36,7 @@ function dropPoint(event: PointerEvent, rect?: DOMRect): Point | undefined {
 }
 
 function TrayButton({ option: { id, label, painting }, index, selected, canvasRect, onSelect }: TrayProps & {
-  option: (typeof TREE_DECORATIONS)[number];
+  option: NonNullable<ReturnType<typeof getOrnament>>;
   index: number;
 }) {
   const gesture = useRef<PointerDrag | null>(null);
@@ -126,9 +128,14 @@ export function OrnamentHotbar({
   restyling,
   onSelect,
   canvasRect,
+  player,
 }: TrayProps & {
+  player: Player | null;
   restyling: boolean;
 }) {
+  const [painting, setPainting] = useState(false);
+  const [recent, setRecent] = useState<OrnamentId>();
+  const custom = getOrnament(selected?.startsWith("glass1:") ? selected : recent ?? "");
   const slotsRef = useRef<HTMLDivElement>(null);
   const palette = useRef<HTMLDialogElement>(null);
   const [atStart, setAtStart] = useState(true);
@@ -147,7 +154,7 @@ export function OrnamentHotbar({
     observer.observe(slots);
     updateScrollButtons();
     return () => observer.disconnect();
-  }, [updateScrollButtons]);
+  }, [updateScrollButtons, custom?.id]);
 
   useEffect(() => {
     if (!selected) return;
@@ -172,6 +179,8 @@ export function OrnamentHotbar({
           <ChevronLeft aria-hidden="true" size={20} />
         </button>
       <div ref={slotsRef} className="ornament-slots ornament-slots-scroll" onScroll={updateScrollButtons}>
+        {custom && <TrayButton key={custom.id} option={custom} index={TREE_DECORATIONS.length}
+          {...{ selected, canvasRect, onSelect }} />}
         {TREE_DECORATIONS.map((option, index) => (
           <TrayButton key={option.id} {...{ option, index, selected, canvasRect, onSelect }} />
         ))}
@@ -183,7 +192,18 @@ export function OrnamentHotbar({
           onClick={() => palette.current?.showModal()}>
           <Grid2X2 aria-hidden="true" size={20} />
         </button>
+        <button type="button" className="paint-button" aria-label="Generate ornament" title="Generate ornament with Appstar" aria-haspopup="dialog"
+          onClick={() => setPainting(true)}>
+          <Plus aria-hidden="true" size={21} />
+        </button>
       </div>
+      {painting && <PaintOrnament key={player?.auth.current?.id} player={player} restyling={restyling}
+        onClose={() => setPainting(false)} onUse={id => {
+          setRecent(id);
+          setPainting(false);
+          slotsRef.current?.scrollTo({ left: 0 });
+          onSelect(id);
+        }} />}
       <dialog ref={palette} aria-labelledby="decoration-title" className="decoration-sheet"
         onClick={event => { if (event.target === event.currentTarget) palette.current?.close(); }}>
         <div className="px-4 pb-4">
@@ -192,7 +212,7 @@ export function OrnamentHotbar({
             <button type="button" className="grid size-11 place-items-center rounded-full bg-black/5"
               aria-label="Close decorations" onClick={() => palette.current?.close()}><X size={20} /></button>
           </div>
-          {([["Ornaments", TREE_ORNAMENTS], ["Gifts", GIFT_WRAPS]] as const).map(([name, options]) => (
+          {([["Ornaments", custom ? [custom, ...TREE_ORNAMENTS] : TREE_ORNAMENTS], ["Gifts", GIFT_WRAPS]] as const).map(([name, options]) => (
             <fieldset key={name} className="min-w-0 mb-3">
               <legend className="mb-2 text-sm text-black/65">{name}</legend>
               <div className="decoration-grid">

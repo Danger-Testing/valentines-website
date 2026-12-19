@@ -57,7 +57,7 @@ button:not(:disabled) { cursor: pointer; }
 .bouquet-switch svg { opacity: .7; }
 .bouquet-title input:focus,
 .bouquet-title :is(input, .bouquet-switch):hover,
-.editor-toolbar :is(.customize-button, .preview-tree-button, .ornament-scroll):enabled:hover {
+.editor-toolbar :is(.customize-button, .preview-tree-button, .ornament-scroll, .paint-button):enabled:hover {
   background: var(--control-hover);
 }
 .bouquet-title :is(input, .bouquet-switch):focus-visible,
@@ -317,10 +317,10 @@ button:not(:disabled) { cursor: pointer; }
 
 .ornament-carousel {
   display: grid;
-  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem 3rem;
   gap: 0.25rem;
   align-items: center;
-  width: min(100%, 30.5rem);
+  width: min(100%, 33.75rem);
 }
 
 .ornament-slots-scroll {
@@ -345,6 +345,58 @@ button:not(:disabled) { cursor: pointer; }
   border-radius: 0.65rem;
   cursor: pointer;
 }
+
+.paint-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: var(--toolbar-height);
+  border-radius: 0 1.125rem 1.125rem 0;
+}
+.paint-button::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  height: 55%;
+  border-left: 1px solid var(--glass-edge);
+}
+.paint-ornament {
+  margin: auto;
+  width: min(24rem, 100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
+  border-radius: 1.5rem;
+  color: #201616;
+  background: #fffaf4;
+  overscroll-behavior: contain;
+}
+.paint-ornament::backdrop { background: #13050775; backdrop-filter: blur(8px); }
+.paint-ornament form { display: grid; gap: .75rem; padding: 1rem 1.25rem 1.25rem; }
+.paint-ornament figure {
+  display: grid;
+  place-items: center;
+  border-radius: 1rem;
+  padding: .625rem;
+  background: radial-gradient(ellipse at center, #742e33, #350811);
+  color: #fff6e6;
+}
+.paint-ornament figure img { height: clamp(5rem, 22dvh, 11rem); filter: drop-shadow(0 5px 5px #20030666); }
+.paint-ornament figcaption { font-size: .75rem; opacity: .8; margin-top: .375rem; }
+.paint-ornament input { background: white; padding: .7rem; border: 1px solid #24101033; min-width: 0; margin-top: -.4rem; border-radius: .75rem; }
+.paint-ornament p { font-size: .875rem; line-height: 1.4; }
+.paint-ornament :is(.primary, .secondary) {
+  min-height: 2.875rem;
+  border-radius: .875rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .5rem;
+  font-size: .95rem;
+  font-weight: 500;
+}
+.paint-ornament .primary { background: var(--primary); color: white; }
+.paint-ornament .secondary { background: #164a3610; color: var(--primary); }
+.paint-ornament button:disabled { opacity: .52; }
+.bouquet-editor .editor-toolbar .paint-ornament :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 .ornament-scroll:disabled {
   opacity: 0.4;
@@ -446,7 +498,7 @@ button:not(:disabled) { cursor: pointer; }
   .ornament-tools { position: static; grid-column: 1 / -1; justify-self: center; width: min(38rem, 100%); transform: none; }
   .ornament-carousel {
     container-type: inline-size;
-    grid-template-columns: minmax(0, 1fr) 3rem;
+    grid-template-columns: minmax(0, 1fr) 3rem 3rem;
     gap: 0;
   }
   .ornament-scroll, .media-remove, [data-scale-handle] { display: none; }
@@ -455,7 +507,6 @@ button:not(:disabled) { cursor: pointer; }
     position: relative;
     place-items: center;
     height: 100%;
-    border-radius: 0 1.125rem 1.125rem 0;
   }
   .decoration-grid-button::before {
     content: "";
@@ -465,7 +516,7 @@ button:not(:disabled) { cursor: pointer; }
     border-left: 1px solid var(--glass-edge);
   }
   .ornament-slots-scroll {
-    --visible: 5;
+    --visible: 4;
     gap: 2px;
     padding-inline: 6px;
     scroll-padding-inline: 6px;
@@ -474,10 +525,11 @@ button:not(:disabled) { cursor: pointer; }
     overscroll-behavior-x: contain;
     touch-action: pan-x pinch-zoom;
   }
-  @container (width < 286px) { .ornament-slots-scroll { --visible: 4; } }
-  @container (width >= 334px) { .ornament-slots-scroll { --visible: 6; } }
-  @container (width >= 388px) { .ornament-slots-scroll { --visible: 7; } }
-  @container (width >= 440px) { .ornament-slots-scroll { --visible: 8; } }
+  @container (width < 290px) { .ornament-slots-scroll { --visible: 3; } }
+  @container (width >= 336px) { .ornament-slots-scroll { --visible: 5; } }
+  @container (width >= 382px) { .ornament-slots-scroll { --visible: 6; } }
+  @container (width >= 428px) { .ornament-slots-scroll { --visible: 7; } }
+  @container (width >= 474px) { .ornament-slots-scroll { --visible: 8; } }
   .ornament-actions { width: min(100%, 30.5rem); font-size: .875rem; }
   .ornament-actions > span:first-of-type { flex: 1; max-width: none; padding-left: .25rem; }
   .ornament-actions > span:first-of-type svg { display: none; }

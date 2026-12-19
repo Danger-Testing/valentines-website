@@ -150,6 +150,7 @@ test("the mobile sheet offers every decoration and marks the current wrapping", 
   const picker = renderToStaticMarkup(createElement(OrnamentHotbar, {
     selected: "gift-classic", restyling: true, onSelect: () => {},
   }));
+  assert.match(picker, /aria-label="Generate ornament" title="Generate ornament with Appstar"/);
   assert.match(picker, /aria-label="All decorations" aria-haspopup="dialog"/);
   const sheet = picker.match(/<dialog[\s\S]*?<\/dialog>/)?.[0];
   assert.ok(sheet);
@@ -314,5 +315,30 @@ test("every ornament has a matching local sound, including legacy and fallback a
     const clip = revealSound(item, false);
     assert.equal(clip, decorationSource(item, false).replace("/ornaments/", "/sounds/").replace(".webp", ".mp3"));
     assert.ok((await stat("public" + clip)).size > 0);
+  }
+});
+
+test("painted glass survives a shared save without storing a prompt, code or remote image", async () => {
+  const { glassId, glassImage } = await server.ssrLoadModule("/paintedGlass.ts");
+  const { revealSound } = await server.ssrLoadModule("/ornaments.ts");
+  const { ornament } = await server.ssrLoadModule("/appstar.scopes.ts");
+  const star = { shape: "star", color: "gold", x: 50, y: 50, w: 70, h: 70, angle: 0 };
+  const design = ornament.output.parse({ glass: "ruby", back: [], middle: [star], front: [] });
+  const ornamentId = glassId(design);
+  const payload = arrangementPayload({ items: [{ ...link, ornamentId }], paths: [], image_url: "/christmas/tree.webp" });
+  const saved = readArrangement({ kind: "bouquet", ...JSON.parse(JSON.stringify(payload)) });
+  const item = saved.items[0];
+  assert.equal(item.ornamentId, ornamentId);
+  assert.equal(validDraft({ ...draft, items: [item] }), true);
+  assert.equal(isGift(item, false), false);
+  assert.equal(revealSound(item, false), "/christmas/sounds/bauble.mp3");
+  assert.match(ornamentId, /^glass1:[A-Za-z0-9+/=]+$/);
+  assert.match(decorationSource(item, false), /^data:image\/svg\+xml/);
+  assert.equal(decorationSource(item, false), glassImage(ornamentId));
+  assert.match(decodeURIComponent(glassImage(ornamentId)), /#ffcf5d/);
+  assert.throws(() => glassId({ ...design, middle: [] }));
+  for (const invalid of ["glass1:javascript:alert(1)", "glass1:" + "A".repeat(300), "glass1:" + btoa("invalid!"), "glass1:/w=="]) {
+    assert.equal(glassImage(invalid), undefined);
+    assert.match(decorationSource({ ...item, ornamentId: invalid }, false), /^\/christmas\/ornaments\/[a-z-]+\.webp$/);
   }
 });
