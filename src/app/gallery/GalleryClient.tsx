@@ -1,4 +1,4 @@
-import type { AppSaveCard } from "@dangertesting/sdk";
+import type { AppSaveCard } from "@appstar/sdk";
 import { useDangerPlayer, type Player } from "@/lib/use-danger-player";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PanZoomGesture, type Camera } from "@/lib/pointer-gestures";

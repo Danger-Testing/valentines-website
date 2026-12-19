@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { connect } from "@dangertesting/sdk";
-import { listingId, playerOrigin } from "./danger-bouquet";
+import { connect } from "@appstar/sdk";
+import { listingId, parentOrigin } from "./danger-bouquet";
 
 export type Player = Awaited<ReturnType<typeof connect>>;
 type Identity = Player["auth"]["current"];
@@ -23,7 +23,7 @@ export function useDangerPlayer() {
     const lifetime = new AbortController();
     let close: (() => void) | undefined;
     setPhase("opening");
-    void connect({ appId: listingId, parentOrigin: playerOrigin, signal: lifetime.signal }).then(connection => {
+    void connect({ appId: listingId, parentOrigin, signal: lifetime.signal }).then(connection => {
       if (lifetime.signal.aborted) {
         connection.close();
         return;

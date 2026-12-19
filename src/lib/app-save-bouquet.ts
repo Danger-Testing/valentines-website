@@ -1,5 +1,5 @@
 import { isRaster } from "./drafts";
-import type { AppSaveHandle, AppSaveSnapshot } from "@dangertesting/sdk";
+import type { AppSaveHandle, AppSaveSnapshot } from "@appstar/sdk";
 import { getBouquetTitle } from "./bouquet-title";
 import { renderBouquetPreview } from "./render-bouquet-preview";
 import type { BouquetData, MediaItem, Point } from "./bouquet";
