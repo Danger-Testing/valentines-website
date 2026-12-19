@@ -1,6 +1,6 @@
 # Merry Linkmas
 
-The Christmas edition of Link Bouquet. This directory builds its own editor and gallery and targets the **merry-linkmas** Danger listing. Install dependencies once at the repository root with Node 24 and `npm ci`. The parent project supplies Vite, React, the Danger SDK and the shared editor.
+The Christmas edition of Link Bouquet. This directory builds its own editor and gallery and targets the **merry-linkmas** Appstar listing. Install dependencies once at the repository root with Node 24 and `npm ci`. The parent project supplies Vite, React, the Appstar SDK and the shared editor.
 
 New trees start with **Candlelight (1891)**. Under **Customize → Tree style**, choose Candlelight, Vermilion, Silver lights, Pastel or Blue ribbon. Each style links to its [artwork source](public/christmas/trees/CREDITS.md). Changing trees keeps the decorations in place. Existing classic trees, gift-only saves and snow globes keep their original artwork.
 
@@ -34,26 +34,30 @@ From this directory:
 npm run dev -- --host 127.0.0.1 --port 5197 --strictPort
 ```
 
-In another terminal in this directory, run `npx @appstar/cli@0.8.2 dev --port 5197`. Open the private player URL while signed into Danger. The bare localhost URL does not provide a player session.
+In another terminal in this directory, run `npx @appstar/cli@0.8.3 dev --port 5197`. Open the private player URL while signed into Appstar. The bare localhost URL does not provide a player session.
 
 ```sh
 npm test
 npm run typecheck
 npm run lint
 npm run build
-npx @appstar/cli@0.8.2 deploy out --dry-run
+npm run preview -- --dry-run
 ```
 
-With Playwright and Chromium available, run `node smoke-touch.mjs` here to exercise the mobile picker, drag, undo, local recovery and removal in three viewports. The test starts a temporary Vite server and runs without a Danger account. It accepts the same `PLAYWRIGHT_MODULE` and `CHROMIUM_PATH` overrides as the root preview smoke test.
+Review the public output and the editable source inventory in the dry run. Run `npm run preview` to upload both to the existing Appstar listing. Publishing is a separate step. A direct `appstar deploy out` omits the source Remix needs.
 
-The build stages the four shared search handlers in the ignored `functions/` directory. The static output is in `out/`. Spotify search uses the `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` secrets on the `searchSpotify` Danger function. The preview and live scopes are separate. Spotify and X searches require a signed-in Danger account. Guests can paste direct links. Validate the app ID in the dry run against [danger.json](danger.json). The root project's production release script targets Link Bouquet and is not used here.
+The preview command stages the shared editor in `src/` and the Christmas frontend in `tree/`. Add new frontend files to Git before staging. Appstar writes a copy’s listing ID to its root `appstar.json`. The copy builds with Node 24, `npm ci` and `npm run build`. The editable source excludes server functions and secrets. A remix needs its own provider setup for search. Pasted links still work without it.
 
-Danger registers [App Saves](app-saves.json) separately from code deployment. The Merry Linkmas listing already has version 1. For a new listing or a declaration change, verify the target and preserve all required kinds. Increment the version for changes. This setting applies immediately to both preview and live builds.
+With Playwright and Chromium available, run `node smoke-touch.mjs` here to exercise the mobile picker, drag, undo, local recovery and removal in three viewports. The test starts a temporary Vite server and runs without a Appstar account. It accepts the same `PLAYWRIGHT_MODULE` and `CHROMIUM_PATH` overrides as the root preview smoke test.
+
+The build stages the four shared search handlers in the ignored `functions/` directory. The static output is in `out/`. Spotify search uses the `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` secrets on the `searchSpotify` Appstar function. The preview and live scopes are separate. Spotify and X searches require a signed-in Appstar account. Guests can paste direct links. Validate the app ID in the dry run against [appstar.json](appstar.json). The root project's production release script targets Link Bouquet and is not used here.
+
+Appstar registers [App Saves](app-saves.json) separately from code deployment. The Merry Linkmas listing already has version 1. For a new listing or a declaration change, verify the target and preserve all required kinds. Increment the version for changes. This setting applies immediately to both preview and live builds.
 
 ```sh
 settings=$(mktemp)
 node -p "JSON.stringify({ appSaves: require('./app-saves.json') })" > "$settings"
-npx @appstar/cli@0.8.2 listing update "$settings"
+npx @appstar/cli@0.8.3 listing update "$settings"
 rm "$settings"
 ```
 

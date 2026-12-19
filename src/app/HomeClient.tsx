@@ -96,7 +96,7 @@ function readShareIntent(): { id: string; action: string } | null {
 export default function HomeClient() {
   const danger = useDangerPlayer();
   if (danger.phase === "opening") return <LoadingFallback />;
-  if (danger.phase === "failed") return <div role="alert" className="bg-white p-6">Couldn’t connect to Danger. <button onClick={danger.retry}>Try again</button></div>;
+  if (danger.phase === "failed") return <div role="alert" className="bg-white p-6">Couldn’t connect to Appstar. <button onClick={danger.retry}>Try again</button></div>;
   return <ConnectedHome danger={danger} />;
 }
 
@@ -1487,8 +1487,8 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                 return;
               }
               void danger.client!.auth.signIn()
-                .catch(error => showToast(error instanceof Error ? error.message : "Could not open Danger sign-in.", "error"));
-            }}>{activeSave && saveSnapshot?.role === "owner" ? "Keep in my account" : "Sign in with Danger"}</button>}
+                .catch(error => showToast(error instanceof Error ? error.message : "Could not open Appstar sign-in.", "error"));
+            }}>{activeSave && saveSnapshot?.role === "owner" ? "Keep in my account" : "Sign in with Appstar"}</button>}
             {danger.viewerId && !danger.client.player && <button type="button" onClick={() => {
               void flushBeforeSwitch().then(async ready => {
                 if (!ready) return;
@@ -1496,8 +1496,8 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                 const id = "local-" + crypto.randomUUID();
                 rememberLocalDraft(id);
                 location.replace("/?bouquet=" + id);
-              }).catch(() => showToast("Could not disconnect from Danger.", "error"));
-            }}>Disconnect from Danger</button>}
+              }).catch(() => showToast("Could not disconnect from Appstar.", "error"));
+            }}>Disconnect from Appstar</button>}
             {activeSave && saveSnapshot && isViewingShared && (
               <BouquetSaveControls save={activeSave} snapshot={saveSnapshot}
                 onChange={refreshSharing} />
@@ -1838,7 +1838,7 @@ function Home({ slug, draftId, danger, editRequested }: { editRequested: boolean
                       <h3 className="font-medium">Keep or share this {theme.itemName}</h3>
                       <input aria-label="Your email" type="email" name="email" required autoComplete="email" maxLength={254} className="bouquet-field" placeholder="you@example.com" />
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-sm text-black/60">Sign in with Danger</span>
+                        <span className="text-sm text-black/60">Sign in with Appstar</span>
                         <button type="submit" className="flex items-center gap-2 rounded-lg bg-[var(--action-color,#DB234F)] px-4 py-3 font-medium text-white hover:bg-[var(--action-hover,#B81D42)]">
                           <img src="/turtle.png" alt="" className="size-5 object-contain brightness-0 invert" />Continue
                         </button>

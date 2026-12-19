@@ -54,7 +54,7 @@ export function ProviderResults({ player, name, query, suggestions, onAdd }: {
     {failed && <button type="button" className="underline" onClick={() => {
       setMessage("Searching…"); setFailed(false); setRetry(previous => previous + 1);
     }}>Try again</button>}
-    {signIn && <button className="underline" type="button" onClick={() => void player?.auth.signIn().catch(() => setMessage("Open Danger to sign in."))}>Sign in to Danger</button>}
+    {signIn && <button className="underline" type="button" onClick={() => void player?.auth.signIn().catch(() => setMessage("Open Appstar to sign in."))}>Sign in to Appstar</button>}
     {suggestions && <p className="mb-1 text-xs text-black/60">Suggested tracks</p>}
     {results.map(row => <button key={row.resolve ?? row.url} type="button" disabled={!!busy}
       className="block w-full rounded-lg px-3 py-2 text-left hover:bg-black/5" onClick={() => void add(row)}>
