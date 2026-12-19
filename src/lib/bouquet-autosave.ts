@@ -1,4 +1,4 @@
-import type { AppSaveHandle, AppSaveSnapshot } from "@dangertesting/sdk";
+import type { AppSaveHandle, AppSaveSnapshot } from "@appstar/sdk";
 import { arrangementPayload, readArrangement, setArtwork } from "./app-save-bouquet";
 import { flowerUrl, bouquetRequestId, matchesArrangement, type BouquetDraft } from "./drafts";
 import type { Player } from "./use-danger-player";

@@ -1,6 +1,6 @@
 import { theme } from "@/lib/theme";
 import type { PendingPublication } from "./danger-bouquet";
-import type { AppSaveHandle } from "@dangertesting/sdk";
+import type { AppSaveHandle } from "@appstar/sdk";
 import type { Player } from "./use-danger-player";
 
 const legacyKey = `${theme.storage}:app-saves:publication:v1`;

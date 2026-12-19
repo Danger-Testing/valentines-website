@@ -34,14 +34,14 @@ From this directory:
 npm run dev -- --host 127.0.0.1 --port 5197 --strictPort
 ```
 
-In another terminal in this directory, run `npx @dangertesting/cli@0.3.0 dev --port 5197`. Open the private player URL while signed into Danger. The bare localhost URL does not provide a player session.
+In another terminal in this directory, run `npx @appstar/cli@0.8.2 dev --port 5197`. Open the private player URL while signed into Danger. The bare localhost URL does not provide a player session.
 
 ```sh
 npm test
 npm run typecheck
 npm run lint
 npm run build
-npx @dangertesting/cli@0.3.0 deploy out --dry-run
+npx @appstar/cli@0.8.2 deploy out --dry-run
 ```
 
 With Playwright and Chromium available, run `node smoke-touch.mjs` here to exercise the mobile picker, drag, undo, local recovery and removal in three viewports. The test starts a temporary Vite server and runs without a Danger account. It accepts the same `PLAYWRIGHT_MODULE` and `CHROMIUM_PATH` overrides as the root preview smoke test.
@@ -53,7 +53,7 @@ Danger registers [App Saves](app-saves.json) separately from code deployment. Th
 ```sh
 settings=$(mktemp)
 node -p "JSON.stringify({ appSaves: require('./app-saves.json') })" > "$settings"
-npx @dangertesting/cli@0.3.0 listing update "$settings"
+npx @appstar/cli@0.8.2 listing update "$settings"
 rm "$settings"
 ```
 
