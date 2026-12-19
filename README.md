@@ -4,7 +4,7 @@
 
 A bouquet is a collection of links arranged on flowers. Imagine sending a friend a song from your first road trip, a film you keep quoting and a note about the next trip. You can move the song, change the note and reopen the same link. **One Danger App Save represents the whole bouquet.**
 
-The editor and gallery are static React pages built with Vite. The [Danger SDK](https://www.npmjs.com/package/@dangertesting/sdk) connects both pages to the same identity, saves and sharing features. Four small [Danger Functions](functions/) handle provider searches.
+The editor and gallery are static React pages built with Vite. The [AppStar SDK](https://www.npmjs.com/package/@appstar/sdk) connects both pages to the same identity, saves and sharing features. Four small [Danger Functions](functions/) handle provider searches.
 
 ## What happens when someone shares?
 
@@ -27,9 +27,9 @@ The snippets below show the calls in order. The linked source includes error han
 [useDangerPlayer](src/lib/use-danger-player.ts) connects in the Danger player and on the standalone site. It subscribes to identity and selection changes, then closes the connection when the page unmounts.
 
 ```ts
-import { connect } from "@dangertesting/sdk"
+import { connect } from "@appstar/sdk"
 
-const player = await connect({ appId: listingId, parentOrigin: playerOrigin })
+const player = await connect({ appId: listingId, parentOrigin: import.meta.env.VITE_DANGER_PLAYER_ORIGIN || undefined })
 const viewer = player.auth.current
 const selectedId = player.selection.current.savedStateId
 ```
@@ -93,11 +93,11 @@ The gallery uses a discussion receipt. If posting times out after publication su
 | [searchYouTube](functions/youtube.js) | Anyone | None |
 | [searchLetterboxd](functions/letterboxd.js) | Anyone | None |
 
-Spotify uses client credentials. Letterboxd searches IMDb suggestions and resolves the chosen ID to a film URL. Set secrets per function in Studio or pipe a value into `danger secrets set <function> <name>`. Draft is the default scope. Use `--live` for the published app. Every `VITE_*` value is public.
+Spotify uses client credentials. Letterboxd searches IMDb suggestions and resolves the chosen ID to a film URL. Set secrets per function in Studio or pipe a value into `appstar secrets set <function> <name>`. Draft is the default scope. Use `--live` for the published app. Every `VITE_*` value is public.
 
 ## Run locally
 
-Use Node.js 24, npm, Bun for tests and the [Danger CLI](https://www.npmjs.com/package/@dangertesting/cli) for SDK development. Install dependencies with npm. Start Vite in one terminal and attach the CLI in another from the repository root.
+Use Node.js 24, npm, Bun for tests and the [AppStar CLI](https://www.npmjs.com/package/@appstar/cli) for SDK development. Install dependencies with npm. Start Vite in one terminal and attach the CLI in another from the repository root.
 
 ```sh
 npm ci
@@ -105,8 +105,8 @@ npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
 ```sh
-danger login
-danger dev --port 5173
+appstar login
+appstar dev --port 5173
 ```
 
 Open the URL printed by the CLI. It discovers [app-saves.json](app-saves.json) at the root. Local delivery goes to the development outbox. Use a hosted preview for network-backed searches, rich cards and email sign-in.
@@ -124,15 +124,15 @@ Vite writes the editor and gallery to `out/`. For a hosted smoke test, run `node
 
 ## Preview and release
 
-The checked-in project targets **link-bouquet-preview**. Run `danger deploy --open` to test draft saves. Try creating a guest bouquet, reopening the complete link in another browser, sending thanks and checking that the unlisted bouquet stays out of the gallery. Then test opt-in publication with a signed-in maker.
+The checked-in project targets **link-bouquet-preview**. Run `appstar deploy --open` to test draft saves. Try creating a guest bouquet, reopening the complete link in another browser, sending thanks and checking that the unlisted bouquet stays out of the gallery. Then test opt-in publication with a signed-in maker.
 
 For the public listing, [the release script](scripts/production-build.mjs) creates a separate project outside the checkout. Use a new directory and review the dry run first.
 
 ```sh
 release="$(mktemp -d)/link-bouquet"
-node scripts/production-build.mjs "$release" && cd "$release" && danger deploy out --dry-run --json
+node scripts/production-build.mjs "$release" && cd "$release" && appstar deploy out --dry-run --json
 ```
 
-Confirm app ID `6a899071-0eca-4a3b-aaa9-c9138abfb782` and all four functions. Run `danger deploy out --json` in the release directory and test the returned versioned URL. Publish the verified deployment with `danger publish <deployment-id> --no-remix`. The unversioned player uses live saves.
+Confirm app ID `6a899071-0eca-4a3b-aaa9-c9138abfb782` and all four functions. Run `appstar deploy out --json` in the release directory and test the returned versioned URL. Publish the verified deployment with `appstar publish <deployment-id> --no-remix`. The unversioned player uses live saves.
 
 [vercel.json](vercel.json) keeps automatic Git deployments disabled and records redirects for old links. Danger hosts the app. A Git push alone does not publish a release.

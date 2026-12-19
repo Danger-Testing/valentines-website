@@ -1,4 +1,4 @@
-import type { LinkPreview } from "@dangertesting/sdk";
+import type { LinkPreview } from "@appstar/sdk";
 import type { Player } from "@/lib/use-danger-player";
 import { useState, useEffect } from "react";
 

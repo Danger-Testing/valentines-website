@@ -2,7 +2,7 @@ import { useScene } from "@/app/use-scene";
 import { theme } from "@/lib/theme";
 import { BouquetNameStep } from "@/components/BouquetNameStep";
 import { BouquetDelivery, BouquetShareHeader } from "@/components/BouquetDelivery";
-import type { AppSaveHandle, AppSaveSnapshot } from "@dangertesting/sdk";
+import type { AppSaveHandle, AppSaveSnapshot } from "@appstar/sdk";
 import { openBouquet, readArrangement } from "@/lib/app-save-bouquet";
 import { BouquetAutosave, BouquetEditConflict } from "@/lib/bouquet-autosave";
 import { getBouquetTitle } from "@/lib/bouquet-title";
