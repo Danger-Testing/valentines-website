@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Sparkles, X } from "lucide-react";
-import type { Player } from "@/lib/use-danger-player";
+import type { Player } from "@/lib/use-appstar-player";
 import type { startPainter } from "./generateGlass";
 import { glassId, glassImage, type GlassId } from "./paintedGlass";
 

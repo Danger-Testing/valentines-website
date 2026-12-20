@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { Player } from "@/lib/use-danger-player";
+import type { Player } from "@/lib/use-appstar-player";
 
 export type SearchFunction = "searchYouTube" | "searchSpotify" | "searchX" | "searchLetterboxd";
 

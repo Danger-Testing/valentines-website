@@ -1,5 +1,5 @@
 import { createScope } from "@appstar/sdk/behaviors";
-import type { Player } from "@/lib/use-danger-player";
+import type { Player } from "@/lib/use-appstar-player";
 import { ornament } from "./appstar.scopes";
 import { glassId } from "./paintedGlass";
 

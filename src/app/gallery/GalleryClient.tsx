@@ -1,7 +1,7 @@
 import { Minus, Plus, RotateCcw } from "lucide-react";
 import { theme } from "@/lib/theme";
 import type { AppSaveCard } from "@appstar/sdk";
-import { useDangerPlayer, type Player } from "@/lib/use-danger-player";
+import { useAppstarPlayer, type Player } from "@/lib/use-appstar-player";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PanZoomGesture, type Camera } from "@/lib/pointer-gestures";
 type Point = { x: number; y: number; rotation: number };
@@ -89,7 +89,7 @@ function PreviewTile({
 }
 
 export default function GalleryClient() {
-  const { client: player, phase, retry } = useDangerPlayer();
+  const { client: player, phase, retry } = useAppstarPlayer();
   if (phase === "failed" || (player && !player.saves.supported)) return (
     <main className="bg-white p-6" role="alert">App Saves could not connect. <button onClick={retry}>Try again</button></main>
   );

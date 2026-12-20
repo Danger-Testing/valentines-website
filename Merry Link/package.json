@@ -8,6 +8,6 @@
     "preview": "node stage-remix.mjs",
     "test": "node --test check-saves.mjs",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint . --ignore-pattern out --ignore-pattern functions --ignore-pattern .danger"
+    "lint": "eslint . --ignore-pattern out --ignore-pattern functions --ignore-pattern .danger --ignore-pattern .appstar"
   }
 }

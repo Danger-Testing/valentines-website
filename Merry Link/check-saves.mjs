@@ -62,7 +62,7 @@ test("tree styles survive drafts and App Saves without moving links", async () =
   }
 });
 
-test("changing just the ornament or wrapping needs another Danger save", () => {
+test("changing just the ornament or wrapping needs another Appstar save", () => {
   const payload = arrangementPayload({
     image_url: "/christmas/tree.webp", items: draft.items, paths: [], bg_color: draft.bgColor,
   });

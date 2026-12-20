@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import type { Point } from "@/lib/bouquet";
 import { PointerDrag } from "@/lib/pointer-gestures";
 import { ChevronLeft, ChevronRight, Grid2X2, Link2, Plus, Trash2, X } from "lucide-react";
-import type { Player } from "@/lib/use-danger-player";
+import type { Player } from "@/lib/use-appstar-player";
 import { PaintOrnament } from "./PaintOrnament";
 import { GIFT_WRAPS, TREE_DECORATIONS, TREE_ORNAMENTS, getOrnament, ornamentSource, type OrnamentId } from "./ornaments";
 

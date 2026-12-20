@@ -1,10 +1,10 @@
 import { theme } from "@/lib/theme";
 import { useEffect, useRef, useState } from "react";
-import { DangerError } from "@appstar/sdk";
+import { AppstarError } from "@appstar/sdk";
 import type { ArtworkInput } from "@/lib/bouquet-artwork";
-import { playerOrigin } from "@/lib/danger-bouquet";
+import { playerOrigin } from "@/lib/appstar-bouquet";
 import { renderBouquetPreview } from "@/lib/render-bouquet-preview";
-import type { Player } from "@/lib/use-danger-player";
+import type { Player } from "@/lib/use-appstar-player";
 
 type Save = Awaited<ReturnType<Player["saves"]["open"]>>;
 type Profile = Awaited<ReturnType<Player["users"]["search"]>>[number];
@@ -23,7 +23,7 @@ async function sendBouquet(save: Save, viewerId: number, delivery: Delivery) {
     await save.send({ ...delivery, requestId });
     sessionStorage.removeItem(key);
   } catch (error) {
-    if (error instanceof DangerError && (error.status === 403 || error.status === 404)) {
+    if (error instanceof AppstarError && (error.status === 403 || error.status === 404)) {
       throw new Error("Direct delivery is unavailable for this recipient. You can still share a link.");
     }
     throw new Error("Could not send this bouquet. Try again or share a link.");
@@ -57,8 +57,8 @@ export function BouquetShareHeader({ artwork, title, sender, details = false }: 
   );
 }
 
-export function BouquetDelivery({ danger, save, recipientName, note, onSent }: {
-  danger: Player; save: Save; recipientName: string; note: string; onSent: (recipient: string) => void;
+export function BouquetDelivery({ appstar, save, recipientName, note, onSent }: {
+  appstar: Player; save: Save; recipientName: string; note: string; onSent: (recipient: string) => void;
 }) {
   const section = useRef<HTMLElement>(null);
   const sending = useRef(false);
@@ -75,7 +75,7 @@ export function BouquetDelivery({ danger, save, recipientName, note, onSent }: {
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const people = await danger.users.search(query.slice(1), { limit: 6, signal: controller.signal });
+        const people = await appstar.users.search(query.slice(1), { limit: 6, signal: controller.signal });
         if (!controller.signal.aborted) {
           setMatches(people);
           setLookupFeedback(people.length ? "" : "No matching profile. Try an email address or copy the link.");
@@ -85,11 +85,11 @@ export function BouquetDelivery({ danger, save, recipientName, note, onSent }: {
       }
     }, 250);
     return () => { controller.abort(); clearTimeout(timer); };
-  }, [danger, query, chosen]);
+  }, [appstar, query, chosen]);
 
 
   async function send() {
-    const viewer = danger.auth.current;
+    const viewer = appstar.auth.current;
     if (sending.current || viewer?.kind !== "account" || (!isEmail && !chosen)) return;
     sending.current = true;
     setBusy(true);

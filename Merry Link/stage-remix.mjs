@@ -40,8 +40,8 @@ async function stage(dest) {
 const dest = await mkdtemp(".remix-");
 try {
   await stage(dest);
-  execFileSync("npx", [
-    "--yes", "@appstar/cli@0.8.3", "deploy", "out", "--source", dest, ...process.argv.slice(2),
+  execFileSync("appstar", [
+    "deploy", "out", "--source", dest, ...process.argv.slice(2),
   ], { stdio: "inherit" });
 } finally {
   await rm(dest, { recursive: true, force: true });

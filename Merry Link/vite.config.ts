@@ -21,7 +21,7 @@ export default defineConfig({
   },
   server: { fs: { allow: [here("../")] } },
   define: {
-    "import.meta.env.VITE_DANGER_APP_ID": JSON.stringify(appId || "auto"),
+    "import.meta.env.VITE_APPSTAR_APP_ID": JSON.stringify(appId || "auto"),
     "import.meta.env.VITE_CARD_IMAGE": JSON.stringify("https://appstar.so/og/app/merry-linkmas/card.jpg"),
   },
   build: { outDir: "out", rolldownOptions: { input: ["index.html", "gallery/index.html"] } },

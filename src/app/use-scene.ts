@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { MediaItem, Point } from "../lib/bouquet";
-import type { Player } from "../lib/use-danger-player";
+import type { Player } from "../lib/use-appstar-player";
 
 export type SceneProps = {
   player: Player | null;
