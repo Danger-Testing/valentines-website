@@ -30,7 +30,7 @@ const GIFTS = {
   "candy-stripe": { id: "gift-candy-stripe", label: "Striped gift", painting: LARSSON, src: "/christmas/present-candy-stripe.webp" },
 } as const;
 
-// This order is the giftWrapIndex used in existing Danger saves.
+// This order is the giftWrapIndex used in existing Appstar saves.
 export const GIFT_WRAPS = Object.values(GIFTS);
 
 export const TREE_ORNAMENTS = [

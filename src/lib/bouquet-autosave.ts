@@ -1,7 +1,7 @@
 import type { AppSaveHandle, AppSaveSnapshot } from "@appstar/sdk";
 import { arrangementPayload, readArrangement, setArtwork } from "./app-save-bouquet";
 import { flowerUrl, bouquetRequestId, matchesArrangement, type BouquetDraft } from "./drafts";
-import type { Player } from "./use-danger-player";
+import type { Player } from "./use-appstar-player";
 
 export class BouquetEditConflict extends Error {
   constructor() { super("Someone else made changes."); }
@@ -23,7 +23,7 @@ export class BouquetAutosave {
 
   write(player: Player, localId: string, draft: BouquetDraft, commit: (saved: SavedBouquet) => void, preparePreview = false) {
     const run = this.tail.then(async () => {
-      if (!player.saves.supported) throw new Error("Cannot connect to Danger storage.");
+      if (!player.saves.supported) throw new Error("Cannot connect to Appstar storage.");
       let current = this.current;
       const previous = current && readArrangement(current.snapshot);
       const bouquet = {

@@ -13,10 +13,10 @@ try {
       await page.route("**/*", route => {
         const url = new URL(route.request().url());
         if (url.hostname !== "127.0.0.1") return route.abort();
-        if (!url.pathname.endsWith("/use-danger-player.ts")) return route.continue();
+        if (!url.pathname.endsWith("/use-appstar-player.ts")) return route.continue();
         return route.fulfill({ contentType: "application/javascript", body: `
           export function signInForBouquet() {}
-          export function useDangerPlayer() {
+          export function useAppstarPlayer() {
             return { phase: "ready", client: null, viewerId: null, viewerName: "", savedStateId: null };
           }
         ` });

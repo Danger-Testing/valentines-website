@@ -38,7 +38,7 @@ From this directory:
 npm run dev -- --host 127.0.0.1 --port 5197 --strictPort
 ```
 
-In another terminal in this directory, run `npx @appstar/cli@0.8.3 dev --port 5197`. Open the private player URL while signed into Appstar. The bare localhost URL does not provide a player session.
+In another terminal in this directory, run `npx appstar dev --port 5197`. Open the private player URL while signed into Appstar. The bare localhost URL does not provide a player session.
 
 ```sh
 npm test
@@ -52,7 +52,7 @@ Review the public output and the editable source inventory in the dry run. Run `
 
 The preview command stages the shared editor in `src/` and the Christmas frontend in `tree/`. Add new frontend files to Git before staging. Appstar writes a copy’s listing ID to its root `appstar.json`. The copy builds with Node 24, `npm ci` and `npm run build`. The editable source excludes server functions and secrets. A remix needs its own provider setup for search. Pasted links still work without it.
 
-With Playwright and Chromium available, run `node smoke-touch.mjs` here to exercise the mobile picker, drag, undo, local recovery and removal in three viewports. The test starts a temporary Vite server and runs without a Appstar account. It accepts the same `PLAYWRIGHT_MODULE` and `CHROMIUM_PATH` overrides as the root preview smoke test.
+With Playwright and Chromium available, run `node smoke-touch.mjs` here to exercise the mobile picker, drag, undo, local recovery and removal in three viewports. The test starts a temporary Vite server and runs without an Appstar account. It accepts the same `PLAYWRIGHT_MODULE` and `CHROMIUM_PATH` overrides as the root preview smoke test.
 
 The build stages the four shared search handlers in the ignored `functions/` directory. The static output is in `out/`. Spotify search uses the `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` secrets on the `searchSpotify` Appstar function. The preview and live scopes are separate. Spotify and X searches require a signed-in Appstar account. Guests can paste direct links. Validate the app ID in the dry run against [appstar.json](appstar.json). The root project's production release script targets Link Bouquet and is not used here.
 
@@ -61,7 +61,7 @@ Appstar registers [App Saves](app-saves.json) separately from code deployment. T
 ```sh
 settings=$(mktemp)
 node -p "JSON.stringify({ appSaves: require('./app-saves.json') })" > "$settings"
-npx @appstar/cli@0.8.3 listing update "$settings"
+npx appstar listing update "$settings"
 rm "$settings"
 ```
 

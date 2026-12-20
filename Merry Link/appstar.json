@@ -1,6 +1,6 @@
 {
   "appId": "391cc23e-520a-4ac3-8d11-357ad8a3cb7e",
-  "apiOrigin": "https://api.dangertesting.com",
+  "apiOrigin": "https://api.appstar.so",
   "title": "Merry Linkmas",
   "buildCommand": "npm run build",
   "outputDirectory": "out",

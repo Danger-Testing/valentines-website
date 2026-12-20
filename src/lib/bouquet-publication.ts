@@ -1,7 +1,7 @@
 import { theme } from "@/lib/theme";
-import type { PendingPublication } from "./danger-bouquet";
+import type { PendingPublication } from "./appstar-bouquet";
 import type { AppSaveHandle } from "@appstar/sdk";
-import type { Player } from "./use-danger-player";
+import type { Player } from "./use-appstar-player";
 
 const legacyKey = `${theme.storage}:app-saves:publication:v1`;
 const receiptKey = (id: string) => `${theme.storage}:publish:${id}`;
@@ -18,7 +18,7 @@ export function forgetPublication(id: string) {
 }
 
 // Profile publication and posting its card are separate SDK operations.
-// If a post response is lost, check the chat before offering another copy.
+// Persist the SDK message ID before posting so a retry cannot duplicate a card.
 const pendingChatKey = (id: string) => `${theme.storage}:pending-chat:` + id;
 export function hasPendingChat(id: string) {
   try { return localStorage.getItem(pendingChatKey(id)) !== null; }
@@ -35,8 +35,9 @@ export async function publishBouquet(player: Player, save: AppSaveHandle, viewer
       localStorage.setItem(key, "profile");
       await save.publishToProfile({ confirmPublicChat: true });
     }
-    const url = await save.shareLink();
+    // Old clients saved "posting" without a message ID. Check those receipts once.
     if (pending === "posting") {
+      const url = await save.shareLink();
       let before: number | undefined;
       do {
         const page = await player.comments.list({ limit: 50, before });
@@ -47,8 +48,10 @@ export async function publishBouquet(player: Player, save: AppSaveHandle, viewer
         before = page.previousCursor ?? undefined;
       } while (before !== undefined);
     }
-    localStorage.setItem(key, "posting");
-    await player.comments.post({ save: save.id });
+    const clientMessageId = pending && pending !== "profile" && pending !== "posting"
+      ? pending : crypto.randomUUID();
+    localStorage.setItem(key, clientMessageId);
+    await player.comments.post({ save: save.id, clientMessageId });
     localStorage.removeItem(key);
   });
 }

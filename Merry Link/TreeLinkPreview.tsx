@@ -3,7 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import { useLinkPreview } from "@/components/embeds";
 import { LetterboxdIcon, SpotifyIcon, XIcon, YouTubeIcon } from "@/components/icons";
 import type { MediaItem } from "@/lib/bouquet";
-import type { Player } from "@/lib/use-danger-player";
+import type { Player } from "@/lib/use-appstar-player";
 import { getLinkLabel } from "./links";
 
 const icons = new Map([

@@ -3,7 +3,7 @@ import { Children, useCallback, useEffect, useId, useRef, useState, type ReactNo
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import type { AppSaveCard } from "@appstar/sdk";
 import { DeleteBouquetDialog, type BouquetEntry } from "./DeleteBouquetDialog";
-import type { Player } from "@/lib/use-danger-player";
+import type { Player } from "@/lib/use-appstar-player";
 
 import { listLocalDrafts } from "@/lib/drafts";
 import { getBouquetTitle } from "@/lib/bouquet-title";

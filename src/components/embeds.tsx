@@ -1,5 +1,5 @@
 import type { LinkPreview } from "@appstar/sdk";
-import type { Player } from "@/lib/use-danger-player";
+import type { Player } from "@/lib/use-appstar-player";
 import { useState, useEffect } from "react";
 
 export function useLinkPreview(player: Player | null, url: string) {
