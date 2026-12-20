@@ -3,7 +3,7 @@ import type { AppSaveHandle, AppSaveSnapshot } from "@appstar/sdk";
 import { getBouquetTitle } from "./bouquet-title";
 import { renderBouquetPreview } from "./render-bouquet-preview";
 import type { BouquetData, MediaItem, Point } from "./bouquet";
-import type { Player } from "./use-danger-player";
+import type { Player } from "./use-appstar-player";
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
