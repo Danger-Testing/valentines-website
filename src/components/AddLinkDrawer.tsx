@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { Player } from "@/lib/use-danger-player";
+import type { Player } from "@/lib/use-appstar-player";
 import { ProviderResults, type SearchFunction } from "./ProviderResults";
 import { ArrowUpRight, Link2, Search } from "lucide-react";
 import {

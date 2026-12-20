@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { connect } from "@appstar/sdk";
-import { listingId, parentOrigin } from "./danger-bouquet";
+import { listingId, devPlayerOrigin } from "./appstar-bouquet";
 
 export type Player = Awaited<ReturnType<typeof connect>>;
 type Identity = Player["auth"]["current"];
@@ -13,7 +13,7 @@ export async function signInForBouquet(player: Player, from: string, email?: str
   return player.auth.signIn({ email });
 }
 
-export function useDangerPlayer() {
+export function useAppstarPlayer() {
   const [player, setPlayer] = useState<Player | null>(null);
   const [savedStateId, setSavedStateId] = useState<string | null>(null);
   const [viewer, setViewer] = useState<Identity | null>(null);
@@ -23,7 +23,7 @@ export function useDangerPlayer() {
     const lifetime = new AbortController();
     let close: (() => void) | undefined;
     setPhase("opening");
-    void connect({ appId: listingId, parentOrigin, signal: lifetime.signal }).then(connection => {
+    void connect({ appId: listingId, ...(devPlayerOrigin && { parentOrigin: devPlayerOrigin }), signal: lifetime.signal }).then(connection => {
       if (lifetime.signal.aborted) {
         connection.close();
         return;

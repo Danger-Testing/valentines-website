@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { bouquetSaveId, draftStorageKey, readDraft } from "@/lib/drafts";
 import { getBouquetTitle } from "@/lib/bouquet-title";
-import type { Player } from "@/lib/use-danger-player";
+import type { Player } from "@/lib/use-appstar-player";
 
 export type BouquetEntry = { kind: "save" | "local"; id: string; title: string };
 

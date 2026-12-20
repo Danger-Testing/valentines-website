@@ -2,6 +2,7 @@
 /out/
 /coverage/
 /.danger/
+/.appstar/
 .env*
 *.tsbuildinfo
 *.log

@@ -123,7 +123,7 @@ export function forgetBouquetSave(saveId: string) {
       localStorage.removeItem(draftStorageKey(localId));
       localStorage.removeItem("linkbouquet:create:" + localId);
     }
-  } catch { /* Danger has already deleted the save. */ }
+  } catch { /* Appstar has already deleted the save. */ }
 }
 
 export function bouquetRequestId(id: string) {
