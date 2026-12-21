@@ -161,9 +161,25 @@ test("the mobile sheet offers every decoration and marks the current wrapping", 
   assert.deepEqual(choices.sort(), TREE_DECORATIONS.map(item => item.label).sort());
 });
 
-test("the sharing prompt asks guests to name their tree", async () => {
-  const { BouquetNameStep } = await server.ssrLoadModule("@/components/BouquetNameStep");
-  assert.match(renderToStaticMarkup(createElement(BouquetNameStep)), /give your tree a name/);
+test("title editing is part of the share header", async () => {
+  const { BouquetShareHeader } = await server.ssrLoadModule("@/components/BouquetDelivery");
+  const html = renderToStaticMarkup(createElement(BouquetShareHeader, {
+    artwork: {}, title: "Merry Linkmas", editor: { value: "My tree", onChange() {} },
+  }));
+  assert.match(html, /Title \(optional\)/);
+  assert.match(html, /value="My tree"/);
+});
+
+test("opening the second link on a narrow phone keeps the third gift reachable", async () => {
+  const { previewPosition } = await server.ssrLoadModule("/PreviewClose.tsx");
+  const area = { left: 8, top: 52, right: 312, bottom: 334 };
+  const card = { width: 272, height: 80 };
+  const nextGift = { left: 206, right: 234, top: 283, bottom: 311 };
+  const position = previewPosition({ x: 100, y: 297 }, area, card, [nextGift]);
+  assert.ok(position.x >= area.left && position.x + card.width <= area.right);
+  assert.ok(position.y >= area.top && position.y + card.height < nextGift.top);
+  assert.deepEqual(previewPosition({ x: 160, y: 164 }, area, card, []), { x: 24, y: 124 });
+  assert.equal(previewPosition({ x: 160, y: 164 }, area, card, [area]), undefined);
 });
 
 test("mixed trees preserve the chosen wrapping and ornament artwork", () => {

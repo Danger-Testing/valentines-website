@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent } from "rea
 import { createPortal } from "react-dom";
 import type { Point } from "@/lib/bouquet";
 import { PointerDrag } from "@/lib/pointer-gestures";
-import { ChevronLeft, ChevronRight, Grid2X2, Link2, Plus, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Grid2X2, Pencil, Plus, Trash2, X } from "lucide-react";
 import type { Player } from "@/lib/use-appstar-player";
 import { PaintOrnament } from "./PaintOrnament";
 import { GIFT_WRAPS, TREE_DECORATIONS, TREE_ORNAMENTS, getOrnament, ornamentSource, type OrnamentId } from "./ornaments";
@@ -253,12 +253,14 @@ export function LinkOrnamentActions({
   label,
   kind,
   onPreview,
+  onChangeLink,
   onRemove,
   onDone,
 }: {
   label: string;
   kind: "gift" | "ornament" | "link";
   onPreview: () => void;
+  onChangeLink: () => void;
   onRemove: () => void;
   onDone: () => void;
 }) {
@@ -267,10 +269,11 @@ export function LinkOrnamentActions({
       <button type="button" className="remove-decoration shrink-0 size-11 place-items-center rounded-xl" aria-label="Remove item" onClick={onRemove}>
         <Trash2 aria-hidden="true" size={17} />
       </button>
-      <span className="flex min-w-0 max-w-[10rem] items-center gap-1.5 pl-2 pr-1 sm:max-w-[14rem]">
-        <Link2 aria-hidden="true" className="size-3.5 shrink-0" />
+      <button type="button" onClick={onChangeLink} aria-label={`Change link for ${label}`} title="Change link"
+        className="change-link flex min-h-11 min-w-0 max-w-[14rem] items-center gap-1.5 rounded-xl px-2 hover:bg-white/10">
+        <Pencil aria-hidden="true" size={14} className="shrink-0" />
         <span className="truncate font-medium">{label}</span>
-      </span>
+      </button>
       <span aria-hidden="true" className="h-5 w-px shrink-0 bg-current/20" />
       <button type="button" className={EDIT_ACTION} onClick={onPreview}>
         Preview link
