@@ -84,7 +84,8 @@ export function AddLinkDrawer({
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const source = SOURCES[sourceId];
-  const inlineSearch = player ? source.searchFunction : undefined;
+  const externalOnly = sourceId === "twitter" && theme.externalXSearch;
+  const inlineSearch = player && !externalOnly ? source.searchFunction : undefined;
   const trimmed = query.trim();
   // An incomplete HTTP address still stays in link mode for validation.
   const isUrl = /^https?:\/\//i.test(trimmed) || isLink(trimmed);

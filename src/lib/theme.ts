@@ -9,6 +9,7 @@ export interface BouquetTheme {
   note: string;
   artwork: { id: string; src: string }[];
   preview?: (input: ArtworkInput) => Promise<Blob>;
+  externalXSearch?: boolean;
   spotifySuggestions?: { title: string; subtitle: string; url: string }[];
   galleryEmpty: string;
   galleryControls?: boolean;
