@@ -29,8 +29,8 @@ async function sendBouquet(save: Save, viewerId: number, delivery: Delivery) {
   }
 }
 
-export function BouquetShareHeader({ artwork, title, sender, details = false }: {
-  artwork: ArtworkInput; title: string; sender?: Player["auth"]["current"]; details?: boolean;
+export function BouquetShareHeader({ artwork, title, sender, editor }: {
+  artwork: ArtworkInput; title: string; sender?: Player["auth"]["current"]; editor?: { value: string; onChange: (name: string) => void };
 }) {
   const [preview, setPreview] = useState("");
   useEffect(() => {
@@ -47,8 +47,15 @@ export function BouquetShareHeader({ artwork, title, sender, details = false }: 
   return (
       <div className="mb-4 flex items-center gap-3">
         <img alt="" className="size-12 shrink-0 rounded-lg object-contain" src={preview || artwork.image_url || "/flowers.png"} />
-        <div className="min-w-0">
-          {details ? <h2 id="save-modal-title" className="wrap-anywhere text-xl font-medium">Share “{title}”</h2> : <strong>{title}</strong>}
+        <div className="min-w-0 flex-1">
+          {editor ? <>
+            <h2 id="save-modal-title" className="sr-only">Share your bouquet</h2>
+            <label className="grid gap-1 text-sm text-black/65">
+              Title (optional)
+              <input className="bouquet-field w-full" maxLength={200} placeholder={title}
+                value={editor.value} onChange={event => editor.onChange(event.target.value)} />
+            </label>
+          </> : <strong className="wrap-anywhere">{title}</strong>}
           {sender?.handle && <p className="text-sm">From <a className="underline"
             href={new URL(`/@${encodeURIComponent(sender.handle)}`, playerOrigin).href} target="_blank" rel="noopener noreferrer">@{sender.handle}</a></p>}
         </div>
