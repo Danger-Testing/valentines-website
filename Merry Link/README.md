@@ -18,15 +18,17 @@ Letterboxd search uses IMDb suggestions without an API key or a film database. I
 
 The picker has 12 ornaments and five gifts adapted from [four vintage paintings](public/christmas/ornaments/CREDITS.md). Hover over a decoration to see its source. Existing trees show the new artwork in the same slots, preserving links, positions and gift wrapping behavior.
 
-Each new decoration starts selected. Move it, change its style, or choose **Preview link**. Choose **Done** or tap the background to add another decoration.
+Each new decoration starts selected. Tap the pencil beside its title to replace the link without moving or rewrapping it. Use Undo to restore the previous link. Choose **Done** or tap the background to add another decoration.
 
 On phones, swipe the picker or tap the grid to see all 17 decorations. Tap the trash icon in the editing row to remove a link. The undo arrow at the top right restores the last addition, move, decoration change or removal. In landscape, the controls sit beside the tree on wider phones.
 
 In **Customize**, choose **Links** to show the cards immediately. Tap **Add link** to add a card. Recipients can open each card in one tap. The display choice is saved with the tree. Switching back to **Decorations** restores the original gifts and ornaments in place.
 
+Choose **Share** to set an optional title, names and holiday note on one screen. Choose **Get share link** and then **Copy link**. Devices that support sharing also offer **Share**. Guests can save the tree to their account afterward.
+
 Choose **Preview tree** in the editor or sharing form to try the whole tree as a recipient. Preview uses the current draft, including names and the holiday note, without creating a share link. Return to editing or sharing to keep working. Each new preview starts with every gift wrapped.
 
-Recipients tap a gift or ornament to reveal a preview on its branch. Tap the card for the full viewer, or tap elsewhere on the tree to leave a thumbnail. The editor's **Preview link** button shows a single card without changing the saved decoration.
+Recipients tap a gift or ornament to reveal a preview on its branch. The preview shifts to avoid neighboring gifts. Tap the card for the full viewer, or tap its close button to leave a thumbnail. The editor's **Preview link** button shows a single card without changing the saved decoration.
 
 Opening the last decoration lights up the tree and reveals the personal note. In **Links** mode the note is visible from the start.
 

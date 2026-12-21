@@ -5,6 +5,7 @@ import type { MediaItem, Point } from "@/lib/bouquet";
 import { createId } from "@/lib/utils";
 import { CHRISTMAS_ARTWORK, isTreeArtwork, needsLightInk } from "./artwork";
 import { Customize, type StylePreview } from "./Customize";
+import { PreviewClose } from "./PreviewClose";
 import { TreeLinkPreview } from "./TreeLinkPreview";
 import { getLinkLabel, getMediaUrl } from "./links";
 import { TREE_DECORATIONS, TREE_ORNAMENTS, GIFT_WRAPS, decorationSource, getOrnament, giftStyle, isGift, getLinkOrnamentId, nextGiftPosition, nextTreeOrnamentPosition, revealSound, type OrnamentId } from "./ornaments";
@@ -34,7 +35,9 @@ export function useScene(props: SceneProps): Scene {
   const revealed = (item: MediaItem) => showLinks || expanded === item.id || (viewing && opened.has(item.id));
   const giftItems = items.filter(item => isGift(item, gifts));
   const clips = viewing && !showLinks ? new Set(items.map(item => revealSound(item, gifts))) : null;
-  const pendingDecoration = !showLinks && pending && getOrnament(pending.id);
+  const pendingDecoration = !showLinks && (active
+    ? gifts ? giftStyle(active) : getOrnament(getLinkOrnamentId(active.id, active.ornamentId))
+    : pending && getOrnament(pending.id));
   const complete = viewing && !showLinks && items.length > 0 && items.every(item => opened.has(item.id));
   const waiting = viewing && !showLinks && items.length > 0 && !complete;
   const [swing, setSwing] = useState<{ id: string }>();
@@ -89,6 +92,7 @@ export function useScene(props: SceneProps): Scene {
   function choose(id: OrnamentId, position?: Point) {
     expand(undefined);
     if (!active || position) {
+      select(undefined);
       setPending({ id, position });
       openInput();
       return;
@@ -159,13 +163,10 @@ export function useScene(props: SceneProps): Scene {
     },
     markerStyle(item) {
       if (expanded !== item.id) return;
-      // Keep the open card upright, readable and inside the centered player.
-      const edge = "var(--stage-half, 50vw) - var(--preview-half) - .5rem";
-      return {
-        left: `clamp(calc(50% - (${edge})), ${item.x}%, calc(50% + (${edge})))`,
-        top: `clamp(2.5rem, ${item.y}%, max(2.5rem, 100% - 2.5rem))`,
-        transform: "translate(-50%, -50%)", zIndex: 35,
-      };
+      return { transform: "translate(-50%, -50%)", zIndex: 35 };
+    },
+    markerControls(item) {
+      return expanded === item.id && <PreviewClose item={item} onClose={() => expand(undefined)} />;
     },
     marker(item) {
       if (revealed(item)) {
@@ -194,6 +195,7 @@ export function useScene(props: SceneProps): Scene {
       <div className="ornament-tools" data-has-items={items.length > 0 || undefined}>
         {active && <LinkOrnamentActions label={getLinkLabel(active)} kind={showLinks ? "link" : wrapped(active) ? "gift" : "ornament"}
           onRemove={() => { update(items.filter(item => item.id !== active.id)); deselect(); }}
+          onChangeLink={() => props.changeLink(active.id, getMediaUrl(active)?.href ?? "")}
           onPreview={() => reveal(active)} onDone={deselect} />}
         {showLinks ? !active && !props.inputOpen && (
           <button type="button" onClick={openInput}

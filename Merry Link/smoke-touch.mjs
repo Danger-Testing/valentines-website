@@ -38,6 +38,27 @@ try {
       const canvas = page.locator(".bouquet-canvas");
       const marker = canvas.locator("[role=button]");
       const start = await marker.boundingBox();
+      const change = button("Change link for example.org");
+      const input = page.getByRole("textbox", { name: "Search or paste a link" });
+      await change.tap();
+      assert.equal(await input.inputValue(), "https://example.org/");
+      assert.equal(await input.evaluate(el => el.selectionEnd - el.selectionStart), "https://example.org/".length);
+      await input.fill("https://example.com/new");
+      await button("Save link").tap();
+      await button("Change link for example.com").waitFor();
+      assert.equal(await marker.count(), 1);
+      assert.deepEqual(await marker.boundingBox(), start);
+      assert.match(await gift.getAttribute("src"), /present.webp/);
+      await button("Undo last edit").tap();
+      await change.tap();
+      assert.equal(await input.inputValue(), "https://example.org/");
+      await button("Close").tap();
+      // Dropping from the tray starts a new link even while the gift is selected.
+      await button("Golden star").dragTo(canvas);
+      await input.waitFor();
+      assert.equal(await input.inputValue(), "");
+      assert.match(await page.locator(".link-search-title").innerText(), /Golden star/);
+      await button("Close").tap();
       const x = start.x + start.width / 2;
       const y = start.y + start.height / 2;
       for (let i = 0; i <= 10; i++) {

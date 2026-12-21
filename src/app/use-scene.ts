@@ -19,6 +19,7 @@ export type SceneProps = {
   setBackground: (color: string) => void;
   customize: (open: boolean) => void;
   openInput: () => void;
+  changeLink: (id: string, url: string) => void;
   preview: (item: MediaItem) => void;
   update: (items: MediaItem[]) => void;
   sender: string | null;
@@ -41,6 +42,7 @@ export type Scene = {
   deselect: () => void;
   resetReveals: () => void;
   marker: (item: MediaItem) => ReactNode;
+  markerControls?: (item: MediaItem) => ReactNode;
   markerStyle?: (item: MediaItem) => CSSProperties | undefined;
   label: (item: MediaItem) => string;
   details: (item: MediaItem) => ReactNode;

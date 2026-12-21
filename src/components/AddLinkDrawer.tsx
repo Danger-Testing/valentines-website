@@ -65,19 +65,20 @@ const services = theme.spotifySuggestions
   : Object.values(SOURCES);
 
 export function AddLinkDrawer({
-  player, viewerId, decoration,
+  player, viewerId, decoration, replacementUrl,
   isLink,
   onSubmitUrl,
   onClose,
 }: {
   decoration?: ReactNode;
+  replacementUrl?: string;
   player: Player | null;
   viewerId: number | null;
   isLink: (value: string) => boolean;
   onSubmitUrl: (url: string, label?: string) => boolean;
   onClose: () => void;
 }) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(replacementUrl ?? "");
   const [sourceId, setSourceId] = useState<SearchSource>(services[0].id);
   const [inputError, setInputError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -132,7 +133,7 @@ export function AddLinkDrawer({
           </div>
           <div className="link-search-title mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 id="url-modal-title" className="flex items-center gap-2 font-medium text-black">
-              Add a link
+              {replacementUrl !== undefined ? "Change link" : "Add a link"}
             </h2>
             {decoration}
           </div>
@@ -145,6 +146,9 @@ export function AddLinkDrawer({
             )}
             <input
               ref={inputRef}
+              onFocus={event => {
+                if (replacementUrl && query === replacementUrl) event.currentTarget.select();
+              }}
               type="text"
               value={query}
               onChange={(e) => {
@@ -258,7 +262,7 @@ export function AddLinkDrawer({
               type="submit"
               className="flex-1 px-4 py-3 bg-[var(--action-color,#DB234F)] hover:bg-[var(--action-hover,#B81D42)] text-white rounded-lg transition-colors font-medium cursor-pointer"
             >
-              Add link
+              {replacementUrl !== undefined ? "Save link" : "Add link"}
             </button>
           )}
         </div>
