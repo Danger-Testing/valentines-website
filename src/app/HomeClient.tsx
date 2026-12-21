@@ -1,4 +1,3 @@
-import { BouquetNameStep } from "@/components/BouquetNameStep";
 import { BouquetDelivery, BouquetShareHeader } from "@/components/BouquetDelivery";
 import type { AppSaveHandle, AppSaveSnapshot } from "@appstar/sdk";
 import { openBouquet, readArrangement } from "@/lib/app-save-bouquet";
@@ -8,7 +7,7 @@ import type { BouquetEntry } from "@/components/DeleteBouquetDialog";
 import { BouquetLibrary } from "@/components/BouquetLibrary";
 import { BouquetSaveControls } from "@/components/BouquetSaveControls";
 import { useState, useRef, useCallback, useEffect, useEffectEvent, useMemo } from "react";
-import { Check, Copy, X, Flower2, Plus } from "lucide-react";
+import { Check, Copy, Share2, X, Flower2, Plus } from "lucide-react";
 import type { MediaItem, MediaType } from "@/lib/bouquet";
 import {
   DEFAULT_FLOWER_IMAGE,
@@ -231,8 +230,8 @@ function Home({ slug, draftId, appstar, editRequested }: { editRequested: boolea
   const [flowerImage, setFlowerImage] = useState(initialDraft?.flowerImage || DEFAULT_FLOWER_IMAGE);
 
   const [bgColor, setBgColor] = useState(initialDraft?.bgColor || "#ffffff");
-  const [shareStep, setShareStep] = useState<"name" | "details" | null>(null);
-  const showNoteModal = shareStep !== null;
+  const [sharing, setSharing] = useState(false);
+  const showNoteModal = sharing;
   const [note, setNote] = useState(
     editableBouquetNote(initialDraft?.note ?? DEFAULT_BOUQUET_NOTE),
   );
@@ -495,7 +494,7 @@ function Home({ slug, draftId, appstar, editRequested }: { editRequested: boolea
       setNote(updated.note || "");
     } else if (!isViewingShared) {
       setIsViewingShared(true);
-      setShareStep(null);
+      setSharing(false);
       setSentTo("");
       setShareResult(null);
       setShowInput(false);
@@ -612,7 +611,7 @@ function Home({ slug, draftId, appstar, editRequested }: { editRequested: boolea
       refreshSharing(await save.read());
       setShareResult({ url, published: publish });
       setSaveError(null);
-      setShareStep(null);
+      setSharing(false);
       setSignInError("");
       setIsShareUrlCopied(false);
     } catch (error) {
@@ -879,7 +878,7 @@ function Home({ slug, draftId, appstar, editRequested }: { editRequested: boolea
       setShowModal(null);
       setShowStyle(false);
       setShowInput(false);
-      setShareStep(null);
+      setSharing(false);
       if (shareUrl) sessionStorage.removeItem(intentKey);
       setSentTo("");
       setShareResult(null);
@@ -975,7 +974,7 @@ function Home({ slug, draftId, appstar, editRequested }: { editRequested: boolea
     showModal,
     showInput,
     showStyle,
-    shareStep,
+    sharing,
     showNoteModal,
     shareUrl,
     isLoading,
@@ -1078,7 +1077,7 @@ function Home({ slug, draftId, appstar, editRequested }: { editRequested: boolea
       if (cancelled) return;
       sessionStorage.removeItem(intentKey);
       setShareResult({ url, published: false });
-      setShareStep(null);
+      setSharing(false);
       setSignInError("");
     })().catch(() => {
       if (!cancelled) setSignInError("Could not resume this bouquet. Reload to try again.");
@@ -1612,8 +1611,7 @@ function Home({ slug, draftId, appstar, editRequested }: { editRequested: boolea
                 setSaveError(null);
                 setShowStyle(false);
                 setWantsToPublish(false);
-                const isFirstShare = !saveSnapshot || saveSnapshot.sharing.audience === "private";
-                setShareStep(!appstar.viewerId && !customTitle.trim() && isFirstShare ? "name" : "details");
+                setSharing(true);
               }}
               disabled={items.length === 0 || Boolean(checkingReceipt)}
               hidden={Boolean(saveSnapshot && !saveSnapshot.permissions.share)}
@@ -1647,23 +1645,16 @@ function Home({ slug, draftId, appstar, editRequested }: { editRequested: boolea
           aria-labelledby="save-modal-title"
           className="dialog-viewport fixed inset-0 bg-black/10 backdrop-blur-md z-50 flex items-center justify-center p-4"
           onClick={() => {
-            if (!isSaving) setShareStep(null);
+            if (!isSaving) setSharing(false);
           }}
         >
           <div
             className="dialog-panel flex flex-col bg-white/95 backdrop-blur-xl rounded-2xl shadow-xl max-w-md w-full"
             onClick={(e) => e.stopPropagation()}
           >
-            {shareStep === "name" ? (
-              <BouquetNameStep
-                onBack={() => setShareStep(null)}
-                onContinue={name => {
-                  setCustomTitle(name);
-                  setShareStep("details");
-                }} />
-            ) : <>
             <div className="min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-6">
-              <BouquetShareHeader details artwork={shareArtwork} title={title} sender={appstar.viewerId ? appstar.client?.auth.current : undefined} />
+              <BouquetShareHeader editor={{ value: customTitle, onChange: setCustomTitle }}
+                artwork={shareArtwork} title={generatedTitle} sender={appstar.viewerId ? appstar.client?.auth.current : undefined} />
               <div className="mb-3 grid auto-cols-fr grid-flow-col gap-3">
                 {!appstar.viewerId && (
                   <label className="grid gap-1 text-sm text-black/65">
@@ -1704,14 +1695,13 @@ function Home({ slug, draftId, appstar, editRequested }: { editRequested: boolea
               )}
             </div>
             <div className="flex shrink-0 gap-3 px-5 pb-5 sm:px-6 sm:pb-6">
-              <button type="button" disabled={isSaving} className="bouquet-control-surface flex-1 rounded-lg px-4 py-3 font-medium"
-                onClick={() => setShareStep(null)}>Back</button>
+              <button type="button" disabled={isSaving} className="bouquet-control-surface rounded-lg px-4 py-3 font-medium"
+                onClick={() => setSharing(false)}>Cancel</button>
               <button type="button" disabled={isSaving} className="flex-1 rounded-lg bg-[#DB234F] px-4 py-3 font-medium text-white disabled:opacity-50"
                 onClick={() => void handleShare(publishSelected)}>
                 {publishSelected ? (isSaving ? "Publishing…" : "Publish") : (isSaving ? "Preparing link…" : "Get share link")}
               </button>
             </div>
-            </>}
           </div>
         </div>
       )}
@@ -1752,15 +1742,39 @@ function Home({ slug, draftId, appstar, editRequested }: { editRequested: boolea
               </div>
             ) : (
               <>
-                {activeSave && saveSnapshot?.permissions.share && saveSnapshot.role === "owner" && appstar.client && <>
+                <input type="text" value={shareUrl} readOnly aria-label="Bouquet share link"
+                  onFocus={event => event.currentTarget.select()}
+                  className="bouquet-field w-full truncate text-black/65" />
+                <div className="mt-3 flex gap-2">
+                  <button type="button" onClick={copyShareUrl} aria-live="polite"
+                    className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--action-color,#DB234F)] px-3 font-medium text-white hover:bg-[var(--action-hover,#B81D42)]">
+                    {isShareUrlCopied ? <><Check size={17} /> Copied</> : <><Copy size={17} /> Copy link</>}
+                  </button>
+                  {navigator.canShare?.({ url: shareUrl }) && (
+                    <button type="button" className="flex min-h-12 items-center justify-center gap-2 rounded-lg bg-black/5 px-4 font-medium hover:bg-black/10"
+                      onClick={async () => {
+                        try {
+                          await navigator.share({ title, url: shareUrl });
+                        } catch (error) {
+                          if (!(error instanceof DOMException && error.name === "AbortError")) {
+                            showToast("Sharing unavailable. Copy the link instead.", "error");
+                          }
+                        }
+                      }}>
+                      <Share2 size={17} /> Share
+                    </button>
+                  )}
+                </div>
+                {activeSave && saveSnapshot?.permissions.share && saveSnapshot.role === "owner" && appstar.client && <div className="mt-4 border-t border-black/10 pt-3">
                   {appstar.viewerId ? <>
                     <BouquetShareHeader artwork={shareArtwork} title={title} sender={appstar.client.auth.current} />
                     <BouquetDelivery key={activeSave.id} appstar={appstar.client} save={activeSave} recipientName={toName.trim()} note={note} onSent={setSentTo} />
-                  </> : <form className="grid gap-3" onSubmit={event => {
+                  </> : <details>
+                    <summary className="cursor-pointer py-2 text-sm font-medium">Save to my account</summary>
+                    <form className="mt-2 grid gap-3" onSubmit={event => {
                       event.preventDefault();
                       void signInToKeepBouquet(String(new FormData(event.currentTarget).get("email")).trim());
                     }}>
-                      <h3 className="font-medium">Keep or share this bouquet</h3>
                       <input aria-label="Your email" type="email" name="email" required autoComplete="email" maxLength={254} className="bouquet-field" placeholder="you@example.com" />
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-sm text-black/60">Sign in with Appstar</span>
@@ -1768,42 +1782,10 @@ function Home({ slug, draftId, appstar, editRequested }: { editRequested: boolea
                           <img src="/turtle.png" alt="" className="size-5 object-contain brightness-0 invert" />Continue
                         </button>
                       </div>
-                    </form>}
+                    </form>
+                  </details>}
                   {signInError && <p className="mt-3 text-sm" role="status">{signInError}</p>}
-                  <div className="my-4 flex items-center gap-3 text-xs text-black/60">
-                    <span className="h-px flex-1 bg-black/10" />or<span className="h-px flex-1 bg-black/10" />
-                  </div>
-                </>}
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={shareUrl}
-                    readOnly
-                    aria-label="Bouquet share link"
-                    onFocus={(event) => event.currentTarget.select()}
-                    className="bouquet-field flex-1 py-3"
-                  />
-                  <button
-                    type="button"
-                    onClick={copyShareUrl}
-                    className="flex min-w-24 items-center justify-center gap-2 rounded-lg bg-black/5 px-4 py-3 font-medium text-black hover:bg-black/10 focus-visible:outline-2"
-                  >
-                    {isShareUrlCopied ? (
-                      <>
-                        <Check aria-hidden="true" className="h-4 w-4" />
-                        Copied
-                      </>
-                    ) : (
-                      <>
-                        <Copy aria-hidden="true" className="h-4 w-4" />
-                        Copy
-                      </>
-                    )}
-                  </button>
-                </div>
-                <span className="sr-only" aria-live="polite">
-                  {isShareUrlCopied ? "Bouquet link copied to clipboard" : ""}
-                </span>
+                </div>}
               </>
             )}
           </div>
