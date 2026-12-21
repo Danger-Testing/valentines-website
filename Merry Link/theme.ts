@@ -11,7 +11,8 @@ export const theme: BouquetTheme = {
   note: "",
   artwork: [...CHRISTMAS_ARTWORK],
   preview: renderChristmasPreview,
-  // Guests can pick these tracks while live Spotify search requires sign-in.
+  externalXSearch: true,
+  // Show suggestions instantly, without spending a search request on drawer open.
   spotifySuggestions: [
     { title: "Last Christmas", subtitle: "Wham!", url: "https://open.spotify.com/track/2FRnf9qhLbvw8fu4IBXx78" },
     { title: "Last Christmas", subtitle: "Ariana Grande", url: "https://open.spotify.com/track/5xDrO9DEDJGUQGfyoHvgDJ" },

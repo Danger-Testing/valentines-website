@@ -1,5 +1,7 @@
 import { afterEach, expect, test } from 'bun:test'
 import spotify from '../functions/spotify.js'
+import tracks from '../functions/spotify-tracks.js'
+import tree from '../Merry Link/appstar.json'
 import twitter from '../functions/twitter.js'
 import youtube from '../functions/youtube.js'
 import letterboxd from '../functions/letterboxd.js'
@@ -10,13 +12,21 @@ const input = { query: 'night sky' }
 const ctx = { authenticated: true, env: { SPOTIFY_CLIENT_ID: 'client', SPOTIFY_CLIENT_SECRET: 'test',
   X_API_BEARER_TOKEN: 'test' } }
 
-test('paid search providers require a verified user before making requests', async () => {
+test('Link Bouquet requires a verified user for Spotify and X', async () => {
   globalThis.fetch = () => { throw new Error('unexpected network request') }
   for (const search of [spotify, twitter]) {
     await expect(search(input, { ...ctx, authenticated: false })).rejects.toMatchObject({ status: 401 })
     await expect(search({ query: 'a' }, ctx)).rejects.toMatchObject({ status: 422 })
     await expect(search(input, { ...ctx, env: {} })).rejects.toMatchObject({ status: 503 })
   }
+})
+
+test('Linkmas accepts guest Spotify queries but still validates input and server credentials', async () => {
+  expect(tree.functions.searchSpotify).toBe('functions/spotify-tracks.js')
+  const guest = { ...ctx, authenticated: false }
+  globalThis.fetch = () => { throw new Error('unexpected network request') }
+  await expect(tracks({ query: ' ' }, guest)).rejects.toMatchObject({ status: 422 })
+  await expect(tracks(input, { ...guest, env: {} })).rejects.toMatchObject({ status: 503 })
 })
 
 test('Spotify exchanges client credentials and maps tracks to bouquet links', async () => {
@@ -31,7 +41,9 @@ test('Spotify exchanges client credentials and maps tracks to bouquet links', as
     expect(options.headers.authorization).toBe('Bearer access')
     return Response.json({ tracks: { items: [{ id: 'abc', name: 'Song', artists: [{ name: 'Artist' }] }] } })
   }
-  expect(await spotify(input, ctx)).toEqual([{ url: 'https://open.spotify.com/track/abc', title: 'Song', subtitle: 'Artist' }])
+  const expected = [{ url: 'https://open.spotify.com/track/abc', title: 'Song', subtitle: 'Artist' }]
+  expect(await spotify(input, ctx)).toEqual(expected)
+  expect(await tracks(input, { ...ctx, authenticated: false })).toEqual(expected)
 })
 
 test('X sends its server-side token and returns an addable URL', async () => {
