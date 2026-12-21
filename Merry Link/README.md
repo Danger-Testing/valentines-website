@@ -10,7 +10,7 @@ Tap a gift or ornament for automatic placement, or drag it from the tray to a sp
 
 You can also paste a URL directly onto the editor to add a random ornament on an available branch. Ornaments swing gently after placement or movement unless you prefer reduced motion.
 
-Use **+** at the end of the tray to paint a glass ornament. In the live Appstar web player, sign in, describe the picture and confirm the AI credit request. You can refine the illustration before attaching a link or changing the selected decoration. Deployment previews offer a sample instead. The SDK generates a design with up to 24 colored shapes. The tree stores only the drawing as a compact ornament ID, so reopening the tree and rendering the share card require no further generation.
+The ornament generator is hidden from the tray. Existing glass ornaments keep their saved drawings and links.
 
 The [ornament scope](appstar.scopes.ts) is staged by the Appstar CLI and activated on publication. The editable Remix package includes the same declaration at its root. The touch smoke test runs the SDK worker against a fixed drawing without requesting AI credits.
 

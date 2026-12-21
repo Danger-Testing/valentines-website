@@ -123,6 +123,8 @@ function TrayButton({ option: { id, label, painting }, index, selected, canvasRe
   </>;
 }
 
+const showOrnamentGenerator = false;
+
 export function OrnamentHotbar({
   selected,
   restyling,
@@ -192,12 +194,14 @@ export function OrnamentHotbar({
           onClick={() => palette.current?.showModal()}>
           <Grid2X2 aria-hidden="true" size={20} />
         </button>
-        <button type="button" className="paint-button" aria-label="Generate ornament" title="Generate ornament with Appstar" aria-haspopup="dialog"
-          onClick={() => setPainting(true)}>
-          <Plus aria-hidden="true" size={21} />
-        </button>
+        {showOrnamentGenerator && (
+          <button type="button" className="paint-button" aria-label="Generate ornament" title="Generate ornament with Appstar" aria-haspopup="dialog"
+            onClick={() => setPainting(true)}>
+            <Plus aria-hidden="true" size={21} />
+          </button>
+        )}
       </div>
-      {painting && <PaintOrnament key={player?.auth.current?.id} player={player} restyling={restyling}
+      {showOrnamentGenerator && painting && <PaintOrnament key={player?.auth.current?.id} player={player} restyling={restyling}
         onClose={() => setPainting(false)} onUse={id => {
           setRecent(id);
           setPainting(false);

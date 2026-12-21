@@ -111,10 +111,10 @@ try {
       assert.match(await gift.last().getAttribute("src"), /ornaments/);
       await button("Undo last edit").tap();
       assert.equal(await gift.count(), 1);
-      await button("Generate ornament").tap();
-      await button("Use example ornament").tap();
-      if (await button("Close").isVisible()) await button("Close").tap();
-      await button("Painted ornament").waitFor();
+      assert.equal(await button("Generate ornament").count(), 0);
+      const tray = await page.locator(".ornament-carousel").boundingBox();
+      const grid = await button("All decorations").boundingBox();
+      assert.ok(Math.abs(tray.x + tray.width - grid.x - grid.width) < 1);
 
       // Exercise the SDK's real isolated worker without making a paid request.
       if (width === 390) {

@@ -150,7 +150,7 @@ test("the mobile sheet offers every decoration and marks the current wrapping", 
   const picker = renderToStaticMarkup(createElement(OrnamentHotbar, {
     selected: "gift-classic", restyling: true, onSelect: () => {},
   }));
-  assert.match(picker, /aria-label="Generate ornament" title="Generate ornament with Appstar"/);
+  assert.doesNotMatch(picker, /Generate ornament|paint-button/);
   assert.match(picker, /aria-label="All decorations" aria-haspopup="dialog"/);
   const sheet = picker.match(/<dialog[\s\S]*?<\/dialog>/)?.[0];
   assert.ok(sheet);
